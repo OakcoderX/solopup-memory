@@ -101,6 +101,28 @@ export function trackTaskMemory(ctx, {
   function receiptState(session, state = turns.get(session)) {
     return state?.receipt && state.workspace === workspace(session) ? state : undefined
   }
+  function compact(receipt) {
+    const file = receipt.delivery.findLast(item => item.kind === 'file-checked')
+    const write = receipt.writes.at(-1)
+    const rule = receipt.context?.rules.at(-1)
+    // A single entry is tied to one record. Never combine unrelated evidence.
+    const recordId = file?.recordId ?? write?.recordId ?? rule?.recordId
+    const relatedWrite = recordId ? receipt.writes.findLast(item => item.recordId === recordId) : write
+    const relatedRule = receipt.context?.rules.find(item => item.recordId === recordId)
+    const relatedSource = receipt.sources.findLast(item => item.recordId === recordId)
+    const scope = relatedSource?.scope ?? relatedWrite?.scope ?? relatedRule?.scope
+    return {
+      request: { status: relatedRule ? 'request-validated' : 'unavailable',
+        ...(relatedRule ? { step: receipt.context.step, sha256: receipt.context.sha256 } : {}) },
+      save: { status: relatedWrite?.status ?? 'unavailable' },
+      file: file && file.recordId === recordId
+        ? { status: file.status, observedTurn: receipt.turn,
+          ...(file.sha256 ? { sha256: file.sha256 } : {}) }
+        : { status: 'unavailable' },
+      ...(recordId && scope ? { source: { recordId, scope } } : {}),
+      incomplete: receipt.truncated || !relatedRule || !relatedWrite || !file,
+    }
+  }
   if (trackContext) ctx.on('agent/pre-step', (input, next) => {
     const session = input?.agent?.session
     const state = session && turns.get(session)
@@ -215,7 +237,7 @@ export function trackTaskMemory(ctx, {
     receiptFor(session, view) {
       const state = view === 'previous' ? receiptState(session, completed.get(session) ?? null) : receiptState(session)
       if (!state) return { status: 'unavailable' }
-      return { status: 'observed', view, ...structuredClone(state.receipt) }
+      return { status: 'observed', view, ...structuredClone(state.receipt), summary: compact(state.receipt) }
     },
   }
 }
@@ -230,13 +252,23 @@ const seqSchema = { type: 'integer' }
 export function defineMemoryReceiptTool(tracker) {
   return {
     name: 'memory_receipt',
-    description: '查看当前或上一轮同工作区的记忆与交付回执。request-validated 表示宿主准备的请求通过当前记忆校验。文件检查是当时读取的结果，工具结果记录只表示工具返回。',
+    description: '查看当前或上一轮同工作区的记忆与交付回执。request-validated 表示宿主准备的请求通过当前记忆校验。文件检查是当时读取的结果及内容指纹，不代表当前文件状态；工具结果记录只表示工具返回。',
     parameters: { type: 'object', additionalProperties: false, properties: {
       view: { type: 'string', enum: ['current', 'previous'] },
     } },
     output: { schema: { type: 'object', additionalProperties: false, required: ['status'], properties: {
       status: { type: 'string', enum: ['observed', 'unavailable'] },
       view: { type: 'string', enum: ['current', 'previous'] }, turn: seqSchema, truncated: { type: 'boolean' },
+      summary: { type: 'object', additionalProperties: false, required: ['request', 'save', 'file', 'incomplete'], properties: {
+        request: { type: 'object', additionalProperties: false, required: ['status'], properties: {
+          status: { type: 'string', enum: ['request-validated', 'unavailable'] }, step: seqSchema, sha256: digestSchema } },
+        save: { type: 'object', additionalProperties: false, required: ['status'], properties: {
+          status: { type: 'string', enum: [...WRITE_STATES, 'unavailable'] } } },
+        file: { type: 'object', additionalProperties: false, required: ['status'], properties: {
+          status: { type: 'string', enum: FILE_STATES }, observedTurn: seqSchema, sha256: digestSchema } },
+        source: { type: 'object', additionalProperties: false, required: ['recordId', 'scope'], properties: {
+          recordId: digestSchema, scope: scopeSchema } }, incomplete: { type: 'boolean' },
+      } },
       context: { type: 'object', additionalProperties: false, required: ['phase', 'step', 'sha256', 'rules'], properties: {
         phase: { type: 'string', const: 'request-validated' }, step: seqSchema, sha256: digestSchema,
         rules: list({ recordId: digestSchema, scope: scopeSchema,

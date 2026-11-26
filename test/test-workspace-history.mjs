@@ -373,3 +373,44 @@ test('strict source checks freshness again after host awaits, with no proof in a
   allowed = false
   assert.equal(result.isCurrent(), false)
 })
+
+
+test('search reports the stable source revision and refuses a changed revision', async () => {
+  const data = { old: { header: header('old'), events: [message(0, '海盗船长保留船铃。')], revision: 'rev-1' } }
+  const { ctx, search } = fixture(data)
+  const found = await search()
+  assert.equal(found.sessions[0].sourceRevision, 'rev-1')
+  let calls = 0
+  ctx.sessionPersistence.stat = () => ({ header: data.old.header, sizeBytes: 5000, revision: ++calls === 1 ? 'rev-1' : 'rev-2' })
+  const changed = await search()
+  assert.equal(changed.status, 'partial')
+  assert.equal(changed.sessions.length, 0)
+  assert.equal(changed.coverage.skippedReasons['dream-transcripts-source-changed'], 1)
+})
+
+
+test('strict cold native source verifies beyond old cap and rejects revoked or replaced evidence', async () => {
+  const quote = '第七章保留渡口的船铃。'
+  const events = Array.from({ length: 4101 }, (_, seq) => event(seq, 'fixture', {}))
+  events[4100] = message(4100, quote)
+  const row = { header: header('old'), events, revision: 'cold-rev' }
+  const { ctx } = fixture({ old: row })
+  const hash = createHash('sha256').update(quote).digest('hex')
+  const read = (allowSource = () => true, messageId = 'old:4100') => readWorkspaceHistorySources(ctx, {
+    strict: true, session: caller, pointers: [{ sessionId: 'old', evidence: [{ messageId, quote, hash }] }],
+    assertCurrent() {}, allowSource, allowWorkspace: cwd => cwd === workspace,
+  })
+  const found = await read()
+  assert.equal(found.status, 'verified')
+  assert.equal(found.sourceRevision, 'cold-rev')
+  assert.equal(found.sources[0].seq, 4100)
+  assert.equal((await read(() => false)).status, 'unavailable')
+  assert.equal((await read(() => true, 'message-4100')).status, 'unavailable')
+  events.push(message(4101, '替换', 'user', { kind: 'user' }, {
+    surfaceOp: { op: 'replace', startSeq: 4100, endSeq: 4100 }, sourceEventSeqs: [4100],
+  }))
+  assert.equal((await read()).status, 'unavailable')
+  events.pop()
+  row.header = header('old', other)
+  assert.equal((await read()).status, 'unavailable')
+})

@@ -6,7 +6,7 @@ import { escapeFraming, findSecrets, normalizeText } from './security.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
 const digest = value => hash(JSON.stringify(value))
-const nonFinal = /(?:暂不|暂勿|暂定|试行|试用|试跑|试试|试验阶段|试点|演练|假设|临时|待确认|未确认|未批准|不要记|不用记|别记|禁止写入|不要写入|只供|仅供|仅这次|仅本次|只限本次|\b(?:trial|tentative|provisional|hypothetical|draft only|one[- ]time|do not|don't|unapproved|pending approval)\b)/iu
+const nonFinal = /(?:暂不|暂勿|暂定|先试|试行|试用|试跑|试试|试验阶段|试点|演练|假设|临时|待确认|未确认|未批准|不要记|不用记|别记|禁止写入|不要写入|只供|仅供|仅这次|仅本次|只限本次|\b(?:trial|tentative|provisional|hypothetical|draft only|one[- ]time|do not|don't|unapproved|pending approval)\b)/iu
 const applicability = /[，,；;：:！？!?。\n\r]|\.(?!\d)|(?:如若|如果|只在|仅在|只对|仅对|除非|否则|若[是需要]|之前|之后|以前|以后|前提|例外|范围|签字|签批|签署|审批|批准|核准|同意|授权|放行|许可|门槛|阈值|审核通过|\b(?:if|unless|until|except|before|after|approval|approved|scope|permission|authorized|threshold|only)\b)/iu
 const valuePrefix = /(?:为|用|采用|使用|设为|选定|定为|\b(?:is|are|use|uses|set to|defaults? to)) *$/iu
 // The primary value can have units or an unchanged trailing clause. A change

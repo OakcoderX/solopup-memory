@@ -139,7 +139,9 @@ test('managed host without projections exposes turn receipts independently of au
     emit({ type: 'turn/start', data: { turn: 1 } })
     const current = await receipt.execute({}, exec)
     assert.deepEqual(current, { status: 'observed', view: 'current', turn: 1,
-      writes: [], sources: [], delivery: [], truncated: false })
+      writes: [], sources: [], delivery: [], truncated: false,
+      summary: { request: { status: 'unavailable' }, save: { status: 'unavailable' },
+        file: { status: 'unavailable' }, incomplete: true } })
     emit({ type: 'turn/end', data: { turn: 1 } })
     assert.deepEqual(await receipt.execute({ view: 'previous' }, exec), { ...current, view: 'previous' })
   } finally {

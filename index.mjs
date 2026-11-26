@@ -59,7 +59,7 @@ import { prepareDreamCorrection, sameDreamValueSlot } from './dream-auto-apply.m
 import { deduplicateDreamIndex } from './dream-housekeeping.mjs'
 import { openDreamQueue } from './dream-queue.mjs'
 import { createOrdinaryDreamExecutor } from './dream-ordinary.mjs'
-import { observeDreamCorrection, observeDreamOwnerActivity, readDreamTranscripts } from './dream-transcripts.mjs'
+import { observeDreamCorrection, observeDreamOwnerActivity, readDreamTranscripts, selectDreamCorrectionTarget } from './dream-transcripts.mjs'
 import { createDreamReplayIndex } from './dream-replay-index.mjs'
 import { defineDeliveryCheckTool, defineMarkdownReferenceTool } from './markdown-reference.mjs'
 import { createSuperAgentDreamExecutor, SUPER_AGENT_DREAM_SERVICE, SUPER_AGENT_DREAM_ISOLATION_SERVICE } from './dream-superagent.mjs'
@@ -2155,7 +2155,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
     } },
     output: { schema: { type: 'object', additionalProperties: false, required: ['status'], properties: {
       status: { type: 'string', enum: ['verified', 'unavailable'] },
-      reason: { type: 'string' }, recordId: { type: 'string' },
+      reason: { type: 'string' }, recordId: { type: 'string' }, sourceRevision: { type: 'string' },
       scope: { type: 'string', enum: ['project', 'global'] },
       sources: { type: 'array', items: { type: 'object', additionalProperties: false,
         required: ['sessionId', 'messageId', 'seq', 'quote', 'sha256'], properties: {
@@ -2220,7 +2220,8 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
         assertCurrent()
         if (result.status !== 'verified') return result
         if (!result.isCurrent()) return unavailable('source-changed')
-        const value = { status: 'verified', recordId, scope, sources: result.sources }
+        const value = { status: 'verified', recordId, scope, sources: result.sources,
+          ...(result.sourceRevision ? { sourceRevision: result.sourceRevision } : {}) }
         receipt?.source(value)
         return value
       } catch {
@@ -3517,9 +3518,9 @@ function setupDreamReview(ctx, root, options) {
         if (!observed) return
         readDreamProject(root, cwd, project => {
           if (project?.projectId !== location.projectId) return
-          const targets = project.records.filter(record => record.summary.trim() === observed.targetSummary)
-          if (targets.length === 1 && !privateMemory(targets[0])) {
-            queue.recordReplaySource(location.projectId, targets[0].id, observed.pointer, observed.occurredAt)
+          const target = selectDreamCorrectionTarget(observed, project.records)
+          if (target && !privateMemory(target)) {
+            queue.recordReplaySource(location.projectId, target.id, observed.pointer, observed.occurredAt)
           }
         })
       } catch { /* Foreground turns must not depend on the optional review queue. */ }

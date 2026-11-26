@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { buildDreamEvidence } from '../dream-review.mjs'
-import { observeDreamCorrection, readDreamTranscripts } from '../dream-transcripts.mjs'
+import { observeDreamCorrection, readDreamTranscripts, selectDreamCorrectionTarget } from '../dream-transcripts.mjs'
 import { createDreamReplayIndex } from '../dream-replay-index.mjs'
 import { probeEnvironment } from '../scripts/probe-env.mjs'
 
@@ -32,6 +32,27 @@ const user = (seq, value = text, changes = {}) => ({
 const cwd = (seq, path) => ({ seq, type: 'working-directory/change', time: createdAt + seq + 1, data: { cwd: path } })
 const replace = user(1, 'The summary was replaced.', {
   surfaceOp: { op: 'replace', startSeq: 0, endSeq: 0 }, sourceEventSeqs: [0],
+})
+
+test('natural chapter routing is bounded and unique, with the original source retained for review', async () => {
+  const header = { id: sessionId, cwd: workspace, createdAt, version: 4, isSeeded: false }
+  const target = { id: targetId, summary: '第七章用一稿，结尾照旧' }
+  for (const message of ['第七章先试二稿', '第七章正式用二稿，结尾照旧', '第七章只限这个版本用二稿']) {
+    const event = user(0, message), observed = observeDreamCorrection({ id: sessionId, header }, event)
+    assert.equal(selectDreamCorrectionTarget(observed, [target])?.id, targetId)
+    assert.equal(selectDreamCorrectionTarget(observed, [target, { ...target, id: otherId }]), undefined)
+    assert.equal(selectDreamCorrectionTarget(observed, [{ ...target, summary: '第八章用一稿' }]), undefined)
+    assert.equal(selectDreamCorrectionTarget(observed, [{ ...target, summary: '第七章用一稿，除非审核通过' }]), undefined)
+    const read = await collect(fixture({ events: [event] }).query, [observed.pointer])
+    assert.equal(read.additionalEvidenceByTarget[targetId][0].text, message)
+    const withdrawn = await collect(fixture({ events: [event] }).query, [observed.pointer], {
+      withdrawnSourceIds: [digest(JSON.stringify([sessionId, `${sessionId}:0`]))],
+    })
+    assert.equal(withdrawn.skips[0].reason, 'source-withdrawn')
+  }
+  for (const message of ['第七章可能用二稿', '第七章正式用二稿，所有章节都改', '第七章用二稿，除了结尾', '其他项目第七章用二稿']) {
+    assert.equal(observeDreamCorrection({ id: sessionId, header }, user(0, message)), undefined)
+  }
 })
 
 function fixture({

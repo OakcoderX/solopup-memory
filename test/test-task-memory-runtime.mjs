@@ -212,3 +212,29 @@ test('six most recent entries per phase bound the receipt deterministically', ()
   assert.equal(receipt.delivery.length, 6)
   assert.deepEqual(receipt.delivery.map(item => Number(item.sha256)), [4, 5, 6, 7, 8, 9])
 })
+
+test('compact receipt distinguishes context, saving and file readback without inventing a revision', () => {
+  const tracker = harness(), session = { id: 'compact', header: { cwd: '/workspace' } }
+  const id = 'a'.repeat(64), sha = 'b'.repeat(64), changedSha = 'c'.repeat(64)
+  tracker.emit(session, { type: 'turn/start', data: { turn: 1 } })
+  tracker.preStep(session, 1, [message('Task').data], 2)
+  tracker.observeContext(session, sha, [{ id, scope: 'project', applicability: 'applicable' }])
+  const read = () => tracker.receiptFor(session, 'current').summary
+  assert.deepEqual(read(), { request: { status: 'request-validated', step: 2, sha256: sha },
+    save: { status: 'unavailable' }, file: { status: 'unavailable' },
+    source: { recordId: id, scope: 'project' }, incomplete: true })
+  const observer = tracker.begin(session)
+  observer.write('project', { status: 'recorded', recordId: id })
+  observer.file({ status: 'matched', recordId: id, sha256: sha })
+  assert.deepEqual(read().save, { status: 'recorded' })
+  assert.deepEqual(read().file, { status: 'matched', observedTurn: 1, sha256: sha })
+  assert.equal(read().incomplete, false)
+  observer.file({ status: 'mismatch', recordId: id, sha256: changedSha })
+  assert.equal(read().file.status, 'mismatch')
+  assert.equal(read().file.sha256, changedSha)
+  tracker.emit(session, { type: 'turn/start', data: { turn: 2 } })
+  tracker.begin(session).write('project', { status: 'rejected' })
+  assert.deepEqual(read().save, { status: 'rejected' })
+  assert.equal(read().source, undefined)
+  assert.equal(read().incomplete, true)
+})

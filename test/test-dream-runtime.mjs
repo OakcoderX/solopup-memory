@@ -86,7 +86,8 @@ test('automatic admission abstains from trial, incomplete, old, nonmatching and 
   assert.equal(planDreamCorrection(cold), undefined)
 })
 
-async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, laterOwnerTurn = false, sourceKind = 'live' }, verify) {
+async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, laterOwnerTurn = false, sourceKind = 'live',
+  oldSummary = before, newSummary = after, ownerMessage = correction }, verify) {
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'solopup-dream-managed-')))
   const home = join(base, 'home'), cwd = join(base, 'project'), root = join(home, 'memory')
   mkdirSync(home); mkdirSync(cwd)
@@ -99,7 +100,7 @@ async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, late
   const llm = { async prepareCall(config) { return { config, async* stream(request) {
     assert.equal(request.purpose, 'memory-dream-review')
     yield { type: 'text-delta', text: JSON.stringify({ items: [{ id: 'm1', verdict: 'propose-correction',
-      sourceIds: ['s1', 's2'], reason: '更正保留了原有条件和例外。', proposedSummary: after }] }) }
+      sourceIds: ['s1', 's2'], reason: '更正保留了原有条件和例外。', proposedSummary: newSummary }] }) }
     yield { type: 'finish', usage: { inputTokens: 100, outputTokens: 50 } }
   } } } }
   const ctx = { llm, systemPrompt: { context() {} }, workingDirectory: { get: () => cwd },
@@ -123,7 +124,7 @@ async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, late
     apply(ctx, config)
     const dir = storeDirFor('project', cwd)
     const expires = `${new Date().getUTCFullYear() + 2}-12-12`
-    writeFixtureMemory({ dir, type: 'project', summary: before, meaning: applicability, expires })
+    writeFixtureMemory({ dir, type: 'project', summary: oldSummary, meaning: applicability, expires })
     const original = candidateSnapshot(dir, 'project').records[0]
     queue = openDreamQueue(root, { existingOnly: true })
     if (failQueueReceipt) {
@@ -132,7 +133,7 @@ async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, late
         WHEN NEW.state='applied' BEGIN SELECT RAISE(ABORT,'fixture-post-commit-receipt-failure'); END;`)
     }
     const time = Date.parse(original.createdAt) + 10
-    const event = user(0, time, correction)
+    const event = user(0, time, ownerMessage)
     events.push(event)
     emit(session, event)
     if (laterOwnerTurn) {
@@ -163,6 +164,19 @@ async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, late
     rmSync(base, { recursive: true, force: true })
   }
 }
+
+test('natural chapter correction reaches the idle report with its source and remains advisory', async t => {
+  const oldSummary = '第七章用一稿，结尾照旧', newSummary = '第七章用二稿，结尾照旧'
+  await managedIdleFixture(t, { autoApply: true, oldSummary, newSummary,
+    ownerMessage: '第七章正式用二稿，结尾照旧' }, async f => {
+    const row = f.queue.report(f.run.runId).items[0]
+    assert.equal(row.verdict, 'propose-correction')
+    assert.equal(row.sourceIds.length, 2)
+    assert.equal(f.queue.autoApplication(f.run.runId), undefined)
+    assert.equal(searchStore(f.dir, oldSummary, { mode: 'exact' }).hits.length, 1)
+    assert.equal(searchStore(f.dir, newSummary, { mode: 'exact' }).hits.length, 0)
+  })
+})
 
 test('the idle host atomically replaces an exact value, reconciles a missing receipt after restart, and supports guarded withdrawal', async t => {
   await managedIdleFixture(t, { autoApply: true, failQueueReceipt: true }, async f => {

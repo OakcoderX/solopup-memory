@@ -9,6 +9,8 @@ import { escapeFraming, findSecrets, normalizeText } from './security.mjs'
 const MAX_SESSIONS = 40
 const MAX_RESULTS = 3
 const MAX_EVENTS = 4096
+// Known native pointers may be checked further without widening free-text scans.
+const MAX_STRICT_NATIVE_EVENTS = 12000
 const MAX_STORED_BYTES = 8 * 1024 * 1024
 const MAX_MESSAGE_CHARS = 64 * 1024
 const MAX_EXCERPT_CHARS = 700
@@ -305,10 +307,10 @@ function sameHeader(left, right) {
     left.version === right.version
 }
 
-function verifiedSourceQuotes(previous, sessionId, evidence, allowSource, signal) {
+function verifiedSourceQuotes(previous, sessionId, evidence, allowSource, signal, eventLimit) {
   const { header, inheritedEventCount, seq } = previous
   if (!ownerSession(header) || header.id !== sessionId || inheritedEventCount !== 0 ||
-      !Number.isSafeInteger(seq) || seq < 0 || seq > MAX_EVENTS) return []
+      !Number.isSafeInteger(seq) || seq < 0 || seq > eventLimit) return []
   const events = Array.from({ length: seq }, (_, at) => previous.eventAt(at))
   const matches = evidence.map(ref => {
     if (ref.messageId.startsWith(sessionId + ':')) {
@@ -356,6 +358,9 @@ async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allow
         typeof ref.quote !== 'string' || ref.quote.length > 500 || ref.quote !== safeBody(ref.quote) ||
         ref.quote !== escapeFraming(ref.quote))) return unavailable('source-binding-unavailable')
 
+  const nativePointers = evidence.every(ref => ref.messageId.startsWith(sessionId + ':') &&
+    /^(?:0|[1-9]\d*)$/u.test(ref.messageId.slice(sessionId.length + 1)))
+  const eventLimit = nativePointers ? MAX_STRICT_NATIVE_EVENTS : MAX_EVENTS
   const host = optionalService(ctx, 'sessionQuery')
   const persistence = optionalService(ctx, 'sessionPersistence')
   const registry = optionalService(ctx, 'sessions')
@@ -377,7 +382,7 @@ async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allow
     const live = liveSource()
     const cursor = live?.seq
     if (live && (!ownerSession(live.header) || live.header.id !== sessionId || !allowWorkspace(live.header.cwd) ||
-        !Number.isSafeInteger(cursor) || cursor < 0 || cursor > MAX_EVENTS)) return unavailable('source-session-unavailable')
+        !Number.isSafeInteger(cursor) || cursor < 0 || cursor > eventLimit)) return unavailable('source-session-unavailable')
     const stored = live ? undefined : await persistence?.stat?.(sessionId, { signal: readSignal })
     assertReadCurrent()
     if (!live && !validStat(stored)) return unavailable('source-session-unavailable')
@@ -385,7 +390,7 @@ async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allow
     const rows = await host.inspectSession(sessionId, previous => {
       assertReadCurrent()
       if (!sameHeader(previous?.header, live?.header ?? stored?.header) || (live && previous.seq !== cursor)) return []
-      return verifiedSourceQuotes(previous, sessionId, evidence, allowSource, readSignal)
+      return verifiedSourceQuotes(previous, sessionId, evidence, allowSource, readSignal, eventLimit)
     }, readSignal)
     assertReadCurrent()
     if (rows?.length !== evidence.length) return unavailable('source-proof-unavailable')
@@ -402,7 +407,7 @@ async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allow
     }
     if (!isCurrent()) return unavailable('source-changed')
     const sources = rows.map(({ seq, messageId, quote, sha256 }) => ({ sessionId, seq, messageId, quote, sha256 }))
-    return { status: 'verified', sources, isCurrent }
+    return { status: 'verified', sources, ...(stored ? { sourceRevision: stored.revision } : {}), isCurrent }
   } catch {
     signal?.throwIfAborted()
     return unavailable(timeout.aborted ? 'source-timeout' : 'source-unavailable')
@@ -569,18 +574,27 @@ export async function searchWorkspaceHistory(ctx, { session, query, signal, allo
       }
       const id = record.header.id
       let phase = 'stat'
+      let stored
       try {
         if (!record.live) {
           if (typeof persistence?.stat !== 'function') throw Error('workspace-history-stat-unavailable')
-          const stored = await persistence.stat(id, { signal: readSignal })
+          stored = await persistence.stat(id, { signal: readSignal })
           if (stored?.header?.id !== id || stored.header.cwd !== cwd || !Number.isSafeInteger(stored.sizeBytes) ||
-              stored.sizeBytes < 0 || stored.sizeBytes > MAX_STORED_BYTES) throw Error('workspace-history-stored-cap')
+              stored.sizeBytes < 0 || stored.sizeBytes > MAX_STORED_BYTES || typeof stored.revision !== 'string' ||
+              !stored.revision || stored.revision.length > 1024) throw Error('workspace-history-stored-cap')
         }
         phase = 'inspect'
         const matched = await host.inspectSession(id, previous => {
           phase = 'extract'
+          if (stored && !sameHeader(previous?.header, stored.header)) throw Error('dream-transcripts-source-changed')
           return inspectConversation(previous, id, cwd, pattern, allowSource, readSignal)
         }, readSignal)
+        if (stored) {
+          const latest = await persistence.stat(id, { signal: readSignal })
+          if (optionalService(ctx, 'sessions')?.get?.(id) || !sameHeader(latest?.header, stored.header) ||
+              latest.revision !== stored.revision) throw Error('dream-transcripts-source-changed')
+          if (matched) matched.session.sourceRevision = stored.revision
+        }
         coverage.scannedSources++
         if (matched?.passage) passageSessions.push(matched)
         else if (matched?.span === 0) sessions.push(matched.session)

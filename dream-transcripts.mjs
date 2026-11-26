@@ -102,6 +102,29 @@ function correctionTarget(text) {
     ?? /^correction\s*:?\s*"([^"\n]{2,200})"\s*(?::|->|→)\s*\S/iu.exec(text))?.[1].trim()
 }
 
+// Narrow report-only routing: the source must name a chapter and a draft.
+// Neither the parsed draft nor the source text is persisted in the queue.
+function naturalChapterCorrection(text) {
+  const match = /^(第[一二三四五六七八九十百\d]{1,4}章)(?:先试(?:用)?|正式(?:采用|使用|用)|只限这个版本(?:使用|用)|(?:采用|使用|用))([一二三四五六七八九十\d]{1,3}稿|[vV]\d+(?:\.\d+){0,3})(?:[，,]结尾照旧)?[。.]?$/u.exec(text)
+  if (!match) return undefined
+  return { chapter: match[1] }
+}
+
+/** Select only a uniquely identifiable current chapter rule for review. */
+export function selectDreamCorrectionTarget(observed, records) {
+  if (!observed || !Array.isArray(records)) return undefined
+  const chapter = observed.naturalChapter
+  const matches = records.filter(record => {
+    if (typeof record?.summary !== 'string') return false
+    if (!chapter) return record.summary.trim() === observed.targetSummary
+    // A full, simple rule is required; do not select incidental references or
+    // broader rules with conditions, exceptions, or multiple chapters.
+    const current = /^(第[一二三四五六七八九十百\d]{1,4}章)(?:正式)?(?:采用|使用|用)([一二三四五六七八九十\d]{1,3}稿|[vV]\d+(?:\.\d+){0,3})(?:[，,]结尾照旧)?[。.]?$/u.exec(record.summary.trim())
+    return current?.[1] === chapter
+  })
+  return matches.length === 1 ? matches[0] : undefined
+}
+
 export function observeDreamOwnerActivity(session, event) {
   const header = session?.header, data = event?.data?.message ?? event?.data
   if (!ownerHeader(header) || header.id !== session.id || !SESSION_ID.test(session.id) ||
@@ -122,9 +145,10 @@ export function observeDreamCorrection(session, event) {
   // The user names the old entry. A guess about relevance cannot create a
   // persisted link from arbitrary conversation to a memory.
   const targetSummary = correctionTarget(owner.text)
-  if (!targetSummary) return undefined
+  const natural = targetSummary ? undefined : naturalChapterCorrection(owner.text)
+  if (!targetSummary && !natural) return undefined
   return {
-    targetSummary,
+    ...(targetSummary ? { targetSummary } : { naturalChapter: natural.chapter }),
     occurredAt: event.time,
     pointer: { sessionId: session.id, createdAt: header.createdAt, seq: event.seq, hash: owner.hash },
   }
@@ -240,7 +264,7 @@ function sourceEvidence(pointer, owner, projectId, time, withdrawn) {
   const messageId = `${sessionId}:${seq}`
   if (withdrawn.has(sourceId(sessionId, messageId))) return { reason: 'source-withdrawn' }
   const quote = pointer.quote ?? owner.text
-  if (pointer.hash !== owner.hash || quote.length < 8 || quote.length > MAX_QUOTE_CHARS ||
+  if (pointer.hash !== owner.hash || (quote.length < 8 && !(pointer.quote === undefined && naturalChapterCorrection(owner.text))) || quote.length > MAX_QUOTE_CHARS ||
       !owner.raw.includes(quote) || !owner.text.includes(quote)) return { reason: 'source-changed' }
   return { evidence: {
     projectId, role: 'user', sourceComplete: true, sessionId, messageId,
