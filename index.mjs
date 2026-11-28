@@ -9,6 +9,7 @@ import { archivedSearchEvidence, defineContinuityTool, installContinuity } from 
 import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from './effective-memory.mjs'
 import { installDeliveryReview } from './delivery-review.mjs'
 import { defineMemoryReceiptTool, trackTaskMemory } from './task-memory-runtime.mjs'
+import { createWorkingMemory, defineWorkingMemoryTool } from './working-memory.mjs'
 import { buildTaskBrief, clearTaskBriefCache } from './task-brief.mjs'
 import { readWorkspaceHistorySources, searchWorkspaceHistory, strictWorkspaceSourceAvailable, workspaceHistoryAvailable } from './workspace-history.mjs'
 import {privateMemory,publicMemoryRecords,publicMemoryIndex,PRIVATE_MEMORY_NOTICE} from './privacy.mjs'
@@ -3315,6 +3316,7 @@ export function apply(ctx, config = {}) {
   function activate(memoryHistory) {
   if (ctx.fiber?.uid === null) return
   let calls = 0
+  const workingMemory = createWorkingMemory()
   if (startup.state === 'managed' && typeof ctx.on === 'function' && (resolveCwd || memoryHistory.available)) {
     taskMemory = trackTaskMemory(ctx, {
       workspaceFor: session => realpathSync(resolveCwd?.(session)),
@@ -3338,6 +3340,7 @@ export function apply(ctx, config = {}) {
           return indexText.split(/\r?\n/).some(line => line.trim().startsWith('- '))
         })
       },
+      hasWorkingState: session => workingMemory.hasState(session),
       hasMarkdownRef(session) {
         if (!canRegisterTools) return false
         const query = taskMemory.queryFor(session)
@@ -3359,6 +3362,11 @@ export function apply(ctx, config = {}) {
     ctx.tools.register(runtimeTool(defineContinuityTool(continuityLookup), startup))
     installContinuity(ctx, continuityLookup, CONTEXT_ORDER + 1)
   }
+
+  ctx.systemPrompt.context({
+    name: 'memory:working', order: CONTEXT_ORDER + 2, required: false,
+    interpolate: false, text: context => workingMemory.render(context?.agent?.session),
+  })
 
   ctx.systemPrompt.context({
     name: 'memory:protocol', order: CONTEXT_ORDER - 1, required: true,
@@ -3422,6 +3430,7 @@ export function apply(ctx, config = {}) {
     inputTracker.disposeSession(session)
     observations.disposeSession(session)
     taskMemory?.disposeSession(session)
+    workingMemory.disposeSession(session)
   })
   ctx.effect?.(() => () => { inputsActive = false;inputLifetime.abort();observations.dispose() })
   const sourceInputs = { llmSnapshot:()=>nativeLlm.refresh(),forExecution(exec) { if (!inputsActive) throw new Error('memory-tool-inputs-disposed'); return inputTracker.forExecution(exec) },forValidation(exec){if(!inputsActive)throw Error('memory-tool-inputs-disposed');return inputTracker.forValidation(exec)},signalFor(exec){let controller=sessionLifetimes.get(exec.agent.session);if(!controller){controller=new AbortController();sessionLifetimes.set(exec.agent.session,controller)}return AbortSignal.any([inputLifetime.signal,controller.signal,...exec.signal?[exec.signal]:[]])},observationForExecution(exec,reference,owner){if(!inputsActive)throw Error('memory-tool-inputs-disposed');return observations.forExecution(exec,reference,owner)},availableForExecution(exec){if(!inputsActive)throw Error('memory-tool-inputs-disposed');inputTracker.forExecution(exec);return observations.availableForExecution(exec)} }
@@ -3430,7 +3439,7 @@ export function apply(ctx, config = {}) {
     for(const tool of [defineWriteTool(ctx,sourceInputs,config,taskMemory),defineForgetTool(ctx),defineLinksTool(ctx),defineSearchTool(ctx,continuityEnabled ? continuityLookup : undefined),definePruneTool(ctx),defineStatusTool(ctx,sourceInputs, () => {
       if (!config.dream.enabled || !dream) return undefined
       return dream.diagnostics?.() ?? { enabled: false, phase: dream.reason ?? 'dream-unavailable' }
-    })])ctx.tools.register(runtimeTool(tool,startup))
+    }), defineWorkingMemoryTool(workingMemory)])ctx.tools.register(runtimeTool(tool,startup))
   }
 
   try {
@@ -3447,7 +3456,7 @@ export function apply(ctx, config = {}) {
     )
     const autoCapture = startup.state==='managed'?setupAutoCapture(ctx, config):{enabled:false,reason:startup.code}
     dream = startup.state === 'managed' ? setupDreamReview(ctx, root, config.dream) : { enabled: false, reason: startup.code }
-    const tools = canRegisterTools ? ['memory_write', 'memory_forget', 'memory_links', 'memory_search', 'memory_prune', 'memory_status'] : []
+    const tools = canRegisterTools ? ['memory_write', 'memory_forget', 'memory_links', 'memory_search', 'memory_prune', 'memory_status', 'memory_working_state'] : []
     if (continuityEnabled) tools.push('memory_continue')
     if (canRegisterTools && startup.state === 'managed') {
       const projectRecord = toolName => (recordId, exec) => {

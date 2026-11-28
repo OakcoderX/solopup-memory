@@ -6,6 +6,7 @@ export function memoryProtocol(ctx, context) {
   let continuityAvailability = ''
   let sourceAvailability = ''
   let receiptAvailability = ''
+  let workingMemoryAvailability = ''
   let includeWriteRules = true
   try {
     const names = ctx.tools.schemas(context.agent).map(tool => tool.name)
@@ -20,6 +21,7 @@ export function memoryProtocol(ctx, context) {
     if (names.includes('memory_source')) sourceAvailability = '用户要求原话或核对现行约定出处时，用 memory_search 找完整 recordId，再将 recordId 和对应 scope 传给 memory_source。以 verified 返回的逐字原文和消息序号为准。unavailable 时明确说明未核实；历史条目仍通过 history 视图区分。'
     if (names.includes('memory_receipt')) receiptAvailability = '用户询问本轮保存或交付核对状态时，可查看 memory_receipt。request-validated 表示宿主请求通过当前记忆校验。工具返回和文件检查各有记录，文件结果对应检查时的指纹。'
     if (names.includes('memory_continue')) continuityAvailability = '遇到“继续上次”“还是改那篇”“我还是要改《作品名》”等明确承接意图，先使用本轮 SoloPup 接续回查；没有回查结果时，先按作品名或独有正文线索调用 memory_continue，再答复或浏览项目文件。项目记忆已有相关决定但缺本轮所需细节时，以 includeHistory=true 查同工作区旧聊天。引用历史时写出旧对话标题及会话 ID，能定位时附消息序号。区分用户确认、助手建议和已被用户更正的旧结论。'
+    if (names.includes('memory_working_state')) workingMemoryAvailability = '本轮涉及多来源核对、数值或对象更新覆盖、排除项或多步骤外部动作时，可用 memory_working_state 记录本会话临时工作记忆（不入长期库），确保后续步骤与写入只采用最新确认值并核对必含、排除与待办。'
   } catch { /* Older hosts may not offer scoped schema inspection. */ }
   const writeRules = includeWriteRules ? [
     '用户明确要求“记住/以后记得”某项持久信息时，应在本轮调用正式 memory_write 并等待结果，不等每4轮的后台整理。仅讨论“记住”一词、引用他人指令或明确说不要记录，不构成保存请求。',
@@ -35,6 +37,7 @@ export function memoryProtocol(ctx, context) {
     sourceAvailability,
     receiptAvailability,
     continuityAvailability,
+    workingMemoryAvailability,
     ...writeRules,
     '跨会话回忆先核对注入索引，细节或缺失信息在工具可用时用 memory_search；没有依据就明确不知道，区分当前聊天推测和长期已保存资料。',
     '任务历史是当时的记录，长期记忆是待核对的背景；有冲突时核对来源、适用范围和时间，遵循用户当前明确要求，明确更正后的旧内容仅作历史。证据不足时说明不确定并询问用户；不要仅凭推测或历史复述修改长期记忆。',

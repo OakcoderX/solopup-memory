@@ -162,6 +162,21 @@ test('the persisted cue contains no rule content or source identities', () => {
   assert.doesNotMatch(message, /unique-source-identity|Specific recalled detail|<\/system-reminder|long-rule|多多/)
 })
 
+test('steers once when working state exists even without stored rules or reference context', () => {
+  const f = fixture({
+    rulesFor: () => [],
+    hasReferenceContext: () => false,
+    hasWorkingState: () => true,
+    hasAppliedWork: () => true,
+  })
+  f.stop()
+  f.stop()
+  assert.equal(f.steered.length, 1)
+  const text = f.steered[0].content[0].text
+  assert.match(text, /核最新值、必含与排除项，勿用旧值/)
+  assert.ok(Buffer.byteLength(JSON.stringify(f.steered[0]), 'utf8') < 700)
+})
+
 test('plugin or steering errors cannot fail the turn or induce extra steering', () => {
   const noRules = fixture({ rulesFor: () => { throw Error('unavailable') } })
   assert.doesNotThrow(() => noRules.stop())

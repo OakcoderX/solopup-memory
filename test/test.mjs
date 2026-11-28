@@ -130,6 +130,7 @@ test('注册形态：名字、依赖、上下文条目及工具', () => {
       'memory_receipt',
       'memory_search',
       'memory_status',
+      'memory_working_state',
       'memory_write',
     ])
     for (const definition of captured.tools) {

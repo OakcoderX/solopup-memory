@@ -73,10 +73,11 @@ for (const success of [true, false]) test(`apply awaits registration before tool
     if (success) {
       deferred.resolve({ stateOf: () => ({ nodes: [], overflow: false }) })
       await pending
-      assert.equal(prompts.length, 2)
+      assert.equal(prompts.length, 3)
       const status = JSON.parse(readFileSync(marker))
       assert.equal(status.memoryHistory.available, true)
-      assert.equal(tools.length, status.sourceControl?.state === 'managed' ? 9 : 6)
+      assert.equal(tools.length, status.sourceControl?.state === 'managed' ? 10 : 7)
+      assert.equal(tools.some(tool => tool.name === 'memory_working_state'), true)
       assert.equal(tools.some(tool => tool.name === 'memory_document'), status.sourceControl?.state === 'managed')
       assert.equal(tools.some(tool => tool.name === 'memory_check_delivery'), status.sourceControl?.state === 'managed')
       assert.equal(tools.some(tool => tool.name === 'memory_receipt'), status.sourceControl?.state === 'managed')

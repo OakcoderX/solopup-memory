@@ -81,7 +81,7 @@ test('所有工具的 parameters 与 output.schema 都过宿主的 schema 规则
   try {
     assert.deepEqual(list.map(tool => tool.name).sort(), [
       'memory_check_delivery', 'memory_document', 'memory_forget', 'memory_links',
-      'memory_prune', 'memory_receipt', 'memory_search', 'memory_source', 'memory_status', 'memory_write',
+      'memory_prune', 'memory_receipt', 'memory_search', 'memory_source', 'memory_status', 'memory_working_state', 'memory_write',
     ].sort())
     for (const tool of list) {
       const problems = []
