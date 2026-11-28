@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { queryTokens, rankLines, rankEvidence, foldEnglishInflection } from '../retrieval.mjs'
@@ -112,4 +112,38 @@ test('长篇无关模板噪音不压过带精确标识符的简短反馈证据',
   const query = 'You are an automation agent in a simulated enterprise system. Please use create_call for an audio meeting between users.'
   const ranked = rankEvidence(query, notes, 2)
   assert.equal(ranked[0].line, 2)
+})
+
+test('自然中文问句去填充词并凭多子句覆盖度将完整目标排在部分干扰项之前', () => {
+  const lines = [
+    { file: 'MEMORY.md', line: 1, text: '- [project] 网播版调色预设采用玉桥Log，交付流媒体平台。' },
+    { file: 'MEMORY.md', line: 2, text: '- [project] 剧组院线版排期暂定周五公布。' },
+    { file: 'MEMORY.md', line: 3, text: '- [project] 《青岚计划》院线版调色预设最终定为砂岩709。' },
+    { file: 'MEMORY.md', line: 4, text: '- [project] 海报修改保留原图。' },
+  ]
+  const hits = rankLines('院线版最后定了哪套调色预设？', lines)
+  assert.ok(hits.length >= 1)
+  assert.equal(hits[0].line, 3)
+  assert.equal(rankLines('海报餐厅的特色菜', lines).length, 0)
+})
+
+test('searchStore 通过 MEMORY.md 端到端执行 1-hop 实体扩展，且不写入 .cache 磁盘文件', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-1hop-'))
+  try {
+    writeFileSync(
+      join(dir, 'MEMORY.md'),
+      [
+        '- [project] 《青岚计划》院线版调色预设最终定为玉桥Log，不再使用砂岩709。',
+        '- [project] 玉桥Log对应网播交付规范：1080p H.265 10bit。',
+        '- [project] 砂岩709对应院线交付规范：4K ProRes 4444。',
+      ].join('\n') + '\n',
+    )
+    const result = searchStore(dir, '青岚计划')
+    assert.equal(result.hits.length, 2)
+    assert.deepEqual(result.hits.map((hit) => hit.line), [1, 2])
+    assert.deepEqual(Object.keys(result.hits[0]).sort(), ['file', 'line', 'text'])
+    assert.equal(existsSync(join(dir, '.cache')), false)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

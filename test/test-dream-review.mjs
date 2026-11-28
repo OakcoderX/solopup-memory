@@ -165,3 +165,15 @@ test('rejects missing, duplicate, foreign, fabricated and unauthorized response 
     [answer([{ ...keep(), reason: '家庭住址：一个测试地点。' }, second]), /unsupported-item/],
   ]) assert.throws(() => validateDreamReview(input, result), error)
 })
+
+test('system prompt clarifies equal owner authority for additional-user-message within input budget', () => {
+  const target = record('authority')
+  const messages = dreamReviewMessages(build([target], { additionalEvidenceByTarget: { [target.id]: [ownerMessage()] } }))
+  const systemText = messages[0].content[0].text
+  assert.match(systemText, /kind="original"/)
+  assert.match(systemText, /kind="additional-user-message"/)
+  assert.match(systemText, /两者具有同等用户权威/)
+  assert.match(systemText, /propose-correction 并同时引用旧约定（original）和更正原话（additional-user-message）/)
+  assert.ok(Buffer.byteLength(JSON.stringify(messages)) < DREAM_REVIEW_LIMITS.inputBytes)
+  assert.ok(Buffer.byteLength(systemText) < DREAM_REVIEW_LIMITS.inputBytes / 3)
+})

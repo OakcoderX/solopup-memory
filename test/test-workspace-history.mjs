@@ -414,3 +414,21 @@ test('strict cold native source verifies beyond old cap and rejects revoked or r
   row.header = header('old', other)
   assert.equal((await read()).status, 'unavailable')
 })
+
+test('natural Chinese question and trailing-punctuation multi-word query locate target without leaking distractors', async () => {
+  const { search } = fixture({
+    distractor: { header: header('distractor'), events: [message(0, '网播版采用玉桥Log调色预设。')] },
+    target: { header: header('target'), events: [message(0, '院线版采用砂岩709调色预设。')] },
+    code: { header: header('code'), events: [message(0, 'alpha then beta without assignment')] },
+  })
+  const natural = await search({ query: '院线版最后定了哪套调色预设？' })
+  assert.equal(natural.status, 'found')
+  assert.deepEqual(natural.sessions.map(s => s.sessionId), ['target'])
+
+  const spacedPunct = await search({ query: '院线版 调色预设？' })
+  assert.equal(spacedPunct.status, 'found')
+  assert.deepEqual(spacedPunct.sessions.map(s => s.sessionId), ['target'])
+
+  const codeExact = await search({ query: 'alpha = beta' })
+  assert.equal(codeExact.status, 'no-match')
+})

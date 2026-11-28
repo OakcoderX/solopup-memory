@@ -1,5 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { transcriptSourceContext } from './dream-transcripts.mjs'
+import { normalizeQuery } from './query-normalize.mjs'
 import { foldEnglishInflection, queryTokens } from './retrieval.mjs'
 import { optionalService } from './host-services.mjs'
 import { captureMessage } from './capture-evidence.mjs'
@@ -205,6 +206,19 @@ function inspectConversation(previous, sessionId, cwd, pattern, allowSource, sig
   return { span, passage, session: { sessionId, title: displayTitle ? escapeFraming(displayTitle.slice(0, 160)) : undefined, excerpts } }
 }
 
+const CODE_PUNCT_RE = /[=<>{};:]/u
+const EDGE_SENTENCE_PUNCT_RE = /^[？?!！。，,、；：""''“”‘’《》【】「」『』….]+|[？?!！。，,、；：""''“”‘’《》【】「」『』….]+$/gu
+const HAN_CLAUSE_TERM_RE = /^[\p{L}\p{N}]+(?:[-_.][\p{L}\p{N}]+)*$/u
+
+function buildNearbyTokens(terms, escape) {
+  const tokens = [...terms].sort((a, b) => b.length - a.length).map(word => {
+    const literal = escape(word)
+    return /\p{Script=Han}/u.test(word) ? literal :
+      '(?<![\\p{L}\\p{M}\\p{N}_-])' + literal + '(?![\\p{L}\\p{M}\\p{N}_-])'
+  })
+  return new RegExp(tokens.join('|'), 'giu')
+}
+
 function phrasePattern(query) {
   if (typeof query !== 'string') return undefined
   const text = normalizeText(query).trim()
@@ -212,16 +226,27 @@ function phrasePattern(query) {
   const words = text.split(/\s+/u)
   const escape = word => word.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
   const exact = new RegExp(words.map(escape).join('\\s+'), 'iu')
-  const terms = new Set(words.map(word => word.toLowerCase()))
+  if (CODE_PUNCT_RE.test(text)) return { exact }
+
+  const cleanWords = words.map(word => word.replace(EDGE_SENTENCE_PUNCT_RE, ''))
+  const terms = new Set(cleanWords.map(word => word.toLowerCase()))
   // Keep punctuation-heavy queries, repeated words and single terms on the existing exact path.
-  if (terms.size < 2 || terms.size !== words.length || terms.size > 8 ||
-      words.some(word => !/^[\p{L}\p{N}]+(?:[-_][\p{L}\p{N}]+)*$/u.test(word))) return { exact }
-  const tokens = [...terms].sort((a, b) => b.length - a.length).map(word => {
-    const literal = escape(word)
-    return /\p{Script=Han}/u.test(word) ? literal :
-      '(?<![\\p{L}\\p{M}\\p{N}_-])' + literal + '(?![\\p{L}\\p{M}\\p{N}_-])'
-  })
-  return { exact, terms, tokens: new RegExp(tokens.join('|'), 'giu') }
+  if (terms.size >= 2 && terms.size === cleanWords.length && terms.size <= 8 &&
+      cleanWords.every(word => /^[\p{L}\p{N}]+(?:[-_][\p{L}\p{N}]+)*$/u.test(word))) {
+    return { exact, terms, tokens: buildNearbyTokens(terms, escape) }
+  }
+
+  if (words.length === 1 && /\p{Script=Han}/u.test(text) && [...text].length >= 5) {
+    const parsed = normalizeQuery(text)
+    const uniqueClauses = [...new Set(parsed.clauses.map(c => c.toLowerCase()))]
+    if (uniqueClauses.length >= 2 && uniqueClauses.length <= 8 &&
+        uniqueClauses.every(c => [...c].length >= 2 && HAN_CLAUSE_TERM_RE.test(c))) {
+      const hanTerms = new Set(uniqueClauses)
+      return { exact, terms: hanTerms, tokens: buildNearbyTokens(hanTerms, escape) }
+    }
+  }
+
+  return { exact }
 }
 
 function closestTerms(text, { terms, tokens }) {

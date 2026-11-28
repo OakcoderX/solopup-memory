@@ -1,5 +1,6 @@
 /** Deterministic token overlap, not semantic embeddings or a complete English stemmer. */
 import { normalizeText } from './security.mjs'
+import { normalizeQuery } from './query-normalize.mjs'
 
 /** Limited regular inflections; no rewriting of structured IDs, numbers or stored text. */
 export function foldEnglishInflection(token) {
@@ -47,8 +48,14 @@ function distinctHanMatches(matched) {
 export function rankLines(query, lines) {
   const needle = normalizeText(query).toLowerCase()
   if (!needle.trim()) return []
-  const tokens = queryTokens(needle)
-  const clauses = needle.split(/\s+/u).map((part) => queryTokens(part)).filter((part) => part.size > 0)
+  const hasHan = /\p{Script=Han}/u.test(needle)
+  const parsed = hasHan ? normalizeQuery(needle) : null
+  const effectiveNeedle = parsed && parsed.cleaned.trim() ? parsed.cleaned.toLowerCase() : needle
+  const tokens = queryTokens(effectiveNeedle)
+  const clauses = (parsed && parsed.clauses.length > 0
+    ? parsed.clauses.map((part) => queryTokens(part))
+    : effectiveNeedle.split(/\s+/u).map((part) => queryTokens(part))
+  ).filter((part) => part.size > 0)
   const documents = lines.map((line) => ({ ...line, tokens: queryTokens(line.text) }))
   const weights = new Map([...tokens].map((token) => [token, 1 + Math.log((documents.length + 1) / (1 + documents.filter((d) => d.tokens.has(token)).length))]))
   const total = [...weights.values()].reduce((a, b) => a + b, 0)
@@ -61,13 +68,22 @@ export function rankLines(query, lines) {
     const matchedClauses = clauses.length >= 2
       ? clauses.filter((part) => [...part].some((token) => !STOP_TOKENS.has(token) && doc.tokens.has(token))).length
       : 0
+    const clauseCoverageSum = clauses.length >= 2
+      ? clauses.reduce((sum, part) => {
+          const pTokens = [...part].filter((token) => !STOP_TOKENS.has(token))
+          if (pTokens.length === 0) return sum
+          const hitCount = pTokens.filter((token) => doc.tokens.has(token)).length
+          return sum + hitCount / pTokens.length
+        }, 0)
+      : 0
     const nonHanMatches = substantive.filter((token) => !/\p{Script=Han}/u.test(token)).length
     const distinctMatches = distinctHanMatches(substantive) + nonHanMatches
     const rareLongHit = tokens.size >= 5 && distinctMatches >= 2 && (matchedClauses >= 2 || distinctMatches >= 2)
     if (!exact && (matches.length < 2 || (coverage < 0.35 && !rareLongHit))) return []
     const whole = normalizeText(doc.text).toLowerCase().trim() === needle.trim()
     const rareBonus = Math.min(1, matchedWeight / 8) * 0.25
-    return [{ file: doc.file, line: doc.line, text: doc.text, score: (whole ? 3 : exact ? 2 : 0) + coverage + rareBonus, index }]
+    const clauseBonus = clauses.length >= 2 ? (clauseCoverageSum / clauses.length) * 0.6 : 0
+    return [{ file: doc.file, line: doc.line, text: doc.text, score: (whole ? 3 : exact ? 2 : 0) + coverage + rareBonus + clauseBonus, index }]
   }).sort((a, b) => b.score - a.score || a.index - b.index)
     .map(({ file, line, text }) => ({ file, line, text }))
 }

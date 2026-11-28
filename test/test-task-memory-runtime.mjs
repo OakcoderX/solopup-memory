@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { defineMemoryReceiptTool, trackTaskMemory } from '../task-memory-runtime.mjs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { defineMemoryReceiptTool, readGitBranch, trackTaskMemory } from '../task-memory-runtime.mjs'
 
 function harness() {
   const callbacks = new Map()
@@ -237,4 +240,50 @@ test('compact receipt distinguishes context, saving and file readback without in
   assert.deepEqual(read().save, { status: 'rejected' })
   assert.equal(read().source, undefined)
   assert.equal(read().incomplete, true)
+})
+
+test('reads git branch from .git/HEAD, parent directories, detached HEAD, and worktree .git files without subprocesses', () => {
+  const root = mkdtempSync(join(tmpdir(), 'solopup-git-branch-'))
+  try {
+    const repo = join(root, 'repo')
+    const nested = join(repo, 'src', 'nested')
+    mkdirSync(join(repo, '.git'), { recursive: true })
+    mkdirSync(nested, { recursive: true })
+    writeFileSync(join(repo, '.git', 'HEAD'), 'ref: refs/heads/feature/auth\n')
+    assert.equal(readGitBranch(repo), 'feature/auth')
+    assert.equal(readGitBranch(nested), 'feature/auth')
+
+    const tracker = harness()
+    const session = { id: 'git-session', header: { cwd: nested } }
+    tracker.emit(session, { type: 'turn/start', data: { turn: 1 } })
+    tracker.preStep(session, 1, [message('本轮稿本：审读版').data])
+    assert.deepEqual(tracker.contextFor(session), { edition: '审读版' })
+    assert.deepEqual(tracker.contextFor(session, { includeBranch: true }), { edition: '审读版', branch: 'feature/auth' })
+
+    // Detached HEAD yields no branch
+    writeFileSync(join(repo, '.git', 'HEAD'), '0123456789abcdef0123456789abcdef01234567\n')
+    assert.equal(readGitBranch(repo), undefined)
+    assert.deepEqual(tracker.contextFor(session, { includeBranch: true }), { edition: '审读版' })
+
+    // Worktree .git file pointing to gitdir
+    const worktree = join(root, 'worktree')
+    const gitdir = join(repo, '.git', 'worktrees', 'auth-wt')
+    mkdirSync(worktree, { recursive: true })
+    mkdirSync(gitdir, { recursive: true })
+    writeFileSync(join(worktree, '.git'), `gitdir: ${gitdir}\n`)
+    writeFileSync(join(gitdir, 'HEAD'), 'ref: refs/heads/hotfix/worktree-1\n')
+    assert.equal(readGitBranch(worktree), 'hotfix/worktree-1')
+
+    const customTracker = trackTaskMemory(
+      { on: () => {} },
+      { resolveCwd: () => worktree },
+    )
+    assert.deepEqual(customTracker.contextFor({ id: 'wt' }), {})
+    assert.deepEqual(customTracker.contextFor({ id: 'wt' }, { includeBranch: true }), { branch: 'hotfix/worktree-1' })
+
+    assert.equal(readGitBranch(join(root, 'missing')), undefined)
+    assert.equal(readGitBranch('relative/path'), undefined)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

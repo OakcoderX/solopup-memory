@@ -28,6 +28,8 @@ import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { rankLines } from './retrieval.mjs'
+import { createMemoryIndexCache, sqliteAvailable } from './sqlite-index.mjs'
+import { normalizeQuery } from './query-normalize.mjs'
 import { stageCandidate, candidateSnapshot, sourceLedgerStatus, prepareToolWrite, toolSupersessionLine, candidateReview, publishReviewedCandidate, sourceWithdrawalReview, sourceWithdrawalReviewKey, publishSourceWithdrawal, publishSourceWithdrawalKey, withdrawalPolicy, evidenceWithdrawn } from './candidates.mjs'
 import {assertRelationTargets} from './belief-revision.mjs'
 import {assertMeaningSatisfiable,normalizeMeaning,meaningForScope,normalizeContext,normalizeTask,activeMeanings,meaningForLine,detailedMeanings,meaningView,meaningLabel,interpretationLabel,MEANING_SCHEMA,CONTEXT_SCHEMA,TASK_SCHEMA,INTERPRETATION_SCHEMA} from './meaning.mjs'
@@ -155,6 +157,7 @@ export const recoverLegacyProjectStore = (cwd, options) => recoverProjectStore(s
 
 /** 按 mtime + size 缓存，避免每一步都重读磁盘。 */
 const cache = new Map()
+const sqliteIndexCache = createMemoryIndexCache(16)
 
 function readIndex(path) {
   // 必须过同一道安全检查：否则符号链接会把记忆库变成任意文件读取器
@@ -1039,6 +1042,7 @@ function writeMemoryLocal({ type, dir, line, detail, summary, expires, supersede
     if(historical)writes.push(historical)
     commitPublication(dir, writes, { fault: publicationFault })
     cache.clear()
+    sqliteIndexCache.clear()
     // Only record a committed write. Crash recovery has its separate audit event.
     if (supersededLine !== undefined) appendHistory(dir, {
       op: 'supersede', id: oldId, line: supersededLine, supersededBy: cleanLine, supersededById: newId,
@@ -1117,6 +1121,7 @@ function recoverMemoryPublicationLocal(dir, options = {}) {
   return withLock(dir, () => {
     const result = recoverPublication(dir, { apply: true, fault: options.fault })
     cache.clear()
+    sqliteIndexCache.clear()
     if (result.applied) appendAudit(dir, { op: 'recover-publication', outcome: 'ok', files: result.files.map((file) => file.name) })
     return result
   }, { allowPublication: true })
@@ -1139,6 +1144,7 @@ function withdrawManagedSourceLocal(dir, sessionId, messageId, options = {}) {
     return buildWithdrawal(dir, affected, source, format, independent)
   })
   cache.clear()
+  sqliteIndexCache.clear()
   return result
 }
 
@@ -1159,6 +1165,7 @@ function withdrawManagedSourceKeyLocal(dir, sourceKey, options = {}) {
     return buildWithdrawal(dir, affected, source, format, independent)
   })
   cache.clear()
+  sqliteIndexCache.clear()
   return result
 }
 
@@ -1423,6 +1430,7 @@ function publishIndexChange(dir,before,after,reason){
   const historical=prepareEpisodes(dir,{before,after,baseline:liveSourceRecords(dir),revoked:withdrawalPolicy(dir).revoked,reason})
   commitPublication(dir,[{name:'MEMORY.md',text:after},...(historical?[historical]:[])])
   cache.clear()
+  sqliteIndexCache.clear()
 }
 
 /** A maintenance transaction over the index; exact duplicates share the same line identity. */
@@ -1437,6 +1445,7 @@ export function tidyDreamIndex(root, cwd) {
     if (result.removed) {
       commitPublication(dir, [{ name: 'MEMORY.md', text: result.text }])
       cache.clear()
+      sqliteIndexCache.clear()
       appendAudit(dir, { op: 'dream-index-tidy', outcome: 'ok', removed: result.removed })
     }
     return { removed: result.removed }
@@ -1533,7 +1542,42 @@ function searchScopedStoresLocal(stores, query, options = {}) {
   }
   if (mode === 'ranked') {
     const byIdentity=candidates.filter(row=>row.interpretation?.recordId===needle)
-    const ranked = byIdentity.length?byIdentity:rankLines(needle, candidates)
+    let ranked
+    if (byIdentity.length) {
+      ranked = byIdentity
+    } else if (options.engine !== 'js' && sqliteAvailable() && candidates.length > 0) {
+      const parsedQuery = normalizeQuery(needle)
+      if (parsedQuery.clauses.length > 0) {
+        const cacheKey = stores.map(store => `${store.scope ?? ''}:${store.dir}`).join('|')
+        const revHash = createHash('sha256')
+        const rows = []
+        for (const row of candidates) {
+          const recordId = row.interpretation?.recordId ?? `${row.file}:${row.line}`
+          revHash.update(`${row.file}\0${row.line}\0${recordId}\0${row.text}\n`)
+          rows.push({
+            doc_id: `${row.file}:${row.line}`,
+            record_id: recordId,
+            scope: origins.get(row.file)?.scope ?? null,
+            file: row.file,
+            line: row.line,
+            status: 'active',
+            text: row.text,
+          })
+        }
+        const idx = sqliteIndexCache.get(cacheKey, revHash.digest('hex'), rows)
+        if (idx) {
+          const sqliteRes = idx.search(needle, {
+            expandHops: options.expandHops ?? 1,
+            limit: Math.max(limit, 8),
+            includeSuperseded: false,
+          })
+          if (sqliteRes.hits.length > 0) {
+            ranked = sqliteRes.hits.map(hit => ({ file: hit.file, line: hit.line, text: hit.text }))
+          }
+        }
+      }
+    }
+    if (!ranked) ranked = rankLines(needle, candidates)
     const annotations=new Map(candidates.filter(row=>row.interpretation).map(row=>[`${row.file}:${row.line}`,row.interpretation]))
     const evidences=new Map(candidates.filter(row=>row.evidence).map(row=>[`${row.file}:${row.line}`,row.evidence]))
     hits.push(...ranked.slice(0, limit).map((hit) => ({ ...hit, text: sanitizeForInjection(hit.text),...(annotations.has(`${hit.file}:${hit.line}`)?{interpretation:annotations.get(`${hit.file}:${hit.line}`)}:{}),...(evidences.has(`${hit.file}:${hit.line}`)?{evidence:evidences.get(`${hit.file}:${hit.line}`)}:{}) })))
@@ -3620,7 +3664,7 @@ function setupDreamReview(ctx, root, options) {
   }
 }
 
-installManagedMemoryInternals({indexLine,clearCache:()=>cache.clear(),storeRevision:storeRevisionLocal,withdrawManagedSourceKey:withdrawManagedSourceKeyLocal,recoverMemoryPublication:recoverMemoryPublicationLocal})
+installManagedMemoryInternals({indexLine,clearCache:()=>{cache.clear();sqliteIndexCache.clear()},storeRevision:storeRevisionLocal,withdrawManagedSourceKey:withdrawManagedSourceKeyLocal,recoverMemoryPublication:recoverMemoryPublicationLocal})
 export function storeRevision(dir,...args){return managedRead(dir,()=>storeRevisionLocal(dir,...args))}
 export function storeSize(dir,...args){return managedRead(dir,()=>storeSizeLocal(dir,...args))}
 export function statusOf(dir,...args){return managedRead(dir,()=>statusOfLocal(dir,...args))}

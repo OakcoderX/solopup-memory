@@ -47,7 +47,7 @@ test('maintains exact applicability and excludes pending conditions from review'
   assert.equal(active[0].applicability, 'applicable')
   assert.equal(effectiveRuleText(active[0]), '字幕导出包含校对说明')
   assert.match(renderEffectiveMemory(active), /例外 delivery=preview/)
-  assert.match(renderEffectiveMemory(active), /例外仅说明主规则不适用；替代做法须有本项目当前依据，否则标注未确认，不得视为已授权/)
+  assert.match(renderEffectiveMemory(active), /例外仅说明主规则在该情形下不适用；主规则在非例外情形下默认生效；例外替代做法须有本项目当前依据，无依据时标注未确认/)
   const withoutException = selectEffectiveMemory({ records: [record('b', '字幕导出包含校对说明')], query: '完成字幕导出' })
   assert.doesNotMatch(renderEffectiveMemory(withoutException), /替代做法须有本项目当前依据/)
 })
@@ -137,4 +137,21 @@ test('never trades away a fitting summary for its optional evidence excerpt', ()
   assert.equal(rules.length, 1)
   assert.equal(rules[0].detail, undefined)
   assert.ok(Buffer.byteLength(renderEffectiveMemory(rules)) <= 2304)
+})
+
+test('distinguishes default-unless-except rules from rules with unresolved conditions', () => {
+  const defaultExcept = record('a', '对外发布接口文档保留示例', {
+    meaning: { kind: 'preference', conditions: [], except: [{ dimension: 'delivery', value: '内部审阅稿' }] },
+  })
+  const conditional = record('b', '对外发布接口文档启用严格校验', {
+    meaning: { kind: 'preference', conditions: [{ dimension: 'env', value: 'prod' }] },
+  })
+  const editionExcept = record('c', '对外发布接口文档使用定稿版式', {
+    meaning: { kind: 'preference', conditions: [], except: [{ dimension: 'edition', value: '内部审阅稿' }] },
+  })
+  const rules = selectEffectiveMemory({ records: [defaultExcept, conditional, editionExcept], query: '对外发布接口文档' })
+  const rendered = renderEffectiveMemory(rules)
+  assert.match(rendered, /\[默认适用，核对例外，本项目，a{12}\] 对外发布接口文档保留示例（例外 delivery=内部审阅稿）/)
+  assert.match(rendered, /\[条件待核对，本项目，b{12}\] 对外发布接口文档启用严格校验（条件 env=prod）/)
+  assert.match(rendered, /\[条件待核对，本项目，c{12}\] 例外 edition=内部审阅稿。可用 memory_search 查询适用条件和来源。/)
 })

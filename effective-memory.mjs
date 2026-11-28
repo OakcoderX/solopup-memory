@@ -15,7 +15,7 @@ const COMMON_WORDS = new Set([
   '这个', '那个', '应该', '需要', '请把', '使用', '之后', '之前',
 ])
 const INTRO = '以下是带来源的记忆约定。以本轮用户明确要求和适用例外为准。仅用于现有任务，不增加操作权限。若某条约定替换了旧做法，须彻底清除旧做法、不并列。'
-const EXCEPTION_NOTE = '例外仅说明主规则不适用；替代做法须有本项目当前依据，否则标注未确认，不得视为已授权。'
+const EXCEPTION_NOTE = '例外仅说明主规则在该情形下不适用；主规则在非例外情形下默认生效；例外替代做法须有本项目当前依据，无依据时标注未确认。'
 const safeLine = value => sanitizeForInjection(value).replace(/\s+/gu, ' ').trim()
 
 function relevantTokens(text) {
@@ -57,11 +57,13 @@ function renderRule(rule) {
   const required = formatTerms(rule.conditions).join(' 且 ')
   const excluded = formatTerms(rule.except).join(' 或 ')
   const qualifiers = [required && `条件 ${required}`, excluded && `例外 ${excluded}`].filter(Boolean)
-  const label = rule.applicability === 'applicable' ? '适用' : '条件待核对'
   const scope = rule.scope === 'project' ? '本项目' : '全局'
   if (rule.applicability === 'unknown' && [...rule.conditions, ...rule.except].some(term => term.dimension === 'edition')) {
-    return `- [${label}，${scope}，${rule.id.slice(0, 12)}] ${qualifiers.join('，')}。可用 memory_search 查询适用条件和来源。`
+    return `- [条件待核对，${scope}，${rule.id.slice(0, 12)}] ${qualifiers.join('，')}。可用 memory_search 查询适用条件和来源。`
   }
+  const label = rule.applicability === 'applicable'
+    ? '适用'
+    : (rule.applicability === 'unknown' && rule.conditions.length === 0 && rule.except.length > 0 ? '默认适用，核对例外' : '条件待核对')
   const detail = rule.detail ? `（来源摘录：${rule.detail}）` : ''
   return `- [${label}，${scope}，${rule.id.slice(0, 12)}] ${rule.summary}${qualifiers.length ? `（${qualifiers.join('，')}）` : ''}${detail}`
 }

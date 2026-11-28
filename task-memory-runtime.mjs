@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import { readFileSync, statSync } from 'node:fs'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { captureSessionEligible } from './capture-inputs.mjs'
 import { privateMemory } from './privacy.mjs'
 import { findSecrets, normalizeText } from './security.mjs'
@@ -15,6 +17,48 @@ const HEREDOC_INPUT_FIRST = /^\s*cat\s+<<-?\s*['"]?\w+['"]?\s+>>?\s*(['"]?)([\p{
 const TRANSIENT_PATH = /^\/(?:dev|proc|sys|tmp|var\/tmp|private\/tmp)(?:\/|$)/u
 const EDITION_HEADER = /^(?:本轮稿本[：:]|Current edition:)[ \t]*/iu
 const EDITION_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,79}$/u
+const BRANCH_NAME = /^[\p{L}\p{N}._/-]{1,80}$/u
+const HEAD_REF_PREFIX = 'ref: refs/heads/'
+
+/** Read the active Git branch from `.git/HEAD` without spawning subprocesses. */
+export function readGitBranch(cwd) {
+  if (typeof cwd !== 'string' || !cwd || !isAbsolute(cwd)) return undefined
+  try {
+    let dir = resolve(cwd)
+    let headPath
+    for (let depth = 0; depth <= 8; depth++) {
+      const gitPath = join(dir, '.git')
+      try {
+        const stat = statSync(gitPath)
+        if (stat.isDirectory()) {
+          headPath = join(gitPath, 'HEAD')
+          break
+        }
+        if (stat.isFile() && stat.size <= 4096) {
+          const pointer = readFileSync(gitPath, 'utf8')
+          const match = /^gitdir:[ \t]*([^\r\n]+)/u.exec(pointer)
+          if (!match) return undefined
+          headPath = join(resolve(dir, match[1].trim()), 'HEAD')
+          break
+        }
+        return undefined
+      } catch {
+        const parent = dirname(dir)
+        if (parent === dir) return undefined
+        dir = parent
+      }
+    }
+    if (!headPath) return undefined
+    const headStat = statSync(headPath)
+    if (!headStat.isFile() || headStat.size > 1024) return undefined
+    const head = readFileSync(headPath, 'utf8').trim()
+    if (!head.startsWith(HEAD_REF_PREFIX)) return undefined
+    const branch = head.slice(HEAD_REF_PREFIX.length).trim()
+    return BRANCH_NAME.test(branch) ? branch : undefined
+  } catch {
+    return undefined
+  }
+}
 
 function declaredEdition(text) {
   if (!EDITION_HEADER.test(text)) return undefined
@@ -77,6 +121,7 @@ function nativeResultDigest(message) {
 /** Retain task text only while an owner turn is open. Receipts retain evidence metadata through the next turn. */
 export function trackTaskMemory(ctx, {
   workspaceFor = session => ctx.workingDirectory?.get?.(session) ?? session?.header?.cwd,
+  resolveCwd,
   trackContext = true,
 } = {}) {
   const turns = new WeakMap(), completed = new WeakMap()
@@ -85,6 +130,16 @@ export function trackTaskMemory(ctx, {
       const value = workspaceFor(session)
       if (typeof value === 'string' && value) return value
     } catch { /* The receipt stays unavailable when the workspace cannot be established. */ }
+  }
+  function cwdFor(session) {
+    try {
+      const value = typeof resolveCwd === 'function'
+        ? resolveCwd(session)
+        : workspace(session) ?? session?.header?.cwd
+      return typeof value === 'string' && isAbsolute(value) ? value : undefined
+    } catch {
+      return undefined
+    }
   }
   function freshReceipt(turn) {
     return { turn, writes: [], sources: [], delivery: [], truncated: false }
@@ -192,9 +247,13 @@ export function trackTaskMemory(ctx, {
       completed.delete(session)
     },
     queryFor: session => turns.get(session)?.query ?? '',
-    contextFor(session) {
+    contextFor(session, { includeBranch = false } = {}) {
       const edition = turns.get(session)?.edition
-      return edition === undefined ? {} : { edition }
+      const branch = includeBranch ? readGitBranch(cwdFor(session)) : undefined
+      return {
+        ...(edition !== undefined ? { edition } : {}),
+        ...(branch !== undefined ? { branch } : {}),
+      }
     },
     hasAppliedWork: (session, turn) => turns.get(session)?.turn === turn && Boolean(turns.get(session)?.edited),
     observeContext(session, sha256, rules) {
