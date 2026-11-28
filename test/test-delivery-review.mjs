@@ -52,7 +52,7 @@ test('steers one plugin notice per turn without creating direct-user evidence', 
   assert.match(message.content[0].text, /成功的外部写入不得重做/)
   assert.match(message.content[0].text, /已有返回值或只读查询，无法核实就说明/)
   assert.match(message.content[0].text, /核对参数、必填项与后续动作/)
-  assert.match(message.content[0].text, /示例运行通过/)
+  assert.match(message.content[0].text, /核对约定交付物与格式，新增示例或脚本须按原文实跑通过/)
   assert.equal(captureMessage({ type: 'user/message', data: message }, 'not-owner-evidence'), undefined)
 })
 

@@ -132,63 +132,57 @@ test('boosts entries matching executed non-generic tools to #1 and ignores gener
   assert.match(genericOnly, /db\/migrations/)
 })
 
-test('balances up to 2 universal delivery conventions for repo/code/doc delivery queries, but not MCP-only queries', () => {
-  const globalEntries = makeEntries([
-    '- [feedback] 每次发布新功能必须更新 CHANGELOG.md 并递增 minor version — feedback.md',
-    '- [feedback] 新增 public API 必须提供 runnable example 可运行示例 — feedback.md',
-    '- [feedback] Never store raw credentials in repo config — feedback.md',
-  ], 'global')
-
-  const projectEntries = makeEntries([
-    '- [project] Parser tokenizes AST nodes using recursive descent — project.md',
-    '- [project] Parser module exports parseExpression and parseModule — project.md',
-    '- [project] Parser errors must include line and column offsets — project.md',
-    '- [project] Parser test fixtures live under test/fixtures/parser — project.md',
-    '- [project] Parser supports async generator streams — project.md',
-    '- [project] Parser benchmarks compare throughput on large ASTs — project.md',
-    '- [project] Calling mcp__teams__create_call requires standby_channel — project.md',
-  ], 'project')
-
-  const allEntries = [...globalEntries, ...projectEntries]
-
-  const codeBrief = buildTaskBrief({
-    query: 'Implement a new parser module feature and expose parseModule in the SDK',
-    executedTools: [],
-    entries: allEntries,
-  })
-  assert.match(codeBrief, /CHANGELOG\.md/)
-  assert.match(codeBrief, /runnable example/)
-  assert.match(codeBrief, /parseModule|AST/)
-
-  const mcpOnlyBrief = buildTaskBrief({
-    query: 'Standby call via Teams',
-    executedTools: ['mcp__teams__create_call'],
-    entries: allEntries,
-  })
-  assert.match(mcpOnlyBrief, /mcp__teams__create_call/)
-  assert.doesNotMatch(mcpOnlyBrief, /CHANGELOG\.md/)
-})
-
-test('reserves byte budget for the two most relevant global delivery conventions', () => {
+test('balances a novelist’s relevant global preferences with project context within the byte budget', () => {
   const globals = makeEntries([
-    'For releases, read the release tier under .changes/ before making a version decision.',
-    'Document the public API with a minimal runnable example.',
-    'Follow the maintainer changelog policy for user-facing behavior changes.',
-    'Use a monotonic clock for customer delivery timing.',
+    'Keep fantasy narration in close third person.',
+    'Leave character grief implicit in fantasy narration.',
+    'Avoid introductions in public readings.',
   ], 'global')
-  const domain = makeEntries(Array.from({ length: 6 }, (_, i) =>
-    `Formatter ${i} emits UTF-8 text. ${'format metadata '.repeat(60)}`
+  const project = makeEntries(Array.from({ length: 20 }, (_, i) =>
+    `Fantasy narration for chapter ${i} follows the apprentice. ${'He crosses the courtyard at dusk. '.repeat(30)}`
   ))
   const brief = buildTaskBrief({
-    query: 'Add a new public text formatter and export it',
-    entries: [...globals, ...domain],
+    query: 'Revise fantasy narration for the apprentice',
+    entries: [...globals, ...project],
     maxBytes: 1000,
   })
-  assert.match(brief, /Formatter \d emits UTF-8 text/u)
-  assert.match(brief, /runnable example/u)
-  assert.match(brief, /changelog/u)
+  assert.match(brief, /Fantasy narration for chapter/)
+  assert.match(brief, /close third person/)
+  assert.match(brief, /grief implicit/)
+  assert.doesNotMatch(brief, /public readings/)
   assert.equal(brief.split('\n').filter(line => line.startsWith('- [global] ')).length, 2)
   assert.ok(Buffer.byteLength(brief) <= 1000)
+})
+
+test('gives small global stores a fallback and skips it for an explicit MCP service', () => {
+  const entries = [
+    ...makeEntries(['Favor close third person.'], 'global'),
+    ...makeEntries(Array.from({ length: 8 }, (_, i) => `Storage catalog collection ${i}`)),
+  ]
+  assert.match(buildTaskBrief({ query: 'Storage catalog collection', entries }), /close third person/)
+  assert.doesNotMatch(
+    buildTaskBrief({ query: 'Storage catalog collection on MCP server `atlas`', entries }),
+    /close third person/,
+  )
+  const largeGlobal = makeEntries(Array.from({ length: 9 }, (_, i) => `Favor close third person in scene ${i}.`), 'global')
+  assert.doesNotMatch(
+    buildTaskBrief({ query: 'Storage catalog collection', entries: [...entries, ...largeGlobal] }),
+    /close third person/,
+  )
+})
+
+test('prefers retrieved write contracts to lookup cards at turn start and diversifies write actions', () => {
+  const entries = makeEntries([
+    'mcp__atlas__list_collections: collection settings and exhibit labels.',
+    'list_exhibits: exhibit labels and collection settings.',
+    ...Array.from({ length: 5 }, (_, i) =>
+      `atlas_create_collection needs collection settings and exhibit labels. Constraint ${i}.`),
+    'mcp__atlas__add_exhibit: exhibit labels and collection settings require a curator identifier.',
+  ])
+  const brief = buildTaskBrief({ query: 'collection settings exhibit labels', entries, executedTools: [] })
+  assert.ok(brief.indexOf('create_collection') < brief.indexOf('list_collections'))
+  assert.match(brief, /add_exhibit/)
+  assert.ok((brief.match(/atlas_create_collection/g) ?? []).length <= 2)
 })
 
 test('filters out smelly, injected, and frame-breaking entries', () => {
