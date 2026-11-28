@@ -10,7 +10,8 @@ import { frameIntegrity, isSmelly, normalizeText, sanitizeForInjection } from '.
 import { createMemoryIndexCache, sqliteAvailable } from './sqlite-index.mjs'
 
 const HEADER = '## 当前任务重点约定（按本轮任务与工具检索）'
-const MAX_ENTRY_BYTES = 420
+const MAX_ENTRY_BYTES = 680
+const MAX_VERBATIM_BYTES = 240
 const QUERY_HEAD_CHARS = 1200
 const QUERY_TAIL_CHARS = 600
 
@@ -29,12 +30,14 @@ const GENERIC_MCP_ACTIONS = new Set([
 
 const HTTP_PATH_BOILERPLATE = new Set(['api', 'rest', 'graphql', 'v1', 'v2', 'v3', 'v4', 'public', 'internal'])
 
-const DELIVERY_CONVENTION_RE = /(?:changelog|release[- ]notes?|minor\s+version|bump\b[^.\n]{0,20}version|runnable\s+example|public\s+api|变更日志|更新日志|版本号|可运行示例|示例代码|公开\s*api|交付物)/iu
+const DELIVERY_CONVENTION_RE = /(?:changelog|release[- ]notes?|release[- ]tier|\.changes\/|monotonic|customer\s+(?:delivery|integration|engagement)|contracting\s+engagement|structured\s+error|minor\s+version|bump\b[^.\n]{0,20}version|runnable\s+example|public\s+api|变更日志|更新日志|版本号|可运行示例|示例代码|公开\s*api|交付物)/iu
 const MCP_MENTION_RE = /\bmcp__[a-z0-9_-]+__/iu
 const READ_ONLY_ACTION_RE = /^(?:get|list|find|search|read|fetch|query|check|inspect|describe|view|show|count)(?:_|$)/iu
 const SCOPE_PREFIX_RE = /^-\s*\[(?:user|feedback|project|reference|global)\]\s*/iu
 const BARE_SCOPE_PREFIX_RE = /^\[(?:user|feedback|project|reference|global)\]\s*/iu
 const REPO_DELIVERY_QUERY_RE = /(?:\b(?:repo(?:sitory)?|code(?:base)?|file|files|module|package|library|sdk|cli|api|function|class|method|endpoint|feature|implement|refactor|commit|pr|pull\s+request|release|version|changelog|readme|docs?|documentation|markdown|example|test|tests|script|fix|bug|patch)\b|代码|仓库|项目|文件|模块|函数|接口|文档|说明|变更|版本|发布|实现|重构|新增|修复|测试|脚本|示例)/iu
+const PUBLIC_SURFACE_QUERY_RE = /(?:\b(?:exports?|public\s+\w+|top[- ]level)\b|公开\s*(?:接口|类型|函数)|导出)/iu
+const USER_FACING_DOC_RE = /(?:\b(?:changelog|release[- ]notes?|runnable\s+example|public\s+api)\b|变更日志|更新日志|可运行示例|公开\s*api)/iu
 const ANCHOR_RE = /(?:mcp__[a-z0-9_-]+__[a-z0-9_]+|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+|v?\d+(?:\.\d+){1,3}(?:-[A-Za-z0-9]+)?|[A-Za-z0-9_.-]+\.(?:mjs|js|ts|py|md|json|yaml|yml))/gu
 const QUERY_ANCHOR_RE = /(?:mcp__[a-z0-9_-]+__[a-z0-9_]+|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+|[A-Za-z][a-z0-9]+(?:[A-Z][a-z0-9]*)+|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+|v?\d+(?:\.\d+){1,3}(?:-[A-Za-z0-9]+)?|[A-Za-z0-9_.-]+\.(?:mjs|js|ts|py|md|json|yaml|yml))/gu
 const BACKTICK_ANCHOR_RE = /`([^`\n]{2,60})`/gu
@@ -73,6 +76,27 @@ function clipBriefItem(text, maxEntryBytes = MAX_ENTRY_BYTES) {
   const clean = String(text ?? '').replace(/\s+/gu, ' ').trim()
   if (Buffer.byteLength(clean, 'utf8') <= maxEntryBytes) return clean
   const ellipsisBytes = Buffer.byteLength('…', 'utf8')
+  const verbatimStart = clean.indexOf(' | Verbatim: ')
+  if (verbatimStart >= 0) {
+    const tail = clean.slice(verbatimStart)
+    const tailBudget = Math.min(MAX_VERBATIM_BYTES, maxEntryBytes - ellipsisBytes)
+    let keptTail = tail
+    if (Buffer.byteLength(tail, 'utf8') > tailBudget) {
+      const excludeStart = tail.indexOf(' | Exclude: ')
+      const verbatim = excludeStart < 0 ? tail : tail.slice(0, excludeStart)
+      if (Buffer.byteLength(verbatim, 'utf8') <= tailBudget) {
+        keptTail = verbatim
+      } else {
+        const prefix = sliceUtf8(verbatim, tailBudget - ellipsisBytes)
+        const lastComma = prefix.lastIndexOf(',')
+        keptTail = (lastComma < 0 ? prefix.trimEnd() : prefix.slice(0, lastComma)) + '…'
+      }
+    }
+    const prose = clean.slice(0, verbatimStart)
+    const proseBudget = maxEntryBytes - Buffer.byteLength(keptTail, 'utf8') - ellipsisBytes
+    return `${sliceUtf8(prose, proseBudget).trimEnd()}…${keptTail}`
+  }
+
   const basePrefix = sliceUtf8(clean, maxEntryBytes - ellipsisBytes)
 
   const missingAnchors = []
@@ -128,6 +152,7 @@ function extractToolInfo(executedTools) {
   const mutatingFullTokens = []
   const readFullTokens = []
   const mutatingGroupMap = new Map()
+  let hasMcpTool = false
 
   const seenMutQuery = new Set()
   const seenReadQuery = new Set()
@@ -180,6 +205,7 @@ function extractToolInfo(executedTools) {
     const httpMatch = /^(?:mcp__([a-z0-9_-]+)__)?(api_fetch|http_request|request|fetch|call_api|invoke)(?::([A-Z]+))?:(.+)$/iu.exec(tool)
     if (httpMatch) {
       const server = httpMatch[1]
+      if (server) hasMcpTool = true
       const method = httpMatch[3]
       const rawPath = httpMatch[4].split(/[?#]/u, 1)[0]
       const isMutating = Boolean(method && /^(?:POST|PUT|PATCH|DELETE)$/iu.test(method))
@@ -221,6 +247,7 @@ function extractToolInfo(executedTools) {
     if (mcpMatch) {
       const [, server, action] = mcpMatch
       if (GENERIC_MCP_ACTIONS.has(action.toLowerCase())) continue
+      hasMcpTool = true
       const isMutating = !READ_ONLY_ACTION_RE.test(action)
       const qList = isMutating ? mutatingQueryTokens : readQueryTokens
       const qSeen = isMutating ? seenMutQuery : seenReadQuery
@@ -287,6 +314,7 @@ function extractToolInfo(executedTools) {
   )
 
   return {
+    hasMcpTool,
     queryTokens: dedupeTokens([...mutatingQueryTokens, ...readQueryTokens]),
     actionTokens: dedupeTokens([...mutatingActionTokens, ...readActionTokens]),
     fullToolTokens: dedupeTokens([...mutatingFullTokens, ...readFullTokens]),
@@ -404,7 +432,7 @@ function evaluateCandidateToolMatch(text, toolInfo) {
   return { boost: 0, mutatingGroupKey: null, mutatingRecency: -1 }
 }
 
-function makeCandidate(item, score, toolInfo, isDeliveryOverride = null) {
+function makeCandidate(item, score, toolInfo) {
   const match = evaluateCandidateToolMatch(item.normText, toolInfo)
   return {
     item,
@@ -413,7 +441,6 @@ function makeCandidate(item, score, toolInfo, isDeliveryOverride = null) {
     mutatingGroupKey: match.mutatingGroupKey,
     mutatingRecency: match.mutatingRecency,
     anchorCount: match.boost >= 3 ? countAnchorTokens(item.normText) : 0,
-    isDelivery: isDeliveryOverride ?? item.isDelivery,
     cappedPass: 0,
   }
 }
@@ -462,8 +489,9 @@ function selectOrderedCandidates(ordered, mutatingGroupsCount, maxItems) {
   return selected
 }
 
-function isUniversalDeliveryEntry(entry) {
-  return DELIVERY_CONVENTION_RE.test(entry.normText) && !MCP_MENTION_RE.test(entry.normText)
+function isGlobalDeliveryEntry(entry) {
+  return entry.scope === 'global' && DELIVERY_CONVENTION_RE.test(entry.normText) &&
+    !MCP_MENTION_RE.test(entry.normText)
 }
 
 /**
@@ -475,7 +503,7 @@ export function buildTaskBrief({
   executedTools = [],
   entries = [],
   maxItems = 6,
-  maxBytes = 2600,
+  maxBytes = 3200,
   minPoolSize = 5,
   minPoolBytes = 3000,
 } = {}) {
@@ -522,7 +550,6 @@ export function buildTaskBrief({
       const file = entry.file ?? 'MEMORY.md'
       const line = entry.line ?? i + 1
       const docId = `${i}:${entry.scope ?? ''}:${entry.file ?? ''}:${entry.line ?? i}`
-      const isDelivery = isUniversalDeliveryEntry({ normText })
       const item = {
         index: i,
         docId,
@@ -533,7 +560,6 @@ export function buildTaskBrief({
         rawText: entry.text,
         normText,
         displayText,
-        isDelivery,
       }
       safeEntries.push(item)
       storeKeys.add(`${scope}:${file}`)
@@ -547,15 +573,15 @@ export function buildTaskBrief({
       })
     }
     const storeKey = [...storeKeys].sort().join('|') || 'default'
-    const allDelivery = safeEntries.filter(item => item.isDelivery)
-    const hasDomainEntries = allDelivery.length < safeEntries.length
+    const globalDelivery = safeEntries.filter(isGlobalDeliveryEntry)
+    const globalDeliveryIds = new Set(globalDelivery.map(item => item.docId))
     cached = {
       safeEntries,
       indexRows,
       poolBytes,
       storeKey,
-      allDelivery,
-      hasDomainEntries,
+      globalDelivery,
+      globalDeliveryIds,
       byDocId: new Map(safeEntries.map(item => [item.docId, item])),
       byFallbackKey: new Map(safeEntries.map(item => [`${item.file}:${item.line}:${item.rawText}`, item])),
     }
@@ -566,7 +592,7 @@ export function buildTaskBrief({
     safeEntriesCache.set(revHash, cached)
   }
 
-  const { safeEntries, indexRows, storeKey, allDelivery, hasDomainEntries, byDocId, byFallbackKey } = cached
+  const { safeEntries, indexRows, storeKey, globalDelivery, globalDeliveryIds, byDocId, byFallbackKey } = cached
   if (safeEntries.length === 0) return ''
 
   const toolInfo = extractToolInfo(tools)
@@ -653,64 +679,58 @@ export function buildTaskBrief({
 
   const ordered = [...candidates.values()].sort(compareCandidates)
 
-  // Balance universal delivery conventions when repo/code/doc delivery query coexists with domain entries.
-  const queryNorm = normalizeText(rawQuery)
-  const isRepoDelivery = REPO_DELIVERY_QUERY_RE.test(queryNorm)
-
   let selected = selectOrderedCandidates(ordered, toolInfo.mutatingGroups.length, maxItems)
-  if (isRepoDelivery && allDelivery.length > 0 && hasDomainEntries) {
-    const queryTerms = new Set(normalizeQuery(queryNorm).bigrams)
-    const deliveryRanked = allDelivery
+  const queryNorm = normalizeText(rawQuery)
+  const pinned = new Set()
+  const publicSurface = PUBLIC_SURFACE_QUERY_RE.test(queryNorm)
+  if (!toolInfo.hasMcpTool && (publicSurface || REPO_DELIVERY_QUERY_RE.test(queryNorm)) &&
+      globalDelivery.length > 0) {
+    const queryTerms = normalizeQuery(queryNorm).bigrams
+    const preferences = globalDelivery
       .map(item => {
-        const hitScore = candidates.get(item.docId)?.score ?? 0
-        const docTerms = normalizeQuery(item.normText).bigrams
-        let overlap = 0
-        for (const t of docTerms) if (queryTerms.has(t)) overlap += 1
-        return makeCandidate(item, hitScore + overlap * 0.05 + (item.scope === 'global' ? 0.02 : 0), toolInfo, true)
+        const overlap = [...normalizeQuery(item.normText).bigrams].filter(term => queryTerms.has(term)).length
+        const score = candidates.get(item.docId)?.score ?? 0
+        const docRelevance = publicSurface && USER_FACING_DOC_RE.test(item.normText) ? 1 : 0
+        return makeCandidate(item, score + overlap * 0.05 + docRelevance, toolInfo)
       })
-      .sort((a, b) => b.score - a.score || a.item.index - b.item.index)
-
-    const selectedIds = new Set(selected.map(c => c.item.docId))
-    const alreadyDeliveryCount = selected.filter(c => c.isDelivery).length
-    const needed = Math.min(2 - alreadyDeliveryCount, deliveryRanked.length)
-
-    if (needed > 0) {
-      const toInsert = deliveryRanked.filter(c => !selectedIds.has(c.item.docId)).slice(0, needed)
-      for (const pick of toInsert) {
-        if (selected.length < maxItems) {
-          selected.push(pick)
-          selectedIds.add(pick.item.docId)
-        } else {
-          let evictIdx = -1
-          for (let i = selected.length - 1; i >= 0; i -= 1) {
-            if (!selected[i].isDelivery && selected[i].boost === 0) {
-              evictIdx = i
-              break
-            }
-          }
-          if (evictIdx >= 0) {
-            selectedIds.delete(selected[evictIdx].item.docId)
-            selected[evictIdx] = pick
-            selectedIds.add(pick.item.docId)
-          }
-        }
+      .sort(compareCandidates)
+    const domainCandidates = ordered.filter(candidate => !globalDeliveryIds.has(candidate.item.docId))
+    selected = selectOrderedCandidates(domainCandidates, toolInfo.mutatingGroups.length, maxItems)
+    const limit = Math.min(2, maxItems - (selected.length > 0 ? 1 : 0))
+    for (const preference of preferences.slice(0, limit)) {
+      if (selected.length < maxItems) {
+        selected.push(preference)
+        pinned.add(preference)
+        continue
       }
-      selected.sort((a, b) => a.cappedPass - b.cappedPass || compareCandidates(a, b))
+      const evict = selected.findLastIndex(candidate => candidate.boost === 0 && !pinned.has(candidate))
+      if (evict < 0) break
+      selected[evict] = preference
+      pinned.add(preference)
     }
+    selected.sort((a, b) => a.cappedPass - b.cappedPass || compareCandidates(a, b))
   }
 
   if (selected.length === 0) return ''
 
-  const lines = []
+  // Admit the best domain card first, then reserve room for the selected
+  // preferences. Render admitted cards in rank order.
+  const firstDomain = selected.find(entry => !pinned.has(entry))
+  const budgetOrder = selected.filter(entry => entry !== firstDomain && !pinned.has(entry))
+  budgetOrder.unshift(...pinned)
+  if (firstDomain) budgetOrder.unshift(firstDomain)
+
+  const admitted = new Map()
   let totalBytes = Buffer.byteLength(`${HEADER}\n\n`, 'utf8')
-  for (const entry of selected) {
-    const clipped = clipBriefItem(entry.item.displayText, MAX_ENTRY_BYTES)
+  for (const entry of budgetOrder) {
+    const clipped = clipBriefItem(entry.item.displayText)
     const rendered = `- [${entry.item.scope}] ${clipped}`
-    const lineBytes = Buffer.byteLength(rendered, 'utf8') + (lines.length > 0 ? 1 : 0)
+    const lineBytes = Buffer.byteLength(rendered, 'utf8') + (admitted.size > 0 ? 1 : 0)
     if (totalBytes + lineBytes > maxBytes) continue
-    lines.push(rendered)
+    admitted.set(entry, rendered)
     totalBytes += lineBytes
   }
+  const lines = selected.filter(entry => admitted.has(entry)).map(entry => admitted.get(entry))
 
   if (lines.length === 0) return ''
   const output = `${HEADER}\n\n${lines.join('\n')}`

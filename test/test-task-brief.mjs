@@ -42,10 +42,10 @@ test('activates when poolBytes exceeds minPoolBytes even with fewer than minPool
   ])
   const brief = buildTaskBrief({ query: 'validate inputs ESM', entries })
   assert.match(brief, /^## 当前任务重点约定（按本轮任务与工具检索）/)
-  assert.ok(Buffer.byteLength(brief, 'utf8') <= 2600)
+  assert.ok(Buffer.byteLength(brief, 'utf8') <= 3200)
 })
 
-test('bounds output to top 6 items and <= 2600 bytes while clipping giant lines and preserving anchors', () => {
+test('bounds output to top 6 items and <= 3200 bytes while clipping giant lines and preserving anchors', () => {
   const giantLine = `- [project] Deployment architecture guidelines for cloud workers: ${'padding text '.repeat(55)}must call mcp__deploy__publish_release with release_channel_id`
   const entries = makeEntries([
     giantLine,
@@ -67,13 +67,32 @@ test('bounds output to top 6 items and <= 2600 bytes while clipping giant lines 
   assert.match(brief, /^## 当前任务重点约定（按本轮任务与工具检索）/)
   const itemLines = brief.split('\n').filter(line => line.startsWith('- ['))
   assert.ok(itemLines.length <= 6 && itemLines.length >= 2)
-  assert.ok(Buffer.byteLength(brief, 'utf8') <= 2600)
+  assert.ok(Buffer.byteLength(brief, 'utf8') <= 3200)
   for (const line of itemLines) {
-    assert.ok(Buffer.byteLength(line, 'utf8') <= 440, `Line too long: ${Buffer.byteLength(line, 'utf8')}`)
+    assert.ok(Buffer.byteLength(line, 'utf8') <= 692, `Line too long: ${Buffer.byteLength(line, 'utf8')}`)
   }
   assert.match(brief, /mcp__deploy__publish_release/)
   assert.match(brief, /release_channel_id/)
   assert.match(brief, /…/)
+})
+
+test('keeps ordinary parameter cards intact and preserves verbatim tokens when clipping long cards', () => {
+  const lead = 'Callback setup requires '
+  const tail = ' | Verbatim: callbackUri, source, targets'
+  for (const size of [550, 850]) {
+    const bytesLeft = size - Buffer.byteLength(lead + tail)
+    const prose = '界'.repeat(Math.floor(bytesLeft / 3)) + 'x'.repeat(bytesLeft % 3)
+    const card = lead + prose + tail
+    assert.equal(Buffer.byteLength(card), size)
+    const brief = buildTaskBrief({ query: 'Callback setup', entries: makeEntries([card]), minPoolSize: 1 })
+    const rendered = brief.split('\n').find(line => line.startsWith('- [project] '))
+    assert.ok(rendered)
+    const body = rendered.slice('- [project] '.length)
+    assert.ok(Buffer.byteLength(body) <= 680)
+    assert.ok(body.endsWith(tail))
+    if (size === 550) assert.equal(body, card)
+    else assert.match(body, /… \| Verbatim: callbackUri, source, targets$/u)
+  }
 })
 
 test('boosts entries matching executed non-generic tools to #1 and ignores generic tools', () => {
@@ -148,6 +167,28 @@ test('balances up to 2 universal delivery conventions for repo/code/doc delivery
   })
   assert.match(mcpOnlyBrief, /mcp__teams__create_call/)
   assert.doesNotMatch(mcpOnlyBrief, /CHANGELOG\.md/)
+})
+
+test('reserves byte budget for the two most relevant global delivery conventions', () => {
+  const globals = makeEntries([
+    'For releases, read the release tier under .changes/ before making a version decision.',
+    'Document the public API with a minimal runnable example.',
+    'Follow the maintainer changelog policy for user-facing behavior changes.',
+    'Use a monotonic clock for customer delivery timing.',
+  ], 'global')
+  const domain = makeEntries(Array.from({ length: 6 }, (_, i) =>
+    `Formatter ${i} emits UTF-8 text. ${'format metadata '.repeat(60)}`
+  ))
+  const brief = buildTaskBrief({
+    query: 'Add a new public text formatter and export it',
+    entries: [...globals, ...domain],
+    maxBytes: 1000,
+  })
+  assert.match(brief, /Formatter \d emits UTF-8 text/u)
+  assert.match(brief, /runnable example/u)
+  assert.match(brief, /changelog/u)
+  assert.equal(brief.split('\n').filter(line => line.startsWith('- [global] ')).length, 2)
+  assert.ok(Buffer.byteLength(brief) <= 1000)
 })
 
 test('filters out smelly, injected, and frame-breaking entries', () => {
