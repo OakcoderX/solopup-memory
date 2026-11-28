@@ -180,6 +180,7 @@ test('prefers retrieved write contracts to lookup cards at turn start and divers
     'mcp__atlas__add_exhibit: exhibit labels and collection settings require a curator identifier.',
   ])
   const brief = buildTaskBrief({ query: 'collection settings exhibit labels', entries, executedTools: [] })
+  assert.match(brief, /atlas_create_collection/)
   assert.ok(brief.indexOf('create_collection') < brief.indexOf('list_collections'))
   assert.match(brief, /add_exhibit/)
   assert.ok((brief.match(/atlas_create_collection/g) ?? []).length <= 2)
