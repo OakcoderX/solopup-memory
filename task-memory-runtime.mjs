@@ -9,7 +9,12 @@ const MAX_TEXT_BYTES = 64 * 1024
 const MAX_QUERY_CHARS = 4000
 const FILE_MUTATION = /^(?:edit|write|apply_patch|file_edit|file_write)$/u
 const SHELL_TOOL = /^(?:bash|workspace_bash|shell|run_command|mcp__[a-z0-9_-]+__(?:bash|workspace_bash|shell))$/iu
-const MCP_MUTATION = /^mcp__[a-z0-9_-]+__(?:create|update|edit|write|send|post|add|delete|remove|set|patch|put|upsert|move|assign|upgrade|extend|cancel|archive)_[a-z0-9_]+$/iu
+const MCP_MUTATION = /^mcp__[a-z0-9_-]+__(?:create|update|edit|write|send|post|add|delete|remove|set|patch|put|upsert|move|rename|assign|upgrade|extend|cancel|archive|schedule|invite|share|upload|submit|publish|approve|reject|complete|close|start|stop|trigger|merge|grant|revoke|replace|append|insert|reply|forward|draft)_[a-z0-9_]+$/iu
+const MCP_HTTP_WRAPPER = /^mcp__[a-z0-9_-]+__(?:api_fetch|http_request|request|fetch|call_api|invoke)$/iu
+const HTTP_MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+const HTTP_VALID_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE'])
+const MEMORY_TOOL_RE = /^(?:memory_[a-z0-9_]+|continuity_search)$/iu
+const MAX_EXECUTED_TOOLS = 16
 const COMMIT = /(?:^|[;&|]\s*)\s*git\s+commit(?:\s|$)/u
 const LEADING_CD = /^\s*cd\s+(?:(?:'[^']*'|"[^"]*"|[^\s;&|]+))\s*&&\s*/u
 const HEREDOC_REDIRECT_FIRST = /^\s*cat\s+>>?\s*(['"]?)([\p{L}\p{N}_./-]+)\1\s+<<-?\s*['"]?\w+['"]?\s*$/u
@@ -84,12 +89,18 @@ function userTask(message) {
   return { query, edition }
 }
 
-function changesFiles(call) {
-  const name = call?.name ?? ''
-  if (FILE_MUTATION.test(name) || MCP_MUTATION.test(name)) return true
-  if (!SHELL_TOOL.test(name)) return false
+function parseToolArgs(rawArgs) {
+  if (!rawArgs) return undefined
+  if (typeof rawArgs === 'string') {
+    if (rawArgs.length > 16384) return undefined
+    try { return JSON.parse(rawArgs) } catch { return undefined }
+  }
+  return typeof rawArgs === 'object' ? rawArgs : undefined
+}
+
+function changesShellFiles(call) {
   try {
-    const args = typeof call.arguments === 'string' ? JSON.parse(call.arguments) : call.arguments
+    const args = parseToolArgs(call.arguments)
     if (typeof args?.command !== 'string') return false
     const [rawFirstLine] = args.command.slice(0, 512).split(/\r?\n/u, 1)
     const firstLine = rawFirstLine.replace(LEADING_CD, '')
@@ -98,6 +109,61 @@ function changesFiles(call) {
       Boolean(firstLine.length < 512 && output && output !== '.' &&
         !output.split('/').includes('..') && !TRANSIENT_PATH.test(output))
   } catch { return false }
+}
+
+function sanitizeHttpToolTag(name, args) {
+  const rawMethod = typeof args?.method === 'string' ? args.method.trim().toUpperCase() : 'GET'
+  const method = HTTP_VALID_METHODS.has(rawMethod) ? rawMethod : 'GET'
+  let segments = []
+  const rawTarget = args?.url ?? args?.path ?? args?.endpoint ?? args?.uri
+  if (typeof rawTarget === 'string' && rawTarget.trim()) {
+    let pathPart = normalizeText(rawTarget).trim()
+    const schemeIdx = pathPart.indexOf('://')
+    if (schemeIdx >= 0) {
+      const afterHost = pathPart.indexOf('/', schemeIdx + 3)
+      pathPart = afterHost >= 0 ? pathPart.slice(afterHost) : ''
+    }
+    pathPart = pathPart.split(/[?#]/u, 1)[0]
+    segments = pathPart.split('/').map(s => s.trim()).filter(s =>
+      s.length >= 2 && s.length <= 48 &&
+      /^[a-z0-9_-]+$/iu.test(s) &&
+      !/^\d+$/u.test(s) &&
+      !/^[a-f0-9]{16,}$/iu.test(s) &&
+      !/^(?:v\d+|api|rest|graphql)$/iu.test(s) &&
+      !findSecrets(s).length,
+    ).slice(-2)
+  }
+  return segments.length > 0 ? `${name}:${method}:${segments.join('/')}` : `${name}:${method}`
+}
+
+function classifyToolCall(call) {
+  const name = typeof call?.name === 'string' ? normalizeText(call.name).trim() : ''
+  if (!name) return { mutationKind: null, toolTag: undefined }
+
+  let mutationKind = null
+  let toolTag
+  const args = MCP_HTTP_WRAPPER.test(name) || SHELL_TOOL.test(name) ? parseToolArgs(call.arguments) : undefined
+
+  if (FILE_MUTATION.test(name)) {
+    mutationKind = 'file'
+  } else if (SHELL_TOOL.test(name)) {
+    if (changesShellFiles(call)) mutationKind = 'file'
+  } else if (MCP_MUTATION.test(name)) {
+    mutationKind = 'external'
+  } else if (MCP_HTTP_WRAPPER.test(name)) {
+    const method = typeof args?.method === 'string' ? args.method.trim().toUpperCase() : ''
+    if (HTTP_MUTATION_METHODS.has(method)) mutationKind = 'external'
+  }
+
+  if (!MEMORY_TOOL_RE.test(name) && !findSecrets(name).length) {
+    if (MCP_HTTP_WRAPPER.test(name)) {
+      toolTag = sanitizeHttpToolTag(name, args)
+    } else if (/^[a-z0-9_.:-]+$/iu.test(name) && name.length <= 120) {
+      toolTag = name
+    }
+  }
+
+  return { mutationKind, toolTag }
 }
 
 const HASH = /^[a-f0-9]{64}$/u
@@ -200,8 +266,17 @@ export function trackTaskMemory(ctx, {
     const data = event?.data
     if (event?.type === 'turn/start') {
       const currentWorkspace = workspace(session)
-      turns.set(session, { turn: data?.turn, query: '', pending: new Map(), edited: false, workspace: currentWorkspace,
-        receipt: currentWorkspace && isPosition(data?.turn) ? freshReceipt(data.turn) : undefined })
+      turns.set(session, {
+        turn: data?.turn,
+        query: '',
+        pending: new Map(),
+        edited: false,
+        editedFiles: false,
+        externalCalls: false,
+        executedTools: new Set(),
+        workspace: currentWorkspace,
+        receipt: currentWorkspace && isPosition(data?.turn) ? freshReceipt(data.turn) : undefined,
+      })
       return
     }
     if (event?.type === 'turn/end') {
@@ -214,6 +289,9 @@ export function trackTaskMemory(ctx, {
     if (!state) return
     if (event.type === 'working-directory/change') {
       state.edited = false
+      state.editedFiles = false
+      state.externalCalls = false
+      state.executedTools.clear()
       state.edition = undefined
       state.directoryChanged = true
       state.pending.clear()
@@ -221,21 +299,35 @@ export function trackTaskMemory(ctx, {
       state.workspace = workspace(session)
       state.receipt = state.workspace && isPosition(state.turn) ? freshReceipt(state.turn) : undefined
     }
-    if (event.type === 'tool/call' && data?.turn === state.turn && changesFiles(data) && typeof data.callId === 'string') {
-      if (state.pending.size < 32) state.pending.set(data.callId, event.seq)
+    if (event.type === 'tool/call' && data?.turn === state.turn && typeof data.callId === 'string') {
+      const { mutationKind, toolTag } = classifyToolCall(data)
+      if ((mutationKind || toolTag) && state.pending.size < 64) {
+        state.pending.set(data.callId, { seq: event.seq, mutationKind, toolTag })
+      }
     }
     if (event.type === 'tool/result' && data?.turn === state.turn) {
       const message = data.message
-      const seq = state.pending.get(message?.toolCallId)
-      if (seq === undefined) return
+      const pending = state.pending.get(message?.toolCallId)
+      if (!pending) return
       state.pending.delete(message.toolCallId)
       if (message.source?.kind === 'tool' && message.source.callId === message.toolCallId &&
           message.role === 'tool' && !message.isError && !data.error && event.surfaceOp === 'append' &&
-          event.sourceEventSeqs?.length === 1 && event.sourceEventSeqs[0] === seq) {
-        state.edited = true
-        const sha256 = receiptState(session, state) && nativeResultDigest(message)
-        if (sha256 && isPosition(event.seq) && event.seq > seq) {
-          append(state.receipt, 'delivery', { kind: 'tool-result-observed', status: 'succeeded', seq: event.seq, sha256 })
+          event.sourceEventSeqs?.length === 1 && event.sourceEventSeqs[0] === pending.seq) {
+        if (pending.toolTag && state.executedTools.size < MAX_EXECUTED_TOOLS) {
+          state.executedTools.add(pending.toolTag)
+        }
+        if (pending.mutationKind === 'file') {
+          state.editedFiles = true
+          state.edited = true
+        } else if (pending.mutationKind === 'external') {
+          state.externalCalls = true
+          state.edited = true
+        }
+        if (pending.mutationKind) {
+          const sha256 = receiptState(session, state) && nativeResultDigest(message)
+          if (sha256 && isPosition(event.seq) && event.seq > pending.seq) {
+            append(state.receipt, 'delivery', { kind: 'tool-result-observed', status: 'succeeded', seq: event.seq, sha256 })
+          }
         }
       }
     }
@@ -255,7 +347,24 @@ export function trackTaskMemory(ctx, {
         ...(branch !== undefined ? { branch } : {}),
       }
     },
-    hasAppliedWork: (session, turn) => turns.get(session)?.turn === turn && Boolean(turns.get(session)?.edited),
+    hasAppliedWork: (session, turn) => {
+      const current = turns.get(session)
+      return current?.turn === turn && Boolean(current.editedFiles || current.externalCalls)
+    },
+    workSummaryFor: (session, turn) => {
+      const current = turns.get(session)
+      const active = current?.turn === turn
+      return {
+        applied: Boolean(active && (current.editedFiles || current.externalCalls)),
+        editedFiles: Boolean(active && current.editedFiles),
+        externalCalls: Boolean(active && current.externalCalls),
+        tools: active ? [...current.executedTools] : [],
+      }
+    },
+    executedToolsFor: session => {
+      const current = turns.get(session)
+      return current ? [...current.executedTools] : []
+    },
     observeContext(session, sha256, rules) {
       const current = receiptState(session)
       if (!current || !isPosition(current.step) || !isHash(sha256)) return

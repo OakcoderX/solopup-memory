@@ -226,6 +226,23 @@ export function openDerivedIndex(dbPath) {
   )
 
   const stmtCache = new Map()
+  const featureCache = new Map()
+
+  function getRowFeatures(rowid, text) {
+    const key = Number(rowid)
+    let cached = featureCache.get(key)
+    if (!cached) {
+      const { bigrams, trigrams } = tokenizeDocument(text)
+      cached = {
+        bigrams,
+        trigrams,
+        featureSet: new Set([...bigrams, ...trigrams]),
+        lowerText: text.toLowerCase(),
+      }
+      featureCache.set(key, cached)
+    }
+    return cached
+  }
   function getSearchStmts(filterKey, whereSql) {
     let entry = stmtCache.get(filterKey)
     if (entry) return entry
@@ -267,6 +284,7 @@ export function openDerivedIndex(dbPath) {
     db.exec('BEGIN IMMEDIATE')
     try {
       db.exec('DELETE FROM entity_links; DELETE FROM docs;')
+      featureCache.clear()
       for (let i = 0; i < rows.length; i += 1) {
         const item = rows[i]
         const text = normalizeText(String(item.text ?? ''))
@@ -279,9 +297,15 @@ export function openDerivedIndex(dbPath) {
         const line = item.line ?? null
         const status = item.status ?? 'active'
         const supersedes = item.supersedes ?? null
-        const { tokenString } = tokenizeDocument(text)
+        const { bigrams, trigrams, tokenString } = tokenizeDocument(text)
 
-        insertDocStmt.run(docId, scope, branch, edition, file, line, recordId, status, supersedes, text, tokenString)
+        const info = insertDocStmt.run(docId, scope, branch, edition, file, line, recordId, status, supersedes, text, tokenString)
+        featureCache.set(Number(info.lastInsertRowid), {
+          bigrams,
+          trigrams,
+          featureSet: new Set([...bigrams, ...trigrams]),
+          lowerText: text.toLowerCase(),
+        })
 
         if (recordId != null) {
           const entities = extractEntities(text)
@@ -303,6 +327,7 @@ export function openDerivedIndex(dbPath) {
       db.exec('COMMIT')
       return { rebuilt: true, count: rows.length }
     } catch (err) {
+      featureCache.clear()
       try { db.exec('ROLLBACK') } catch {}
       throw err
     }
@@ -321,9 +346,26 @@ export function openDerivedIndex(dbPath) {
     const stmts = getSearchStmts(filter.key, filter.whereSql)
     const candidateLimit = Math.max(limit * 6, 40)
 
-    const ftsTerms = [...new Set([...parsed.bigrams, ...parsed.clauses.map((c) => c.toLowerCase())])]
-      .filter(Boolean)
-      .slice(0, 32)
+    const idClauses = new Set()
+    for (const c of parsed.clauses) {
+      if (/[_.\-\d]|[a-z][A-Z]/u.test(c) || (/\p{Script=Han}/u.test(c) && /[A-Za-z0-9]/.test(c))) {
+        idClauses.add(c.toLowerCase())
+      }
+    }
+    const allFtsCandidates = [...new Set([...parsed.bigrams, ...parsed.clauses.map((c) => c.toLowerCase())])].filter(Boolean)
+    const idTerms = []
+    const regularTerms = []
+    const stopTerms = []
+    for (const term of allFtsCandidates) {
+      if (idClauses.has(term) || /[_.\-\d]/.test(term) || (/\p{Script=Han}/u.test(term) && /[a-z0-9]/.test(term))) {
+        idTerms.push(term)
+      } else if (STOP_TOKENS.has(term)) {
+        stopTerms.push(term)
+      } else {
+        regularTerms.push(term)
+      }
+    }
+    const ftsTerms = [...idTerms, ...regularTerms, ...stopTerms].slice(0, 32)
     const triTerms = [...parsed.trigrams]
       .filter((t) => [...t].length >= 3)
       .slice(0, 24)
@@ -405,13 +447,12 @@ export function openDerivedIndex(dbPath) {
     for (const c of candidates.values()) {
       const ftsNorm = maxFts > 0 ? c.ftsRaw / maxFts : 0
       const triNorm = maxTri > 0 ? c.triRaw / maxTri : 0
-      const docTokens = tokenizeDocument(c.text)
-      const docFeatureSet = new Set([...docTokens.bigrams, ...docTokens.trigrams])
-      const { overlap, cosine: ngramCosine } = featureSimilarity(queryFeatureSet, docFeatureSet)
-      const exactBonus = computeExactBonus(c.text.toLowerCase(), cleanedLower, clausesLower)
-      const distinctBigrams = countDistinctBigramMatches(parsed.bigrams, docTokens.bigrams)
+      const docFeatures = getRowFeatures(c.rowid, c.text)
+      const { overlap, cosine: ngramCosine } = featureSimilarity(queryFeatureSet, docFeatures.featureSet)
+      const exactBonus = computeExactBonus(docFeatures.lowerText, cleanedLower, clausesLower)
+      const distinctBigrams = countDistinctBigramMatches(parsed.bigrams, docFeatures.bigrams)
       const hanTrigramMatches = queryHanTrigrams.reduce(
-        (acc, tri) => acc + (docTokens.trigrams.has(tri) ? 1 : 0),
+        (acc, tri) => acc + (docFeatures.trigrams.has(tri) ? 1 : 0),
         0,
       )
       const score = 0.50 * ftsNorm + 0.25 * triNorm + 0.25 * ngramCosine + exactBonus
@@ -507,7 +548,7 @@ export function openDerivedIndex(dbPath) {
         const directDocIds = new Set(topDirect.map((h) => h.doc_id))
         const placeholders = selectedEntities.map(() => '?').join(', ')
         const hopSql =
-          `SELECT d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, el.entity AS matched_entity ` +
+          `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, el.entity AS matched_entity ` +
           `FROM entity_links el JOIN docs d ON d.record_id = el.record_id ` +
           `WHERE el.entity COLLATE NOCASE IN (${placeholders}) AND (${filter.whereSql})`
         const hopRows = db.prepare(hopSql).all(
@@ -549,9 +590,8 @@ export function openDerivedIndex(dbPath) {
 
         for (const cand of hopCandidates) {
           const { row, sources } = cand
-          const docTokens = tokenizeDocument(row.text)
-          const docFeatureSet = new Set([...docTokens.bigrams, ...docTokens.trigrams])
-          const { cosine: ngramCosine } = featureSimilarity(queryFeatureSet, docFeatureSet)
+          const docFeatures = getRowFeatures(row.rowid, row.text)
+          const { cosine: ngramCosine } = featureSimilarity(queryFeatureSet, docFeatures.featureSet)
           const bestFromScore = Math.max(...sources.map((s) => s.fromScore))
           const score = bestFromScore * 0.65 + 0.25 * ngramCosine
 
@@ -617,6 +657,7 @@ export function openDerivedIndex(dbPath) {
     if (closed) return
     closed = true
     stmtCache.clear()
+    featureCache.clear()
     db.close()
   }
 

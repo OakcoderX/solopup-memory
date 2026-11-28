@@ -10,15 +10,21 @@ function hasReviewRules(rows) {
     typeof row.text === 'string' && row.text.length > 0)
 }
 
-function reviewMessage() {
+function reviewMessage({ includeCheckDelivery = true, editedFiles = true, externalCalls = true } = {}) {
   // The notice is persisted. Current rules and any later withdrawals remain
   // owned by the live memory projection rather than being copied here.
-  const text = [
-    'SoloPup 交付复核。一次性插件提示。',
-    '按现行用户约定核对。成功的外部写入不得重做。核对已有返回值或只读查询，无法核实就说明。',
-    '如已改项目文件，核对位置并读回（可用 memory_check_delivery），确认旧做法未并列，清理临时或调试文件，验证适用的边界用例。',
-    '已经正确就汇报。仅在授权内补齐确实缺失的文件。用户当前的明确要求优先。',
-  ].join('\n')
+  const lines = [
+    'SoloPup 交付复核。一次性插件提示。按现行用户约定核对。',
+  ]
+  if (externalCalls) {
+    lines.push('成功的外部写入不得重做；核对参数、必填项与后续动作，及已有返回值或只读查询，无法核实就说明。')
+  }
+  if (editedFiles) {
+    const checkHint = includeCheckDelivery ? '（可用 memory_check_delivery）' : ''
+    lines.push(`改项目文件须读回${checkHint}：文档/变更日志/版本齐备、示例运行通过、旧做法未并列，清临时或调试文件，验边界用例。`)
+  }
+  lines.push('正确即汇报；仅授权内补缺；用户当前的明确要求优先。')
+  const text = lines.join('\n')
   return {
     id: randomUUID(),
     role: 'user',
@@ -27,7 +33,13 @@ function reviewMessage() {
   }
 }
 
-export function installDeliveryReview(ctx, { rulesFor, hasAppliedWork, hasReferenceContext = () => false }) {
+export function installDeliveryReview(ctx, {
+  rulesFor,
+  hasAppliedWork,
+  hasReferenceContext = () => false,
+  hasMarkdownRef = () => true,
+  workSummaryFor,
+}) {
   const reviewedTurns = new WeakMap()
   let active = true
   ctx.effect?.(() => () => { active = false })
@@ -38,15 +50,26 @@ export function installDeliveryReview(ctx, { rulesFor, hasAppliedWork, hasRefere
         session.header?.origin === 'subagent' || (reviewedTurns.get(session) ?? 0) >= turn) return
 
     try {
-      if (hasAppliedWork(session, turn) !== true) return
+      let editedFiles = true
+      let externalCalls = true
+      if (typeof workSummaryFor === 'function') {
+        const summary = workSummaryFor(session, turn)
+        if (summary?.applied !== true) return
+        editedFiles = Boolean(summary.editedFiles)
+        externalCalls = Boolean(summary.externalCalls)
+      } else if (hasAppliedWork(session, turn) !== true) {
+        return
+      }
       const hasRules = hasReviewRules(rulesFor(session))
       const hasContext = !hasRules && !signal?.aborted && hasReferenceContext(session) === true
       if ((!hasRules && !hasContext) || !active || signal?.aborted) return
+      const includeCheckDelivery = hasMarkdownRef(session) === true
+      if (!active || signal?.aborted) return
 
       // Steering may synchronously publish events. Reserve first so another
       // stopping callback for the same turn cannot open a second review step.
       reviewedTurns.set(session, turn)
-      agent.steer(reviewMessage())
+      agent.steer(reviewMessage({ includeCheckDelivery, editedFiles, externalCalls }))
     } catch {
       // Optional review must never convert a completed turn into an error.
     }

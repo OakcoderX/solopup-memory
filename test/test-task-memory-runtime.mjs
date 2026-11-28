@@ -159,6 +159,54 @@ test('detects workspace_bash mutations and MCP write tools while ignoring read-o
     } },
   })
   assert.equal(tracker.hasAppliedWork(mcpSession, 1), true)
+  assert.deepEqual(tracker.workSummaryFor(mcpSession, 1), {
+    applied: true,
+    editedFiles: false,
+    externalCalls: true,
+    tools: ['mcp__teams__create_call'],
+  })
+})
+
+test('detects mutating HTTP MCP wrapper methods while ignoring GET and sanitizing executedTools without secrets', () => {
+  const tracker = harness()
+  const session = { id: 'http-wrapper' }
+  tracker.emit(session, { type: 'turn/start', data: { turn: 1 } })
+  const run = (seq, name, args, isError = false) => {
+    const callId = `http-${seq}`
+    tracker.emit(session, { type: 'tool/call', seq, data: { turn: 1, callId, name, arguments: args } })
+    tracker.emit(session, {
+      type: 'tool/result', surfaceOp: 'append', sourceEventSeqs: [seq], data: { turn: 1, message: {
+        role: 'tool', source: { kind: 'tool', callId }, toolCallId: callId, isError,
+      } },
+    })
+  }
+
+  run(1, 'mcp__company__api_fetch', { method: 'GET', url: 'https://api.example.com/v1/envelopes?token=sk-ant-secret01234567890123456789' })
+  run(2, 'memory_search', { query: 'envelopes' })
+  assert.equal(tracker.hasAppliedWork(session, 1), false)
+  assert.deepEqual(tracker.executedToolsFor(session), ['mcp__company__api_fetch:GET:envelopes'])
+  assert.deepEqual(tracker.workSummaryFor(session, 1), {
+    applied: false,
+    editedFiles: false,
+    externalCalls: false,
+    tools: ['mcp__company__api_fetch:GET:envelopes'],
+  })
+
+  run(3, 'mcp__company__api_fetch', JSON.stringify({ method: 'POST', url: '/v1/envelopes?secret=abc123&bearer=xyz' }))
+  assert.equal(tracker.hasAppliedWork(session, 1), true)
+  assert.deepEqual(tracker.workSummaryFor(session, 1), {
+    applied: true,
+    editedFiles: false,
+    externalCalls: true,
+    tools: ['mcp__company__api_fetch:GET:envelopes', 'mcp__company__api_fetch:POST:envelopes'],
+  })
+  assert.doesNotMatch(tracker.executedToolsFor(session).join(','), /sk-ant|secret|token|example\.com|\?/)
+
+  run(4, 'mcp__mail__reply_thread', { threadId: 't1' })
+  assert.ok(tracker.executedToolsFor(session).includes('mcp__mail__reply_thread'))
+
+  tracker.emit(session, { type: 'turn/end', data: { turn: 1 } })
+  assert.deepEqual(tracker.executedToolsFor(session), [])
 })
 
 test('receipts separate a pending save, a checked request, a tool response and a file fingerprint', () => {

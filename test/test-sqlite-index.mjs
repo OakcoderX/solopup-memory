@@ -380,3 +380,41 @@ test('FTS5 异常符号安全降级与多子句弱匹配质量过滤', () => {
     idx.close()
   }
 })
+
+test('已落盘数据库未重建直接检索时懒加载 featureCache，且长查询优先保留标识符词元', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'solopup-sqlite-reopen-'))
+  try {
+    const dbPath = join(dir, '.cache', 'search.sqlite')
+    const idx1 = openDerivedIndex(dbPath)
+    assert.ok(idx1)
+    idx1.sync('rev-disk-1', [
+      { doc_id: 'target-id', record_id: 'r1', scope: 'project', text: '处理订单幂等校验需调用 ledger_write_v2 并传入 trace_token。' },
+      { doc_id: 'noise-1', record_id: 'r2', scope: 'project', text: '常规流程检查系统日志与队列状态即可。' },
+    ])
+    idx1.close()
+
+    const idx2 = openDerivedIndex(dbPath)
+    assert.ok(idx2)
+    assert.deepEqual(idx2.sync('rev-disk-1', []), { rebuilt: false })
+
+    // Long query with >40 generic prose words before the identifier at the tail
+    const words = [
+      'about', 'above', 'across', 'after', 'again', 'against', 'almost', 'alone', 'along', 'already',
+      'always', 'among', 'another', 'around', 'because', 'before', 'behind', 'below', 'between', 'beyond',
+      'common', 'couple', 'course', 'current', 'during', 'either', 'enough', 'every', 'first', 'follow',
+      'further', 'general', 'however', 'inside', 'instead', 'little', 'matter', 'middle', 'nearly', 'normal',
+      'often', 'order', 'other', 'outside', 'rather',
+    ]
+    const filler = words.join(' ')
+    const res1 = idx2.search(`${filler} ledger_write_v2`, { limit: 5 })
+    assert.ok(res1.hits.length >= 1)
+    assert.equal(res1.hits[0].doc_id, 'target-id')
+
+    // Second search hits populated featureCache
+    const res2 = idx2.search(`${filler} ledger_write_v2`, { limit: 5 })
+    assert.equal(res2.hits[0].doc_id, 'target-id')
+    idx2.close()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

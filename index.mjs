@@ -9,6 +9,7 @@ import { archivedSearchEvidence, defineContinuityTool, installContinuity } from 
 import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from './effective-memory.mjs'
 import { installDeliveryReview } from './delivery-review.mjs'
 import { defineMemoryReceiptTool, trackTaskMemory } from './task-memory-runtime.mjs'
+import { buildTaskBrief, clearTaskBriefCache } from './task-brief.mjs'
 import { readWorkspaceHistorySources, searchWorkspaceHistory, strictWorkspaceSourceAvailable, workspaceHistoryAvailable } from './workspace-history.mjs'
 import {privateMemory,publicMemoryRecords,publicMemoryIndex,PRIVATE_MEMORY_NOTICE} from './privacy.mjs'
 import {nativeOwnerEvidence,validateNativeWrite} from './native-write-validation.mjs'
@@ -292,7 +293,7 @@ function stripFrontmatter(text) {
 }
 
 /** 渲染一个存储域；空存储返回 undefined。 */
-function renderScopeLocal(scope, dir, context, readScope) {
+function renderScopeLocal(scope, dir, context, readScope, collectedEntries) {
   if (publicationPending(dir)) return `## ${scope}\n\n（该记忆库有中断发布，恢复前暂不注入。使用本地 candidates recover 核查。）`
   const index = readIndex(join(dir, 'MEMORY.md'))
   if (index === undefined || index.text.length === 0) return undefined
@@ -328,8 +329,9 @@ function renderScopeLocal(scope, dir, context, readScope) {
   // 而不是把漏网的定界符送进上下文（独立审计指出这条自检之前完全缺席）。
   let dropped = 0
   const safeLines = []
-  let meaningOmitted=0,contextBytes=0
+  let meaningOmitted=0,contextBytes=0,lineIndex=0
   for (const line of kept) {
+    lineIndex += 1
     const entry = line.trim().startsWith('- [')
     const record = entry ? meaningForLine(typed,line) : undefined
     const view = record ? meaningView(record,context,normalizeTask(),assessmentRecords) : undefined
@@ -346,6 +348,17 @@ function renderScopeLocal(scope, dir, context, readScope) {
     if (!frameIntegrity(safe).ok) {
       dropped += 1
       continue
+    }
+    if (entry && Array.isArray(collectedEntries)) {
+      collectedEntries.push({
+        scope,
+        file: 'MEMORY.md',
+        line: lineIndex,
+        text: editionRule && view.applicability === 'unknown'
+          ? `[条件待核对] ${meaningLabel(view)}`
+          : line.trim(),
+        ...(record?.id ? { recordId: record.id } : {}),
+      })
     }
     if(contextBytes+Buffer.byteLength(safe)+1>LIMITS.indexMaxBytes){meaningOmitted++;continue}
     contextBytes+=Buffer.byteLength(safe)+1;safeLines.push(safe)
@@ -379,24 +392,33 @@ function readableTopic(file) {
  * 组装注入文本：全局库 + 当前项目库。两个库都空就返回空串（不注入，零成本）。
  * @param cwd - 会话当前目录。
  */
-function renderMemoryLocal(cwd,project,rules,context,readScope) {
+function renderMemoryLocal(cwd,project,rules,context,readScope,briefOptions={}) {
   const parts = []
   const applicable = renderEffectiveMemory(rules)
   if (applicable) parts.push(applicable)
-  const globalPart = renderScopeLocal('global', storeRoot(), context, readScope)
-  if (globalPart !== undefined) parts.push(globalPart)
+  const briefEntries = []
+  const scopeParts = []
+  const globalPart = renderScopeLocal('global', storeRoot(), context, readScope, briefEntries)
+  if (globalPart !== undefined) scopeParts.push(globalPart)
   // 宿主没提供 workingDirectory 时（API 漂移），降级为只注入全局库，
   // 而不是整个插件失效——跨项目记忆仍然可用。
   if (cwd !== undefined) {
     try {
       if(project.error)throw project.error
-      const projectPart = renderScopeLocal('project', project.dir, context, readScope)
-      if (projectPart !== undefined) parts.push(projectPart)
+      const projectPart = renderScopeLocal('project', project.dir, context, readScope, briefEntries)
+      if (projectPart !== undefined) scopeParts.push(projectPart)
     } catch (error) {
       if (!error?.message?.startsWith('project-store-')) throw error
-      parts.push('## project（当前项目）\n\n项目记忆库需要归属审查或迁移恢复，暂不读取旧库；全局记忆仍按原范围提供。请用本地 projects inspect 检查，不能把旧目录中的内容猜作当前项目事实。状态：' + error.message)
+      scopeParts.push('## project（当前项目）\n\n项目记忆库需要归属审查或迁移恢复，暂不读取旧库；全局记忆仍按原范围提供。请用本地 projects inspect 检查，不能把旧目录中的内容猜作当前项目事实。状态：' + error.message)
     }
   }
+  const taskBrief = buildTaskBrief({
+    query: briefOptions.query,
+    executedTools: briefOptions.executedTools,
+    entries: briefEntries,
+  })
+  if (taskBrief) parts.push(taskBrief)
+  parts.push(...scopeParts)
   if (parts.length === 0) return ''
   return (
     '<memory-store>\n' +
@@ -1043,6 +1065,7 @@ function writeMemoryLocal({ type, dir, line, detail, summary, expires, supersede
     commitPublication(dir, writes, { fault: publicationFault })
     cache.clear()
     sqliteIndexCache.clear()
+    clearTaskBriefCache()
     // Only record a committed write. Crash recovery has its separate audit event.
     if (supersededLine !== undefined) appendHistory(dir, {
       op: 'supersede', id: oldId, line: supersededLine, supersededBy: cleanLine, supersededById: newId,
@@ -1122,6 +1145,7 @@ function recoverMemoryPublicationLocal(dir, options = {}) {
     const result = recoverPublication(dir, { apply: true, fault: options.fault })
     cache.clear()
     sqliteIndexCache.clear()
+    clearTaskBriefCache()
     if (result.applied) appendAudit(dir, { op: 'recover-publication', outcome: 'ok', files: result.files.map((file) => file.name) })
     return result
   }, { allowPublication: true })
@@ -1145,6 +1169,7 @@ function withdrawManagedSourceLocal(dir, sessionId, messageId, options = {}) {
   })
   cache.clear()
   sqliteIndexCache.clear()
+  clearTaskBriefCache()
   return result
 }
 
@@ -1166,6 +1191,7 @@ function withdrawManagedSourceKeyLocal(dir, sourceKey, options = {}) {
   })
   cache.clear()
   sqliteIndexCache.clear()
+  clearTaskBriefCache()
   return result
 }
 
@@ -1431,6 +1457,7 @@ function publishIndexChange(dir,before,after,reason){
   commitPublication(dir,[{name:'MEMORY.md',text:after},...(historical?[historical]:[])])
   cache.clear()
   sqliteIndexCache.clear()
+  clearTaskBriefCache()
 }
 
 /** A maintenance transaction over the index; exact duplicates share the same line identity. */
@@ -1446,6 +1473,7 @@ export function tidyDreamIndex(root, cwd) {
       commitPublication(dir, [{ name: 'MEMORY.md', text: result.text }])
       cache.clear()
       sqliteIndexCache.clear()
+      clearTaskBriefCache()
       appendAudit(dir, { op: 'dream-index-tidy', outcome: 'ok', removed: result.removed })
     }
     return { removed: result.removed }
@@ -3263,7 +3291,7 @@ export function apply(ctx, config = {}) {
     try{
       // A known managed runtime may never fall back to an unregistered/raw read.
       if(!isManagedStore(storeRoot()))throw Error('managed-memory-control-missing')
-      return renderMemory(cwd, taskMemory?.queryFor(session), taskMemory?.contextFor(session), observeRules)
+      return renderMemory(cwd, taskMemory?.queryFor(session), taskMemory?.contextFor(session), observeRules, taskMemory?.executedToolsFor(session))
     }catch(error){
       // Healthy reads already validate live control inside managed ownership.
       // Re-read status only to explain an error, never cache it between renders.
@@ -3310,7 +3338,18 @@ export function apply(ctx, config = {}) {
           return indexText.split(/\r?\n/).some(line => line.trim().startsWith('- '))
         })
       },
+      hasMarkdownRef(session) {
+        if (!canRegisterTools) return false
+        const query = taskMemory.queryFor(session)
+        if (!query) return false
+        return readRuntimeMemory(resolveCwd?.(session), undefined, undefined, (project) => {
+          if (!project.dir) return false
+          return publicMemoryRecords(effectiveSourceRecords(project.dir, 'project')).some(record =>
+            record.meaning?.kind === 'decision' && typeof record.detail === 'string' && record.detail.includes('MarkdownRef: '))
+        })
+      },
       hasAppliedWork: taskMemory.hasAppliedWork,
+      workSummaryFor: taskMemory.workSummaryFor,
     })
   }
   const continuityEnabled = canRegisterTools && startup.state === 'managed' && !!resolveCwd &&
@@ -3664,7 +3703,7 @@ function setupDreamReview(ctx, root, options) {
   }
 }
 
-installManagedMemoryInternals({indexLine,clearCache:()=>{cache.clear();sqliteIndexCache.clear()},storeRevision:storeRevisionLocal,withdrawManagedSourceKey:withdrawManagedSourceKeyLocal,recoverMemoryPublication:recoverMemoryPublicationLocal})
+installManagedMemoryInternals({indexLine,clearCache:()=>{cache.clear();sqliteIndexCache.clear();clearTaskBriefCache()},storeRevision:storeRevisionLocal,withdrawManagedSourceKey:withdrawManagedSourceKeyLocal,recoverMemoryPublication:recoverMemoryPublicationLocal})
 export function storeRevision(dir,...args){return managedRead(dir,()=>storeRevisionLocal(dir,...args))}
 export function storeSize(dir,...args){return managedRead(dir,()=>storeSizeLocal(dir,...args))}
 export function statusOf(dir,...args){return managedRead(dir,()=>statusOfLocal(dir,...args))}
@@ -3728,9 +3767,9 @@ function readRuntimeMemory(cwd, query, context, consume){
  }
 }
 
-function renderMemory(cwd, query, context, observeRules) {
+function renderMemory(cwd, query, context, observeRules, executedTools = []) {
   return readRuntimeMemory(cwd, query, context, (project, rules, readScope) => {
-    const text = renderMemoryLocal(cwd, project, rules, context, readScope)
+    const text = renderMemoryLocal(cwd, project, rules, context, readScope, { query, executedTools })
     observeRules?.(rules.map(({ id, scope, applicability }) => ({ id, scope, applicability })))
     return text
   })

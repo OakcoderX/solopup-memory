@@ -51,7 +51,50 @@ test('steers one plugin notice per turn without creating direct-user evidence', 
   assert.match(message.content[0].text, /当前的明确要求优先/)
   assert.match(message.content[0].text, /成功的外部写入不得重做/)
   assert.match(message.content[0].text, /已有返回值或只读查询，无法核实就说明/)
+  assert.match(message.content[0].text, /核对参数、必填项与后续动作/)
+  assert.match(message.content[0].text, /示例运行通过/)
   assert.equal(captureMessage({ type: 'user/message', data: message }, 'not-owner-evidence'), undefined)
+})
+
+test('omits memory_check_delivery when hasMarkdownRef returns false and keeps JSON under 700 bytes across modes', () => {
+  const noMdRef = fixture({
+    hasMarkdownRef: () => false,
+  })
+  noMdRef.stop()
+  assert.equal(noMdRef.steered.length, 1)
+  assert.doesNotMatch(noMdRef.steered[0].content[0].text, /memory_check_delivery/)
+  assert.match(noMdRef.steered[0].content[0].text, /临时或调试文件/)
+  assert.ok(Buffer.byteLength(JSON.stringify(noMdRef.steered[0]), 'utf8') < 700)
+
+  for (const summary of [
+    { applied: true, editedFiles: true, externalCalls: true },
+    { applied: true, editedFiles: true, externalCalls: false },
+    { applied: true, editedFiles: false, externalCalls: true },
+  ]) {
+    const f = fixture({
+      hasMarkdownRef: () => true,
+      workSummaryFor: () => summary,
+    })
+    f.stop()
+    assert.equal(f.steered.length, 1)
+    assert.ok(Buffer.byteLength(JSON.stringify(f.steered[0]), 'utf8') < 700)
+    if (summary.editedFiles) {
+      assert.match(f.steered[0].content[0].text, /memory_check_delivery/)
+    } else {
+      assert.doesNotMatch(f.steered[0].content[0].text, /memory_check_delivery/)
+    }
+    if (summary.externalCalls) {
+      assert.match(f.steered[0].content[0].text, /成功的外部写入不得重做/)
+    } else {
+      assert.doesNotMatch(f.steered[0].content[0].text, /成功的外部写入不得重做/)
+    }
+  }
+
+  const noWorkSummary = fixture({
+    workSummaryFor: () => ({ applied: false, editedFiles: false, externalCalls: false, tools: [] }),
+  })
+  noWorkSummary.stop()
+  assert.equal(noWorkSummary.steered.length, 0)
 })
 
 test('steers once when project reference context exists even without structured rules', () => {
