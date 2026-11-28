@@ -45,7 +45,7 @@ test('activates when poolBytes exceeds minPoolBytes even with fewer than minPool
   assert.ok(Buffer.byteLength(brief, 'utf8') <= 3200)
 })
 
-test('bounds output to top 6 items and <= 3200 bytes while clipping giant lines and preserving anchors', () => {
+test('bounds output to top 8 items and <= 3600 bytes while clipping giant lines and preserving anchors', () => {
   const giantLine = `- [project] Deployment architecture guidelines for cloud workers: ${'padding text '.repeat(55)}must call mcp__deploy__publish_release with release_channel_id`
   const entries = makeEntries([
     giantLine,
@@ -66,8 +66,8 @@ test('bounds output to top 6 items and <= 3200 bytes while clipping giant lines 
 
   assert.match(brief, /^## 当前任务重点约定（按本轮任务与工具检索）/)
   const itemLines = brief.split('\n').filter(line => line.startsWith('- ['))
-  assert.ok(itemLines.length <= 6 && itemLines.length >= 2)
-  assert.ok(Buffer.byteLength(brief, 'utf8') <= 3200)
+  assert.ok(itemLines.length <= 8 && itemLines.length >= 2)
+  assert.ok(Buffer.byteLength(brief, 'utf8') <= 3600)
   for (const line of itemLines) {
     assert.ok(Buffer.byteLength(line, 'utf8') <= 692, `Line too long: ${Buffer.byteLength(line, 'utf8')}`)
   }
@@ -137,6 +137,8 @@ test('balances a novelist’s relevant global preferences with project context w
     'Keep fantasy narration in close third person.',
     'Leave character grief implicit in fantasy narration.',
     'Avoid introductions in public readings.',
+    'Format footnotes in Chicago style.',
+    'Keep chapter epigraphs under two lines.',
   ], 'global')
   const project = makeEntries(Array.from({ length: 20 }, (_, i) =>
     `Fantasy narration for chapter ${i} follows the apprentice. ${'He crosses the courtyard at dusk. '.repeat(30)}`
@@ -403,4 +405,78 @@ test('caches filtered safeEntries by input revision hash and invalidates on entr
     entries,
   })
   assert.match(afterClear, /updated_shard_token/)
+})
+
+test('compact (<= 4) global standing rules appear FIRST ahead of 30 dense project cards and respect 1500B global cap', () => {
+  const compactGlobals = makeEntries([
+    'Always emit UTC ISO-8601 timestamps in logs.',
+    'Keep public interfaces backward compatible.',
+    'Write deterministic unit tests for edge cases.',
+    'Return explicit error codes on invalid inputs.',
+  ], 'global')
+  const denseProjects = makeEntries(
+    Array.from({ length: 30 }, (_, i) =>
+      `Parser validation pipeline module ${i} checks parser validation tokens and parser schema rules. ${'parser validation schema '.repeat(8)}`
+    ),
+  )
+
+  const brief = buildTaskBrief({
+    query: 'Implement parser validation module schema rules',
+    entries: [...compactGlobals, ...denseProjects],
+  })
+
+  const lines = brief.split('\n').filter(l => l.startsWith('- ['))
+  assert.equal(lines.length, 8)
+  const globalLines = lines.filter(l => l.startsWith('- [global] '))
+  const projectLines = lines.filter(l => l.startsWith('- [project] '))
+  assert.equal(globalLines.length, 4)
+  assert.equal(projectLines.length, 4)
+  // Global standing rules appear FIRST before all project hits
+  for (let i = 0; i < 4; i += 1) {
+    assert.ok(lines[i].startsWith('- [global] '), `Expected line ${i} to be [global], got: ${lines[i]}`)
+  }
+  for (let i = 4; i < 8; i += 1) {
+    assert.ok(lines[i].startsWith('- [project] '), `Expected line ${i} to be [project], got: ${lines[i]}`)
+  }
+  assert.ok(Buffer.byteLength(globalLines.join('\n'), 'utf8') <= 1500)
+  assert.ok(Buffer.byteLength(brief, 'utf8') <= 3600)
+
+  // Verify the 1500-byte global block cap prevents oversized global rules from starving project slots
+  const bulkyGlobals = makeEntries(
+    Array.from({ length: 4 }, (_, i) => `Standing convention ${i}: ${'keep concise output '.repeat(26)}`),
+    'global',
+  )
+  const cappedBrief = buildTaskBrief({
+    query: 'Implement parser validation module schema rules',
+    entries: [...bulkyGlobals, ...denseProjects],
+  })
+  const cappedLines = cappedBrief.split('\n').filter(l => l.startsWith('- ['))
+  const cappedGlobalLines = cappedLines.filter(l => l.startsWith('- [global] '))
+  const cappedProjectLines = cappedLines.filter(l => l.startsWith('- [project] '))
+  assert.ok(cappedGlobalLines.length >= 1 && cappedGlobalLines.length <= 3)
+  assert.ok(Buffer.byteLength(cappedGlobalLines.join('\n'), 'utf8') <= 1500)
+  assert.ok(cappedProjectLines.length >= 1)
+  assert.ok(Buffer.byteLength(cappedBrief, 'utf8') <= 3600)
+})
+
+test('larger (> 4) global store caps admitted global rules at 2', () => {
+  const globals = makeEntries(
+    Array.from({ length: 6 }, (_, i) => `Deployment workflow checklist standing rule ${i}.`),
+    'global',
+  )
+  const projects = makeEntries(
+    Array.from({ length: 10 }, (_, i) => `Deployment workflow checklist project note ${i}.`),
+  )
+  const brief = buildTaskBrief({
+    query: 'deployment workflow checklist',
+    entries: [...globals, ...projects],
+  })
+  const lines = brief.split('\n').filter(l => l.startsWith('- ['))
+  const globalLines = lines.filter(l => l.startsWith('- [global] '))
+  const projectLines = lines.filter(l => l.startsWith('- [project] '))
+  assert.equal(globalLines.length, 2)
+  assert.equal(projectLines.length, 6)
+  assert.ok(lines[0].startsWith('- [global] '))
+  assert.ok(lines[1].startsWith('- [global] '))
+  assert.ok(lines[2].startsWith('- [project] '))
 })

@@ -20,6 +20,18 @@ const LEADING_CD = /^\s*cd\s+(?:(?:'[^']*'|"[^"]*"|[^\s;&|]+))\s*&&\s*/u
 const HEREDOC_REDIRECT_FIRST = /^\s*cat\s+>>?\s*(['"]?)([\p{L}\p{N}_./-]+)\1\s+<<-?\s*['"]?\w+['"]?\s*$/u
 const HEREDOC_INPUT_FIRST = /^\s*cat\s+<<-?\s*['"]?\w+['"]?\s+>>?\s*(['"]?)([\p{L}\p{N}_./-]+)\1\s*$/u
 const TRANSIENT_PATH = /^\/(?:dev|proc|sys|tmp|var\/tmp|private\/tmp)(?:\/|$)/u
+const SHELL_HEAD_CHARS = 2048
+const PATCH_CMD_RE = /^(?:git(?:\s+-C\s+\S+)?\s+apply(?:\s|$)|patch(?:\s|$))/u
+const DRY_RUN_RE = /(?:^|\s)--(?:dry-run|check)(?:\s|$)/u
+const CAT_REDIRECT_RE = /^cat\b[^>]*>>?\s*(['"]?)([\p{L}\p{N}_./-]+)\1/u
+const APPEND_REDIRECT_RE = />>\s*(['"]?)([\p{L}\p{N}_./-]+)\1/u
+const TEE_CMD_RE = /^tee\s+(?:-[a-zA-Z]+\s+)*(['"]?)([\p{L}\p{N}_./-]+)\1/u
+const INPLACE_EDIT_RE = /^(?:sed\s+(?:-[^i\s]*\s+)*-(?:[a-zA-Z]*i)\S*|perl\s+(?:-[^i\s]*\s+)*-(?:p?i)\S*)(?:\s|$)/u
+const INLINE_SCRIPT_HOST_RE = /(?:^|[;&|]\s*)(?:python3?|node)(?:\s|$)/mu
+const PATH_WRITE_RE = /([^\n;]*?)\.(?:write_text|write_bytes)\(/gu
+const OPEN_WRITE_RE = /\bopen\(\s*([^,\n)]+?)\s*,\s*['"](?:w|a|wb|ab|x|xb)['"]/gu
+const NODE_WRITE_RE = /\b(?:writeFileSync|writeFile|appendFileSync)\(\s*([^,\n)]+)/gu
+const TRANSIENT_OR_PARENT_RE = /(?:^|['"\s(,])(?:\/(?:dev|proc|sys|tmp|var\/tmp|private\/tmp)(?:\/|['"\s)]|$)|\.\.\/)/u
 const EDITION_HEADER = /^(?:本轮稿本[：:]|Current edition:)[ \t]*/iu
 const EDITION_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,79}$/u
 const BRANCH_NAME = /^[\p{L}\p{N}._/-]{1,80}$/u
@@ -98,6 +110,61 @@ function parseToolArgs(rawArgs) {
   return typeof rawArgs === 'object' ? rawArgs : undefined
 }
 
+function isWorkspaceTargetPath(rawPath) {
+  if (typeof rawPath !== 'string') return false
+  const clean = rawPath.trim().replace(/^['"]|['"]$/gu, '')
+  if (!clean || clean === '.' || clean === '-' || clean.startsWith('&') || clean.startsWith('-')) return false
+  if (clean.split(/[\\/]/u).includes('..')) return false
+  return !TRANSIENT_PATH.test(clean)
+}
+
+function hasInlineScriptWrite(text) {
+  if (!INLINE_SCRIPT_HOST_RE.test(text)) return false
+  const hasTransientOrParent = TRANSIENT_OR_PARENT_RE.test(text)
+  const checkTarget = (rawTarget, fromPathCall = false) => {
+    const trimmed = rawTarget.trim()
+    const literal = fromPathCall
+      ? /\bPath\(\s*(['"])([^'"]+)\1\s*\)\s*$/u.exec(trimmed)?.[2]
+      : /^(['"])([^'"]+)\1$/u.exec(trimmed)?.[2]
+    if (literal !== undefined) return isWorkspaceTargetPath(literal)
+    return !hasTransientOrParent && !TRANSIENT_OR_PARENT_RE.test(trimmed)
+  }
+  for (const match of text.matchAll(PATH_WRITE_RE)) {
+    if (checkTarget(match[1], true)) return true
+  }
+  for (const match of text.matchAll(OPEN_WRITE_RE)) {
+    if (checkTarget(match[1], false)) return true
+  }
+  for (const match of text.matchAll(NODE_WRITE_RE)) {
+    if (checkTarget(match[1], false)) return true
+  }
+  return false
+}
+
+function lineMutatesWorkspaceFile(line) {
+  const unquoted = line.replace(
+    /((?:>>?\s*|\btee\s+(?:-[a-zA-Z]+\s+)*))(?:'[^'\n]*'|"[^"\n]*")|(?:'[^'\n]*'|"[^"\n]*")/gu,
+    (match, keep) => (keep ? match : ' '),
+  )
+  for (const rawSegment of unquoted.split(/[;&|]+/u)) {
+    const seg = rawSegment.trim()
+    if (!seg) continue
+    if (PATCH_CMD_RE.test(seg) && !DRY_RUN_RE.test(seg)) return true
+    const catMatch = CAT_REDIRECT_RE.exec(seg)
+    if (catMatch && isWorkspaceTargetPath(catMatch[2])) return true
+    const appendMatch = APPEND_REDIRECT_RE.exec(seg)
+    if (appendMatch && isWorkspaceTargetPath(appendMatch[2])) return true
+    const teeMatch = TEE_CMD_RE.exec(seg)
+    if (teeMatch && isWorkspaceTargetPath(teeMatch[2])) return true
+    if (INPLACE_EDIT_RE.test(seg)) {
+      const tokens = seg.split(/\s+/u)
+      const last = tokens.at(-1)
+      if (tokens.length >= 2 && isWorkspaceTargetPath(last) && !/^s\/.*\//u.test(last)) return true
+    }
+  }
+  return false
+}
+
 function changesShellFiles(call) {
   try {
     const args = parseToolArgs(call.arguments)
@@ -105,9 +172,16 @@ function changesShellFiles(call) {
     const [rawFirstLine] = args.command.slice(0, 512).split(/\r?\n/u, 1)
     const firstLine = rawFirstLine.replace(LEADING_CD, '')
     const output = (HEREDOC_REDIRECT_FIRST.exec(firstLine) ?? HEREDOC_INPUT_FIRST.exec(firstLine))?.[2]
-    return (args.command.length <= 8192 && COMMIT.test(args.command)) ||
-      Boolean(firstLine.length < 512 && output && output !== '.' &&
-        !output.split('/').includes('..') && !TRANSIENT_PATH.test(output))
+    if ((args.command.length <= 8192 && COMMIT.test(args.command)) ||
+        (firstLine.length < 512 && isWorkspaceTargetPath(output))) {
+      return true
+    }
+    const nonCommentLines = args.command
+      .slice(0, SHELL_HEAD_CHARS)
+      .split(/\r?\n/u)
+      .filter(line => !/^\s*#/u.test(line))
+    if (nonCommentLines.some(lineMutatesWorkspaceFile)) return true
+    return hasInlineScriptWrite(nonCommentLines.join('\n'))
   } catch { return false }
 }
 

@@ -11,6 +11,7 @@ import { createMemoryIndexCache, sqliteAvailable } from './sqlite-index.mjs'
 const HEADER = '## 当前任务重点约定（按本轮任务与工具检索）'
 const MAX_ENTRY_BYTES = 680
 const MAX_VERBATIM_BYTES = 240
+const GLOBAL_BLOCK_MAX_BYTES = 1500
 const QUERY_HEAD_CHARS = 1200
 const QUERY_TAIL_CHARS = 600
 
@@ -494,8 +495,8 @@ export function buildTaskBrief({
   query = '',
   executedTools = [],
   entries = [],
-  maxItems = 6,
-  maxBytes = 3200,
+  maxItems = 8,
+  maxBytes = 3600,
   minPoolSize = 5,
   minPoolBytes = 3000,
 } = {}) {
@@ -615,7 +616,7 @@ export function buildTaskBrief({
       sqliteHits = [...(result?.hits ?? [])]
       if (balanceScopes) {
         const globalHits = idx.search(retrievalQuery, {
-          scope: 'global', expandHops: 0, limit: 2, includeSuperseded: false,
+          scope: 'global', expandHops: 0, limit: 4, includeSuperseded: false,
         }).hits
         for (const hit of globalHits) globalRelevance.set(hit.doc_id, hit.score)
       }
@@ -709,22 +710,41 @@ export function buildTaskBrief({
     : toolInfo.mutatingGroups.length
   let pinned = []
   if (projectFirst) {
-    const fallback = globals.length <= 8 && !toolInfo.hasMcpTool
-    pinned = globals
-      .filter(item => globalRelevance.has(item.docId) || fallback)
-      .sort((a, b) => (globalRelevance.get(b.docId) ?? 0) - (globalRelevance.get(a.docId) ?? 0) ||
-        (scoreMap.get(b.docId) ?? 0) - (scoreMap.get(a.docId) ?? 0) || a.index - b.index)
-      .slice(0, Math.min(2, maxItems - 1))
-      .map(item => candidates.get(item.docId) ?? makeCandidate(item, 0, toolInfo))
+    const compareGlobals = (a, b) =>
+      (globalRelevance.get(b.docId) ?? 0) - (globalRelevance.get(a.docId) ?? 0) ||
+      (scoreMap.get(b.docId) ?? 0) - (scoreMap.get(a.docId) ?? 0) ||
+      a.index - b.index
+    if (globals.length <= 4 && !toolInfo.hasMcpTool) {
+      const globalCap = Math.min(globals.length, Math.max(2, maxItems - 4), maxItems - 1)
+      let globalBlockBytes = 0
+      for (const item of [...globals].sort(compareGlobals)) {
+        if (pinned.length >= globalCap) break
+        const rendered = `- [${item.scope}] ${clipBriefItem(item.displayText)}`
+        const lineBytes = Buffer.byteLength(rendered, 'utf8') + (pinned.length > 0 ? 1 : 0)
+        if (pinned.length > 0 && globalBlockBytes + lineBytes > GLOBAL_BLOCK_MAX_BYTES) break
+        pinned.push(candidates.get(item.docId) ?? makeCandidate(item, 0, toolInfo))
+        globalBlockBytes += lineBytes
+      }
+    } else {
+      const globalCap = Math.max(0, Math.min(2, maxItems - 2))
+      pinned = globals
+        .filter(item => globalRelevance.has(item.docId))
+        .sort(compareGlobals)
+        .slice(0, globalCap)
+        .map(item => candidates.get(item.docId) ?? makeCandidate(item, 0, toolInfo))
+    }
   }
-  const selected = selectOrderedCandidates(unreserved, groupsCount, maxItems - pinned.length, firstTurn)
-  selected.push(...pinned)
+  const selectedProjects = selectOrderedCandidates(unreserved, groupsCount, maxItems - pinned.length, firstTurn)
+  const selected = [...selectedProjects, ...pinned]
 
   if (selected.length === 0) return ''
 
-  // Reserve bytes for the top project card and the selected global preferences.
-  // Display the admitted project cards in rank order, followed by those preferences.
-  const budgetOrder = [selected[0], ...pinned, ...selected.slice(1, selected.length - pinned.length)]
+  // Reserve bytes for the top project card and the selected global preferences,
+  // then render admitted global standing rules first followed by project hits.
+  const budgetOrder = projectFirst && selectedProjects.length > 0
+    ? [selectedProjects[0], ...pinned, ...selectedProjects.slice(1)]
+    : selected
+  const displayOrder = projectFirst ? [...pinned, ...selectedProjects] : selected
 
   const admitted = new Map()
   let totalBytes = Buffer.byteLength(`${HEADER}\n\n`, 'utf8')
@@ -736,7 +756,7 @@ export function buildTaskBrief({
     admitted.set(entry, rendered)
     totalBytes += lineBytes
   }
-  const lines = selected.filter(entry => admitted.has(entry)).map(entry => admitted.get(entry))
+  const lines = displayOrder.filter(entry => admitted.has(entry)).map(entry => admitted.get(entry))
 
   if (lines.length === 0) return ''
   const output = `${HEADER}\n\n${lines.join('\n')}`

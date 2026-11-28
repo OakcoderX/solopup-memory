@@ -335,3 +335,68 @@ test('reads git branch from .git/HEAD, parent directories, detached HEAD, and wo
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('detects universal shell file mutations while rejecting read-only commands and transient/parent targets', () => {
+  const runShell = (command, name = 'workspace_bash') => {
+    const tracker = harness()
+    const session = { id: 'shell-test' }
+    tracker.emit(session, { type: 'turn/start', data: { turn: 1 } })
+    tracker.emit(session, { type: 'tool/call', seq: 1, data: { turn: 1, callId: 'c1', name, arguments: { command } } })
+    tracker.emit(session, {
+      type: 'tool/result',
+      surfaceOp: 'append',
+      sourceEventSeqs: [1],
+      data: { turn: 1, message: { role: 'tool', source: { kind: 'tool', callId: 'c1' }, toolCallId: 'c1', isError: false } },
+    })
+    return {
+      applied: tracker.hasAppliedWork(session, 1),
+      summary: tracker.workSummaryFor(session, 1),
+    }
+  }
+
+  const mutatingCommands = [
+    "python3 - <<'PY'\nfrom pathlib import Path\nPath('src/app.py').write_text('print(1)')\nPY",
+    "python3 - <<'PY'\nwith open('out.txt', 'w') as f:\n    f.write('ok')\nPY",
+    "node -e \"import('node:fs').then(fs => fs.writeFileSync('out.js', '1'))\"",
+    "sed -i 's/old/new/' foo.py",
+    "perl -pi -e 's/old/new/g' foo.py",
+    'echo ok | tee foo.py',
+    'echo ok | tee -a foo.py',
+    'git apply fix.patch',
+    'patch -p1 < fix.patch',
+    'cat a.txt > b.txt',
+    'echo line >> notes.md',
+  ]
+  for (const cmd of mutatingCommands) {
+    const res = runShell(cmd)
+    assert.equal(res.applied, true, `Expected hasAppliedWork=true for: ${cmd}`)
+    assert.equal(res.summary.editedFiles, true, `Expected editedFiles=true for: ${cmd}`)
+  }
+
+  const nonMutatingCommands = [
+    'pytest -q',
+    "sed -n '1,20p' foo.py",
+    'cat foo.py',
+    'ls -la',
+    'grep -rn pattern src/',
+    'git status',
+    'git diff',
+    'echo hi | tee /tmp/out.txt',
+    'echo hi | tee /dev/null',
+    "python3 -c \"from pathlib import Path; Path('/tmp/x').write_text('hi')\"",
+    "python3 -c \"from pathlib import Path; Path('/private/tmp/x').write_text('hi')\"",
+    "python3 - <<'PY'\nwith open('/tmp/out.txt', 'w') as f:\n    f.write('no')\nPY",
+    "python3 - <<'PY'\nwith open('../escape.txt', 'w') as f:\n    f.write('no')\nPY",
+    'git apply --check fix.patch',
+    'patch --dry-run -p1 < fix.patch',
+    "sed -i 's/a/b/' /tmp/foo.py",
+    "sed -i 's/a/b/' ../foo.py",
+    "# sed -i 's/a/b/' foo.py\ngit status",
+    "python3 -c \"print(open('foo.py').read())\"",
+  ]
+  for (const cmd of nonMutatingCommands) {
+    const res = runShell(cmd)
+    assert.equal(res.applied, false, `Expected hasAppliedWork=false for: ${cmd}`)
+    assert.equal(res.summary.editedFiles, false, `Expected editedFiles=false for: ${cmd}`)
+  }
+})
