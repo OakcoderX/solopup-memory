@@ -1,6 +1,12 @@
 # SoloPup Memory 推广资料 / Outreach
 
-**稳定安装 / Stable: 0.27.0. 新版试用 / Preview: 0.28.0-beta.1.**
+**稳定版 0.27.0；可选预览 0.29.0-beta.2。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
+
+- [中文推广稿](./v0.29.0-beta.2-zh.md) · [English launch copy](./v0.29.0-beta.2-en.md) · [养鱼复现单 / Reproduction checklist](../beta-trial.md)
+- [养鱼新手文章](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [Companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html)
+- [0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [Engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html)
+
+## 历史文案 / Archive
 
 - [中文推广稿](./v0.28.0-beta.1-zh.md) · [English launch copy](./v0.28.0-beta.1-en.md)
 - [社区共建小样 / Reproduction invitation](./v0.28.0-beta.1-reproduce.md)

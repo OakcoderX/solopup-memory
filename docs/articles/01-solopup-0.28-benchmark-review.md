@@ -110,3 +110,7 @@ DSH 内置的 `deepseek-flash` 实际支持 **`low / high / max`** 三档思考�
 2. **「写入前护栏」的精准触发阈值**：如何在不打扰普通单步任务的前提下，准确识别多源任务中的“早停漏查”？
 3. **50–100 轮长会话末端的「全局约定保鲜」**：在不违反零规则泄漏安全边界的前提下，如何让模型在写完几十轮代码准备收尾时，稳定记得“跑通文档示例”“核对版本号规则”？
 4. **更多贴近真实日常的多源测试场景**：欢迎在 [GitHub Issues](https://github.com/OakcoderX/solopup-memory/issues) 或 PR 中提交脱敏的中文创作、影视剪辑、跨工具协同测试集。
+
+---
+
+**现行入口：** 本文保留原评测或思考的版本范围，不把旧结果归到新包。试用请见 [0.29.0-beta.2](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)和[新版养鱼小样](04-dsh-fish-memory-029.md)。

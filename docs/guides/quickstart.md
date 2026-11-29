@@ -1,5 +1,9 @@
 # 快速上手 / Quick start
 
+稳定安装仍是 0.27.0。主动试用 0.29 养鱼功能时，见 [0.29.0-beta.2 预览与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)、[测试版安装选项](../install-options.md)及[养鱼试用](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)。
+
+The default remains stable 0.27.0. For the [0.29 companion preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2), see [pinned preview installation](../install-options.md) and the [English companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html).
+
 先确认正在使用 DeepSeek Harness（DSH），Node >=24.9，DSH >=0.2.1-rc.0 且 <0.3.0。当前本地验证环境为 macOS。
 
 **当前稳定版是 0.27.0。** 安装这一版请使用明确版本号。需要离线安装或复验时，可以下载同一发行页中的 `solopup-memory-0.27.0.tgz` 和 `SHA256SUMS`。 [下载发布包和校验文件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)

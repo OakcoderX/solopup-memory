@@ -2,14 +2,23 @@
 
 SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。配置的模型服务可能计费。
 
-## 0.28.0-beta.1 预览与专题文章 / Preview & Articles
+## 0.29.0-beta.2 预览与养鱼指南 / Preview and companion guide
+
+**稳定版 0.27.0；可选预览 0.29.0-beta.2。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
+
+**Stable: 0.27.0. Opt-in preview: 0.29.0-beta.2.** [Stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [Preview archive and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Pin the version when reproducing a result.
+
+- **养鱼小记不是长期约定 / Daily notes are not standing instructions**：[中文版](articles/04-dsh-fish-memory-029.md) · [English](articles/04-dsh-fish-memory-029.en.md) · [养鱼自测](guides/dsh-fish-memory.md)
+- **DSH 原生工程全景 / DSH-native engineering overview**：[中文版](articles/03-dsh-native-engineering-overview.md) · [English](articles/03-dsh-native-engineering-overview.en.md)
+
+## 0.28 历史工程复盘与专题 / Historical engineering review and essays
 
 0.28 引入零第三方依赖的 `node:sqlite` FTS5 中英混合检索、否定感知 1-hop 关联、首轮简报重排、广义 shell 变更检测与会话内结构化工作记忆 `memory_working_state`。
 
 - **工程复盘、Claude Code 对比与社区共建邀请**：[中文版](articles/01-solopup-0.28-benchmark-review.md) · [English](articles/01-solopup-0.28-benchmark-review.en.md)
 - **理念思考：什么是记忆、智力与 Agent Harness**：[中文版](articles/02-memory-intelligence-and-harness.md) · [English](articles/02-memory-intelligence-and-harness.en.md)
 
-## 0.26.0 稳定版 / Stable release
+## 0.26.0 历史交付案例 / Historical delivery case
 
 0.26.0 延续了 beta.6 的同工作区原话找回，并在受支持的文件写入与 MCP 写操作后提示交付复核。历史跑分的更正和边界见 [更新日志](../CHANGELOG.md)。
 
@@ -25,9 +34,9 @@ When you resume a workspace, the plugin can surface a small set of relevant, sou
 
 ## 0.27.0-beta.2 自动应用更正 / Automatic corrections preview
 
-给选定项目开启自动应用后，SoloPup 可以在 DSH 闲置时核对原话，让一条明确更正直接生效。真机对照里，下一次会话改用英文交付，内部批注仍用中文。 [测试版说明](../RELEASE.md) · [配置与撤回](dream-review.md#自动应用明确的项目更正) · [配对实测](runs/2026-11-25-dream-auto.md)
+给选定项目开启自动应用后，SoloPup 可以在 DSH 闲置时核对原话，让一条明确更正直接生效。真机对照里，下一次会话改用英文交付，内部批注仍用中文。 [当时的测试版说明](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0-beta.2) · [配置与撤回](dream-review.md#自动应用明确的项目更正) · [配对实测](runs/2026-11-25-dream-auto.md)
 
-Opt in to automatic corrections for selected projects. SoloPup checks the original message while idle and applies a supported change to one value. In the desktop comparison, the next session used English for delivery and kept Chinese for internal notes. [Release notes](../RELEASE.md) · [Setup and withdrawal](dream-review.md#自动应用明确的项目更正)
+Opt in to automatic corrections for selected projects. SoloPup checks the original message while idle and applies a supported change to one value. In the desktop comparison, the next session used English for delivery and kept Chinese for internal notes. [Historical release notes](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0-beta.2) · [Setup and withdrawal](dream-review.md#自动应用明确的项目更正)
 
 ## 第一次使用 / Getting started
 
@@ -87,4 +96,4 @@ Opt in to automatic corrections for selected projects. SoloPup checks the origin
 
 这些是收录记录，不代表认证、独立测试或推荐。徽章里显示的分数或票数是目录自己的指标，不是产品实测。部分条目仍描述早期公测版；安装请以[当前快速上手](guides/quickstart.md)和 [0.26.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.26.0)为准。
 
-These are listings, not endorsements or independent testing. Any score or vote count in a badge comes from the directory, not a product test. Some describe earlier betas. For current installation instructions, use the [quick start](guides/quickstart.md) and the [0.26.0 stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.26.0).
+These are listings, not endorsements or independent testing. Any score or vote count in a badge comes from the directory, not a product test. Some describe earlier betas. For current installation instructions, use the [quick start](guides/quickstart.md) and the [0.27.0 stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0).

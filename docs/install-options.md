@@ -8,6 +8,12 @@ dsh plugin --profile desktop add solopup-memory@0.27.0 --ignore-scripts
 
 The npm `latest` channel tracks stable. A DSH installer using pnpm 11 can still resolve an older version on release day. Verify and use the [0.27.0 GitHub release archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) for an exact installation. Choose `@next` or `@beta` only to try a prerelease.
 
+**0.29.0-beta.2 预览 / opt-in preview:** [release archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm exact version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Use the pinned command to reproduce an issue. Keep stable as the default. Do not enable `dsh-fish-memory` alongside SoloPup in the same profile.
+
+```sh
+dsh plugin --profile desktop add solopup-memory@0.29.0-beta.2 --ignore-scripts
+```
+
 Custom plugin markets users can add `https://raw.githubusercontent.com/OakcoderX/solopup-memory/main/market/index.json` in Discover → Add index source after enabling the experimental feature. This is a self-hosted source, not an official endorsement.
 
 重启同一 profile 并核对 memory_status。卸载保留数据；从旧名 dsh-memory 迁移时先完整备份、关闭宿主、移除旧包，避免两个插件同时启用。

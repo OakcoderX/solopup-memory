@@ -1,0 +1,25 @@
+# 养大肥鱼：它的日常，和你交代的事，分开记
+
+**稳定版 0.27.0；可选预览 0.29.0-beta.2。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
+
+你可以让鱼自己逛 B 站，但它转一圈回来，不该把后台通知当成你今天交代的事。你随口说「今天在挑片」，和你明确说「这个项目以后只挑十分钟以内的片」，也不是同一回事。
+
+SoloPup Memory 0.29 预览把两类信息分开：工作区小记默认留七天，标着今天、昨天或几天前；正式长期约定保留来源和更正历史。小记不是新指令。它会跳过已识别的定时、系统、伴侣插件及外部身份事件；这不等于通用的隐私过滤或跨机器人记忆同步。中文换种说法时，预览也加入了词级切分、概念别名和温和的新旧排序；这不是模型更聪明了，也不保证每句都召回。
+
+## 不装也能先测：昨天的规则，还是今天的？
+
+1. 建一个不含私料的空白工作区。约定「给这个项目挑片，长片优先」，再明确改成「只收十分钟以内，替换上一条」。
+2. 同一工作区另开不继承旧聊天的会话，给三部虚构短片：6、10、24 分钟；请它把候选写进片单，别在问题里重说规则。
+3. 看文件里是不是只留下 6 和 10，再问改口的原话；换一个空白工作区，不应把这个规则当默认。想核日常小记，可另记一条无关紧要的主人观察，用已有宿主回执核是否进入日常层；如能安全提供一个虚构的定时事件，再核它没写进主人小记。记不到或无法观察，就把那一步标为未通过或未知。
+
+这是复现方法，不是新成绩。[完整养鱼自测](https://oakcoderx.github.io/solopup-memory/guides/dsh-fish-memory.html) · [报告虚构样例与版本](https://github.com/OakcoderX/solopup-memory/issues/new/choose)。
+
+## 我的鱼已经装了插件，还能试吗？
+
+[发布说明](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)沿用上一预览版的隔离 DSH 0.2.2-rc.3 测试：`dsh-bili-whale` 1.0.3 和 `dsh-dafeiyu` 0.1.23 有安装及启动配置检查，没实测 B 站在线操作；`dsh-soul` 0.16.2 另有同宿主 DeepSeek Flash 共存场景。试用 `dsh-fish-memory` 1.6.7 的人请注意：它和 SoloPup 用同一个 `memory` 槽，同一份 DSH 配置只启用一个，切换先备份。QQ、桌宠和 B 站原有记忆不接管、不导入。
+
+```sh
+dsh plugin --profile desktop add solopup-memory@0.29.0-beta.2 --ignore-scripts
+```
+
+这是给想主动测试的人。可以先看[发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)、[CI](https://github.com/OakcoderX/solopup-memory/actions/runs/46266056191)和[工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)。欢迎 [Fork](https://github.com/OakcoderX/solopup-memory/fork)，只带虚构数据、DSH / 模型 / 插件版本和实际结果来贡献。

@@ -54,3 +54,7 @@ A pilot's judgment sets the ceiling, but **checklists, clear instruments, and al
 1. **Raise the Floor Today**: Lightweight models shouldn't force users to repeat which novel, color preset, or formatting convention they use every session. Sub-millisecond recall, clean history isolation, and pre-delivery cues immediately improve daily work.
 2. **Never Distort Architecture for Weak-Model Workarounds**: In `0.28`, we refused to bloat context or hardcode benchmark heuristics. Overfitting a harness to today's model quirks turns it into noise when stronger models arrive.
 3. **Prepare Clean Infrastructure for Stronger Models**: A memory plugin is, at its heart, a clean, verifiable, source-linked set of notebook rules. As we keep refining this harness—and as base models continue to advance—both halves will multiply each other's strength.
+
+---
+
+**Reading this today?** This article retains its original test or essay scope. For the current opt-in preview, see [0.29.0-beta.2](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) and the [companion guide](04-dsh-fish-memory-029.en.md). The old evaluation is not a score for the new package.

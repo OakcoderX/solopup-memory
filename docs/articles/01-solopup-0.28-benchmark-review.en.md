@@ -109,3 +109,7 @@ How can we push universal, non-cheating benchmark scores higher on **existing li
 2. **Precise Pre-Write Gate Triggers**: How do we catch early satisficing on multi-source tasks without annoying users during simple single-step actions?
 3. **End-of-Turn Global Preference Retention**: Across 50–100-turn coding loops, how can a harness keep "runnable examples" and "version bump rules" fresh at delivery time without leaking persisted rule text into chat history?
 4. **Real-World Bilingual Multi-Source Scenarios**: Share anonymized multi-version writing, video-editing, or engineering workflows via [GitHub Issues](https://github.com/OakcoderX/solopup-memory/issues).
+
+---
+
+**Reading this today?** This article retains its original test or essay scope. For the current opt-in preview, see [0.29.0-beta.2](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) and the [companion guide](04-dsh-fish-memory-029.en.md). The old evaluation is not a score for the new package.
