@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 496" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#4D6BFE"/>
+    </marker>
+    <marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0F172A"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="496" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">人脑记忆系统 vs DSH + SoloPup 记忆架构</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">为什么好记忆需要「靠谱笔记本 + 清醒飞行员」的双层分工</text>
+
+  <!-- ROW 1: Structure / The Notebook -->
+  <rect x="28" y="88" width="390" height="140" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="46" y="104" width="160" height="26" rx="13" fill="#EEF2FF"/>
+  <text x="126" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">结构层 ·「笔记本」</text>
+  <text x="46" y="156" font-size="16" font-weight="700" fill="#0F172A">海马体 + 新皮层索引</text>
+  <text x="46" y="182" font-size="13.5" fill="#334155">快速索引近期经历与长期语义网络</text>
+  <text x="46" y="206" font-size="13" fill="#64748B">把分散线索稳定存下来，需要时立刻翻出</text>
+
+  <!-- Center Arrow Row 1 -->
+  <rect x="444" y="124" width="72" height="26" rx="13" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="480" y="142" text-anchor="middle" font-size="13" font-weight="600" fill="#4D6BFE">结构映射</text>
+  <line x1="428" y1="168" x2="532" y2="168" stroke="#4D6BFE" stroke-width="2" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)"/>
+
+  <rect x="542" y="88" width="390" height="140" rx="12" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.4"/>
+  <rect x="560" y="104" width="184" height="26" rx="13" fill="#FFFFFF"/>
+  <text x="652" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">SoloPup 确定性底座</text>
+  <text x="560" y="156" font-size="15" font-weight="700" fill="#0F172A">MEMORY.md + FTS5 + working_state</text>
+  <text x="560" y="182" font-size="13.5" fill="#334155">提供极速召回与结构化会话草稿本</text>
+  <text x="560" y="206" font-size="13" font-weight="600" fill="#4D6BFE">0.64 ms 混合检索 + 自动 supersedes 覆写</text>
+
+  <!-- ROW 2: Intelligence / The Pilot -->
+  <rect x="28" y="246" width="390" height="140" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="46" y="262" width="160" height="26" rx="13" fill="#DBEAFE"/>
+  <text x="126" y="280" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">智能层 ·「飞行员」</text>
+  <text x="46" y="314" font-size="16" font-weight="700" fill="#0F172A">前额叶执行控制</text>
+  <text x="46" y="340" font-size="13.5" fill="#334155">判断记什么、何时翻查所有渠道线索</text>
+  <text x="46" y="364" font-size="13" fill="#64748B">决定如何把想起来的规则落到实际行动</text>
+
+  <!-- Center Arrow Row 2 -->
+  <rect x="444" y="282" width="72" height="26" rx="13" fill="#F8FAFC" stroke="#0F172A" stroke-width="1"/>
+  <text x="480" y="300" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">决策映射</text>
+  <line x1="428" y1="326" x2="532" y2="326" stroke="#0F172A" stroke-width="2" marker-start="url(#arrow-navy)" marker-end="url(#arrow-navy)"/>
+
+  <rect x="542" y="246" width="390" height="140" rx="12" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.4"/>
+  <rect x="560" y="262" width="176" height="26" rx="13" fill="#0F172A"/>
+  <text x="648" y="280" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">DSH 基座模型推理</text>
+  <text x="560" y="314" font-size="15.5" font-weight="700" fill="#0F172A">deepseek-flash / v4-pro / 前沿模型</text>
+  <text x="560" y="340" font-size="13.5" fill="#334155">决定什么信息值得关注并执行动作</text>
+  <text x="560" y="364" font-size="13" fill="#64748B">推理深度决定多源核对与长程执行上限</text>
+
+  <!-- Bottom Callout -->
+  <rect x="28" y="406" width="904" height="68" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-width="1.4"/>
+  <text x="480" y="435" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">「结构负责存真，智能决定准度。」</text>
+  <text x="480" y="460" text-anchor="middle" font-size="13" fill="#38BDF8">SoloPup 守住确定性召回与零泄露底座；基座模型负责在复杂现场查全渠道、化解冲突并执行到位</text>
+</svg>

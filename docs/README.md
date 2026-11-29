@@ -2,6 +2,13 @@
 
 SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。配置的模型服务可能计费。
 
+## 0.28.0-beta.1 预览与专题文章 / Preview & Articles
+
+0.28 引入零第三方依赖的 `node:sqlite` FTS5 中英混合检索、否定感知 1-hop 关联、首轮简报重排、广义 shell 变更检测与会话内结构化工作记忆 `memory_working_state`。
+
+- **工程复盘、Claude Code 对比与社区共建邀请**：[中文版](articles/01-solopup-0.28-benchmark-review.md) · [English](articles/01-solopup-0.28-benchmark-review.en.md)
+- **理念思考：什么是记忆、智力与 Agent Harness**：[中文版](articles/02-memory-intelligence-and-harness.md) · [English](articles/02-memory-intelligence-and-harness.en.md)
+
 ## 0.26.0 稳定版 / Stable release
 
 0.26.0 延续了 beta.6 的同工作区原话找回，并在受支持的文件写入与 MCP 写操作后提示交付复核。历史跑分的更正和边界见 [更新日志](../CHANGELOG.md)。

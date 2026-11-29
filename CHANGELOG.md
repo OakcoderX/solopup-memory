@@ -1,10 +1,13 @@
 # Changelog
 
-## 0.28.0-beta.1 — local prototype
+## 0.28.0-beta.1 — hybrid retrieval, session working memory & zero-dependency upgrades
 
-- Known native source pointers can be verified against a persisted session beyond the previous 4,096-event boundary, up to 12,000 events and the existing stored-size limit. Verification checks the project, source, withdrawal, replacements, exact quote, hash and persisted revision; unavailable evidence is not a verified quote. Free-text history search retains its existing bounds and does not index arbitrary long sessions.
-- Narrow natural-language chapter decisions can enter Dream reports only when they resolve to a unique existing rule; they remain review-only and are not automatically written. The compact turn receipt is scoped to its observed record and workspace; a file SHA describes the point-in-time check, and missing observations remain incomplete.
-- This is a local candidate, not a published release or evidence of acceptance. Native host and user acceptance remain separate from offline fixture checks.
+- Added in-memory `node:sqlite` FTS5 (`unicode61` + `trigram`) hybrid retrieval with n-gram cosine reranking, bilingual ZH/EN query normalization, clause-level negation detection, and negation-aware bounded 1-hop entity expansion (`sqlite-index.mjs`, `query-normalize.mjs`, `retrieval.mjs`, `workspace-history.mjs`), with zero third-party runtime dependencies and sub-millisecond median latency.
+- Added `task-brief.mjs` (compact `global` standing-rule priority + tool contract ranking) and broadened `task-memory-runtime.mjs` (zero-subprocess `.git/HEAD` reader, shell & inline script file mutation detection, HTTP wrapper classification).
+- Added session-scoped structured working memory (`working-memory.mjs` / `memory_working_state` tool + `memory:working` projection) with automatic `supersedes` tracking, secret/privacy guards, and `< 700` B zero-leak delivery review cross-source verification (`delivery-review.mjs`).
+- Added bilingual illustrated architecture review and cognitive/harness essays in `docs/articles/` (ZH & EN).
+- Known native source pointers can be verified against a persisted session up to 12,000 events and existing stored-size limits; narrow natural-language chapter decisions remain review-only.
+- This is a beta preview (`@beta` channel), separate from stable `0.27.0`.
 
 ## 0.27.0 — source readback and opt-in Dream corrections
 

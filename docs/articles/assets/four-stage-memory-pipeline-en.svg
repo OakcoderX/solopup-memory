@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 516" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#4D6BFE"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="516" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">Four Stages From Memory to Action</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">Each stage pairs deterministic SoloPup harness guarantees with base-model executive judgment</text>
+
+  <!-- Legend Strip -->
+  <rect x="28" y="80" width="16" height="16" rx="4" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.2"/>
+  <text x="52" y="93" font-size="13" font-weight="600" fill="#0F172A">Top (DeepSeek Blue): What SoloPup Harness Guarantees</text>
+  <rect x="440" y="80" width="16" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="464" y="93" font-size="13" font-weight="600" fill="#0F172A">Bottom (Amber): What Base-Model Intelligence Decides</text>
+
+  <!-- STAGE 1 -->
+  <rect x="28" y="114" width="208" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="38" y="124" width="188" height="40" rx="8" fill="#0F172A"/>
+  <text x="132" y="149" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">1. Encoding</text>
+
+  <rect x="38" y="176" width="188" height="146" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="132" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">Harness Guarantee</text>
+  <text x="132" y="228" text-anchor="middle" font-size="13" fill="#0F172A">SHA-256 provenance</text>
+  <text x="132" y="254" text-anchor="middle" font-size="13" fill="#334155">PII &amp; secret guard</text>
+  <text x="132" y="280" text-anchor="middle" font-size="13" fill="#334155">Admission policy gate</text>
+  <text x="132" y="304" text-anchor="middle" font-size="13" fill="#64748B">Plain-text truth store</text>
+
+  <rect x="38" y="334" width="188" height="146" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="132" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">Model Decision</text>
+  <text x="132" y="386" text-anchor="middle" font-size="13" fill="#0F172A">What is worth saving</text>
+  <text x="132" y="412" text-anchor="middle" font-size="13" fill="#334155">Distill durable rules</text>
+  <text x="132" y="438" text-anchor="middle" font-size="13" fill="#334155">Filter transient noise</text>
+  <text x="132" y="462" text-anchor="middle" font-size="13" fill="#78350F">Trigger write tools</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="236" y1="303" x2="255" y2="303" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- STAGE 2 -->
+  <rect x="260" y="114" width="208" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="270" y="124" width="188" height="40" rx="8" fill="#0F172A"/>
+  <text x="364" y="149" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">2. Retrieval</text>
+
+  <rect x="270" y="176" width="188" height="146" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="364" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">Harness Guarantee</text>
+  <text x="364" y="228" text-anchor="middle" font-size="13" fill="#0F172A">0.64 ms FTS5 search</text>
+  <text x="364" y="254" text-anchor="middle" font-size="13" fill="#334155">Negation + 1-hop</text>
+  <text x="364" y="280" text-anchor="middle" font-size="13" fill="#334155">Global rules pinned</text>
+  <text x="364" y="304" text-anchor="middle" font-size="13" fill="#64748B">ZH/EN adaptive recall</text>
+
+  <rect x="270" y="334" width="188" height="146" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="364" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">Model Decision</text>
+  <text x="364" y="386" text-anchor="middle" font-size="13" fill="#0F172A">Check all Slack/email</text>
+  <text x="364" y="412" text-anchor="middle" font-size="13" fill="#334155">Avoid early satisficing</text>
+  <text x="364" y="438" text-anchor="middle" font-size="13" fill="#334155">Read back source files</text>
+  <text x="364" y="462" text-anchor="middle" font-size="13" fill="#78350F">Close cross-app gaps</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="468" y1="303" x2="487" y2="303" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- STAGE 3 -->
+  <rect x="492" y="114" width="208" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="502" y="124" width="188" height="40" rx="8" fill="#0F172A"/>
+  <text x="596" y="149" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">3. Reconciliation</text>
+
+  <rect x="502" y="176" width="188" height="146" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="596" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">Harness Guarantee</text>
+  <text x="596" y="228" text-anchor="middle" font-size="13" fill="#0F172A">memory_working_state</text>
+  <text x="596" y="254" text-anchor="middle" font-size="13" fill="#334155">Auto-supersedes facts</text>
+  <text x="596" y="280" text-anchor="middle" font-size="13" fill="#334155">view=history lineage</text>
+  <text x="596" y="304" text-anchor="middle" font-size="13" fill="#64748B">Explicit exclusions</text>
+
+  <rect x="502" y="334" width="188" height="146" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="596" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">Model Decision</text>
+  <text x="596" y="386" text-anchor="middle" font-size="13" fill="#0F172A">Spot reversals across</text>
+  <text x="596" y="412" text-anchor="middle" font-size="13" fill="#334155">newer thread updates</text>
+  <text x="596" y="438" text-anchor="middle" font-size="13" fill="#334155">Resolve contradictions</text>
+  <text x="596" y="462" text-anchor="middle" font-size="13" fill="#78350F">Lock current truth</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="700" y1="303" x2="719" y2="303" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- STAGE 4 -->
+  <rect x="724" y="114" width="208" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="734" y="124" width="188" height="40" rx="8" fill="#0F172A"/>
+  <text x="828" y="149" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">4. Action Binding</text>
+
+  <rect x="734" y="176" width="188" height="146" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="828" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">Harness Guarantee</text>
+  <text x="828" y="228" text-anchor="middle" font-size="13" fill="#0F172A">delivery-review &lt; 700 B</text>
+  <text x="828" y="254" text-anchor="middle" font-size="13" fill="#334155">Shell / MCP edit guard</text>
+  <text x="828" y="280" text-anchor="middle" font-size="13" fill="#334155">Zero-rule-leak steer</text>
+  <text x="828" y="304" text-anchor="middle" font-size="13" fill="#64748B">Pre-reply verification</text>
+
+  <rect x="734" y="334" width="188" height="146" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="828" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">Model Decision</text>
+  <text x="828" y="386" text-anchor="middle" font-size="13" fill="#0F172A">Keep version bumps &amp;</text>
+  <text x="828" y="412" text-anchor="middle" font-size="13" fill="#334155">examples past 60 turns</text>
+  <text x="828" y="438" text-anchor="middle" font-size="13" fill="#334155">Run every checklist</text>
+  <text x="828" y="462" text-anchor="middle" font-size="13" fill="#78350F">Bind rules to edits</text>
+</svg>

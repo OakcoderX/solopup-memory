@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 776" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="776" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">SoloPup Memory 0.28 vs Claude Code Memory</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">Shared file-first discipline · Zero-dependency engineering for DeepSeek Harness</text>
+
+  <!-- Center Bridge Badge -->
+  <rect x="28" y="82" width="904" height="74" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="28" y="82" width="8" height="74" rx="4" fill="#D97757"/>
+  <rect x="924" y="82" width="8" height="74" rx="4" fill="#4D6BFE"/>
+  <text x="480" y="110" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0F172A">What SoloPup Learned from Claude Code</text>
+  <text x="480" y="137" text-anchor="middle" font-size="13.5" fill="#334155">.git project root anchoring  ·  global vs project layered scope  ·  Bounded MEMORY.md + topic files</text>
+
+  <!-- Left Column: Claude Code -->
+  <rect x="28" y="172" width="436" height="580" rx="12" fill="#F5F2EB" stroke="#D97757" stroke-width="1.4"/>
+  <rect x="44" y="188" width="404" height="40" rx="8" fill="#D97757"/>
+  <text x="246" y="213" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">Claude Code Memory</text>
+
+  <!-- Right Column: SoloPup -->
+  <rect x="496" y="172" width="436" height="580" rx="12" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.4"/>
+  <rect x="512" y="188" width="404" height="40" rx="8" fill="#4D6BFE"/>
+  <text x="714" y="213" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">SoloPup Memory 0.28 (DSH)</text>
+
+  <!-- Row 1 -->
+  <rect x="44" y="242" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1"/>
+  <text x="60" y="264" font-size="13" font-weight="700" fill="#D97757">1 · Storage &amp; Truth</text>
+  <text x="60" y="286" font-size="13.5" font-weight="600" fill="#0F172A">Markdown index + topic files</text>
+  <text x="60" y="305" font-size="13" fill="#64748B">Plain-text files organized by topic</text>
+
+  <circle cx="480" cy="279" r="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="480" y="284" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">1</text>
+
+  <rect x="512" y="242" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="528" y="264" font-size="13" font-weight="700" fill="#4D6BFE">1 · Storage &amp; Truth</text>
+  <text x="528" y="286" font-size="13.5" font-weight="600" fill="#0F172A">MEMORY.md + JSONL durable stream</text>
+  <text x="528" y="305" font-size="13" fill="#334155">SHA-256 source provenance &amp; withdrawal</text>
+
+  <!-- Row 2 -->
+  <rect x="44" y="326" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1"/>
+  <text x="60" y="348" font-size="13" font-weight="700" fill="#D97757">2 · Retrieval Engine</text>
+  <text x="60" y="370" font-size="13.5" font-weight="600" fill="#0F172A">Index injection + agent file search</text>
+  <text x="60" y="389" font-size="13" fill="#64748B">Model invokes Grep / Read on demand</text>
+
+  <circle cx="480" cy="363" r="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="480" y="368" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">2</text>
+
+  <rect x="512" y="326" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="528" y="348" font-size="13" font-weight="700" fill="#4D6BFE">2 · Retrieval Engine</text>
+  <text x="528" y="370" font-size="13.5" font-weight="600" fill="#0F172A">node:sqlite FTS5 + trigram (0.64 ms)</text>
+  <text x="528" y="389" font-size="13" fill="#334155">ZH/EN normalization + 1-hop expansion</text>
+
+  <!-- Row 3 -->
+  <rect x="44" y="410" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1"/>
+  <text x="60" y="432" font-size="13" font-weight="700" fill="#D97757">3 · Negation &amp; Supersession</text>
+  <text x="60" y="454" font-size="13.5" font-weight="600" fill="#0F172A">Manual edit / overwrite by agent</text>
+  <text x="60" y="473" font-size="13" fill="#64748B">Stale claims rely on manual file cleanup</text>
+
+  <circle cx="480" cy="447" r="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="480" y="452" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">3</text>
+
+  <rect x="512" y="410" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="528" y="432" font-size="13" font-weight="700" fill="#4D6BFE">3 · Negation &amp; Supersession</text>
+  <text x="528" y="454" font-size="13.5" font-weight="600" fill="#0F172A">Clause negation + view=history</text>
+  <text x="528" y="473" font-size="13" fill="#334155">Paired with Dream auto-review lineage</text>
+
+  <!-- Row 4 -->
+  <rect x="44" y="494" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1"/>
+  <text x="60" y="516" font-size="13" font-weight="700" fill="#D97757">4 · Intra-Session Scratchpad</text>
+  <text x="60" y="538" font-size="13.5" font-weight="600" fill="#0F172A">Session context &amp; compaction</text>
+  <text x="60" y="557" font-size="13" fill="#64748B">Updates may blur across long compactions</text>
+
+  <circle cx="480" cy="531" r="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="480" y="536" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">4</text>
+
+  <rect x="512" y="494" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="528" y="516" font-size="13" font-weight="700" fill="#4D6BFE">4 · Intra-Session Scratchpad</text>
+  <text x="528" y="538" font-size="13.5" font-weight="600" fill="#0F172A">memory_working_state scratchpad</text>
+  <text x="528" y="557" font-size="13" fill="#334155">Structured facts, supersedes &amp; exclusions</text>
+
+  <!-- Row 5 -->
+  <rect x="44" y="578" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1"/>
+  <text x="60" y="600" font-size="13" font-weight="700" fill="#D97757">5 · End-of-Turn Guard</text>
+  <text x="60" y="622" font-size="13.5" font-weight="600" fill="#0F172A">None built-in for rule-leak review</text>
+  <text x="60" y="641" font-size="13" fill="#64748B">Relies on base model self-verification</text>
+
+  <circle cx="480" cy="615" r="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="480" y="620" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">5</text>
+
+  <rect x="512" y="578" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="528" y="600" font-size="13" font-weight="700" fill="#4D6BFE">5 · End-of-Turn Guard</text>
+  <text x="528" y="622" font-size="13.5" font-weight="600" fill="#0F172A">Zero-leak delivery-review (&lt; 700 B)</text>
+  <text x="528" y="641" font-size="13" fill="#334155">Plus shell / MCP file mutation detection</text>
+
+  <!-- Row 6 -->
+  <rect x="44" y="662" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1"/>
+  <text x="60" y="684" font-size="13" font-weight="700" fill="#D97757">6 · Host &amp; Runtime</text>
+  <text x="60" y="706" font-size="13.5" font-weight="600" fill="#0F172A">Anthropic models, integrated harness</text>
+  <text x="60" y="725" font-size="13" fill="#64748B">Tightly coupled to official client runtime</text>
+
+  <circle cx="480" cy="699" r="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="480" y="704" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">6</text>
+
+  <rect x="512" y="662" width="404" height="74" rx="10" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="528" y="684" font-size="13" font-weight="700" fill="#4D6BFE">6 · Host &amp; Runtime</text>
+  <text x="528" y="706" font-size="13.5" font-weight="600" fill="#0F172A">DSH plugin · 0 third-party npm deps</text>
+  <text x="528" y="725" font-size="13" fill="#334155">Live-tested on deepseek-flash</text>
+</svg>

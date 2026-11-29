@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 690" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="690" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">SoloPup 0.28 Evaluation &amp; Model Effort Probe</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">Deterministic retrieval (L1), live DSH smoke (L2), and single-variable effort probe (L3–4)</text>
+
+  <!-- TOP-LEFT PANEL: Level 1 -->
+  <rect x="28" y="82" width="442" height="236" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="46" y="110" font-size="15" font-weight="700" fill="#0F172A">Level 1 · Deterministic Core</text>
+  <rect x="346" y="92" width="108" height="26" rx="13" fill="#EEF2FF"/>
+  <text x="400" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">7.8x vs Gate</text>
+
+  <!-- Latency Horizontal Bar Subcard -->
+  <rect x="44" y="126" width="410" height="98" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="60" y="149" font-size="13" font-weight="600" fill="#334155">SQLite 300-record median vs 5.0 ms gate</text>
+  <!-- Bar track (0..5.0ms = 280px, 56px per ms) -->
+  <rect x="60" y="164" width="280" height="22" rx="6" fill="#EEF2FF"/>
+  <rect x="60" y="164" width="36" height="22" rx="6" fill="#4D6BFE"/>
+  <text x="104" y="180" font-size="13.5" font-weight="700" fill="#4D6BFE">0.64 ms</text>
+  <!-- Gate line at x=340 -->
+  <line x1="340" y1="158" x2="340" y2="194" stroke="#0F172A" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="348" y="180" font-size="13" font-weight="600" fill="#0F172A">5.0 ms gate</text>
+  <text x="60" y="211" font-size="13" fill="#64748B">0 ms</text>
+  <text x="200" y="211" text-anchor="middle" font-size="13" fill="#64748B">2.5 ms</text>
+  <text x="340" y="211" text-anchor="middle" font-size="13" fill="#64748B">5.0 ms</text>
+
+  <!-- Bottom 2 stat cards -->
+  <rect x="44" y="236" width="197" height="66" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="142" y="264" text-anchor="middle" font-size="19" font-weight="700" fill="#4D6BFE">30 / 30</text>
+  <text x="142" y="287" text-anchor="middle" font-size="13" fill="#334155">Suite B Recall &amp; Negation</text>
+
+  <rect x="257" y="236" width="197" height="66" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="355" y="264" text-anchor="middle" font-size="19" font-weight="700" fill="#4D6BFE">100%</text>
+  <text x="355" y="287" text-anchor="middle" font-size="13" fill="#334155">1-hop Entity Isolation</text>
+
+  <!-- TOP-RIGHT PANEL: Level 2 -->
+  <rect x="490" y="82" width="442" height="236" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="508" y="110" font-size="15" font-weight="700" fill="#0F172A">Level 2 · Live DSH (deepseek-flash)</text>
+  <rect x="832" y="92" width="84" height="26" rx="13" fill="#DBEAFE"/>
+  <text x="874" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">4/4 PASS</text>
+
+  <!-- 4 Smoke Rows -->
+  <rect x="506" y="126" width="410" height="40" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="516" y="135" width="48" height="22" rx="6" fill="#EEF2FF"/>
+  <text x="540" y="151" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">PASS</text>
+  <text x="574" y="151" font-size="13" font-weight="600" fill="#0F172A">global-under-noise</text>
+  <text x="904" y="151" text-anchor="end" font-size="13" fill="#64748B">Global rule priority</text>
+
+  <rect x="506" y="172" width="410" height="40" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="516" y="181" width="48" height="22" rx="6" fill="#EEF2FF"/>
+  <text x="540" y="197" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">PASS</text>
+  <text x="574" y="197" font-size="13" font-weight="600" fill="#0F172A">shell-edit-delivery-review</text>
+  <text x="904" y="197" text-anchor="end" font-size="13" fill="#64748B">Zero-leak gate</text>
+
+  <rect x="506" y="218" width="410" height="40" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="516" y="227" width="48" height="22" rx="6" fill="#EEF2FF"/>
+  <text x="540" y="243" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">PASS</text>
+  <text x="574" y="243" font-size="13" font-weight="600" fill="#0F172A">qinglan-1hop</text>
+  <text x="904" y="243" text-anchor="end" font-size="13" fill="#64748B">1-hop isolated</text>
+
+  <rect x="506" y="264" width="410" height="40" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="516" y="273" width="48" height="22" rx="6" fill="#EEF2FF"/>
+  <text x="540" y="289" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">PASS</text>
+  <text x="574" y="289" font-size="13" font-weight="600" fill="#0F172A">multi-source-reconciliation</text>
+  <text x="904" y="289" text-anchor="end" font-size="13" fill="#64748B">Auto working_state</text>
+
+  <!-- BOTTOM PANEL: Grouped Bar Chart -->
+  <rect x="28" y="334" width="904" height="334" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="48" y="366" font-size="15" font-weight="700" fill="#0F172A">Level 3–4 · Model Effort Probe (Multi-Turn E2E)</text>
+
+  <!-- Legend -->
+  <rect x="514" y="352" width="12" height="12" rx="3" fill="#94A3B8"/>
+  <text x="532" y="363" font-size="13" fill="#334155">Flash (low)</text>
+  <rect x="614" y="352" width="12" height="12" rx="3" fill="#38BDF8"/>
+  <text x="632" y="363" font-size="13" fill="#334155">Flash (high)</text>
+  <rect x="720" y="352" width="12" height="12" rx="3" fill="#4D6BFE"/>
+  <text x="738" y="363" font-size="13" fill="#334155">Flash (max)</text>
+  <rect x="824" y="352" width="12" height="12" rx="3" fill="#0F172A"/>
+  <text x="842" y="363" font-size="13" fill="#334155">V4-Pro (low)</text>
+
+  <!-- Chart White Plot Card -->
+  <rect x="44" y="384" width="872" height="228" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- Gridlines -->
+  <line x1="106" y1="412" x2="896" y2="412" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="96" y="417" text-anchor="end" font-size="13" fill="#64748B">100%</text>
+
+  <line x1="106" y1="492" x2="896" y2="492" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="96" y="497" text-anchor="end" font-size="13" fill="#64748B">50%</text>
+
+  <line x1="106" y1="572" x2="896" y2="572" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="96" y="577" text-anchor="end" font-size="13" fill="#64748B">0%</text>
+
+  <!-- Group 1: teams (4 checks) -->
+  <rect x="152" y="544" width="34" height="28" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+  <text x="169" y="563" text-anchor="middle" font-size="13" fill="#94A3B8">—</text>
+
+  <rect x="194" y="544" width="34" height="28" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+  <text x="211" y="563" text-anchor="middle" font-size="13" fill="#94A3B8">—</text>
+
+  <rect x="236" y="412" width="34" height="160" rx="5" fill="#4D6BFE"/>
+  <text x="253" y="405" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">4/4</text>
+
+  <rect x="278" y="544" width="34" height="28" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+  <text x="295" y="563" text-anchor="middle" font-size="13" fill="#94A3B8">—</text>
+
+  <text x="232" y="598" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">teams (4 checks)</text>
+
+  <!-- Group 2: inventory (11 checks) -->
+  <rect x="416" y="470" width="34" height="102" rx="5" fill="#94A3B8"/>
+  <text x="433" y="462" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">7/11</text>
+
+  <rect x="458" y="470" width="34" height="102" rx="5" fill="#38BDF8"/>
+  <text x="475" y="462" text-anchor="middle" font-size="13" font-weight="700" fill="#0284C7">7/11</text>
+
+  <rect x="500" y="470" width="34" height="102" rx="5" fill="#4D6BFE"/>
+  <text x="517" y="462" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">7/11</text>
+
+  <rect x="542" y="544" width="34" height="28" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+  <text x="559" y="563" text-anchor="middle" font-size="13" fill="#94A3B8">—</text>
+
+  <text x="496" y="598" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">inventory (11 checks)</text>
+
+  <!-- Group 3: sales (10 checks) -->
+  <rect x="680" y="544" width="34" height="28" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+  <text x="697" y="563" text-anchor="middle" font-size="13" fill="#94A3B8">—</text>
+
+  <rect x="722" y="428" width="34" height="144" rx="5" fill="#38BDF8"/>
+  <text x="739" y="420" text-anchor="middle" font-size="13" font-weight="700" fill="#0284C7">9/10</text>
+
+  <rect x="764" y="544" width="34" height="28" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+  <text x="781" y="563" text-anchor="middle" font-size="13" fill="#94A3B8">—</text>
+
+  <rect x="806" y="566" width="34" height="6" rx="2" fill="#0F172A"/>
+  <text x="823" y="558" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">0/10</text>
+
+  <text x="760" y="598" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">sales (10 checks)</text>
+
+  <!-- Bottom Takeaway Bar -->
+  <rect x="44" y="622" width="872" height="32" rx="8" fill="#EEF2FF"/>
+  <text x="480" y="643" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">teams hits 4/4 PASS (Flash max) · sales hits 9/10 (Flash high) · inventory plateaus 7/11 · V4-Pro low 0/10 on sales</text>
+</svg>

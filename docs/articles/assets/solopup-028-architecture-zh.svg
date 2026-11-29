@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 568" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#4D6BFE"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#38BDF8"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="568" fill="#FFFFFF"/>
+
+  <!-- Title & Header -->
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">SoloPup Memory 0.28 系统架构（0 第三方依赖）</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">Markdown / JSONL 为唯一持久化真值 · SQLite 仅作可重建的派生缓存</text>
+  <rect x="784" y="22" width="148" height="32" rx="16" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.2"/>
+  <text x="858" y="43" text-anchor="middle" font-size="13" font-weight="600" fill="#4D6BFE">0 第三方 npm 依赖</text>
+
+  <!-- LAYER 1 -->
+  <rect x="28" y="88" width="208" height="332" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="40" y="100" width="184" height="44" rx="8" fill="#EEF2FF"/>
+  <text x="132" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">LAYER 1 · 输入与防护</text>
+  <text x="132" y="136" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">查询归一化与安全边界</text>
+
+  <rect x="40" y="158" width="184" height="106" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="132" y="182" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">query-normalize.mjs</text>
+  <text x="132" y="206" text-anchor="middle" font-size="13" fill="#334155">中英双语分词归一化</text>
+  <text x="132" y="228" text-anchor="middle" font-size="13" fill="#334155">子句级否定语义识别</text>
+  <text x="132" y="250" text-anchor="middle" font-size="13" fill="#64748B">跨语言实体别名对齐</text>
+
+  <line x1="132" y1="264" x2="132" y2="284" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
+
+  <rect x="40" y="290" width="184" height="116" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="132" y="313" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">privacy.mjs &amp;</text>
+  <text x="132" y="331" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">security.mjs</text>
+  <text x="132" y="357" text-anchor="middle" font-size="13" fill="#334155">PII 与密钥自动脱敏</text>
+  <text x="132" y="379" text-anchor="middle" font-size="13" fill="#334155">提示词注入边界隔离</text>
+  <text x="132" y="397" text-anchor="middle" font-size="13" fill="#64748B">写入准入规则校验</text>
+
+  <!-- Arrow L1 -> L2 -->
+  <line x1="236" y1="254" x2="255" y2="254" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- LAYER 2 -->
+  <rect x="260" y="88" width="208" height="332" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="272" y="100" width="184" height="44" rx="8" fill="#EEF2FF"/>
+  <text x="364" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">LAYER 2 · &lt; 1 ms</text>
+  <text x="364" y="136" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">混合检索引擎</text>
+
+  <rect x="272" y="158" width="184" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="364" y="180" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">sqlite-index.mjs</text>
+  <text x="364" y="203" text-anchor="middle" font-size="13" font-weight="600" fill="#4D6BFE">node:sqlite :memory:</text>
+  <text x="364" y="225" text-anchor="middle" font-size="13" fill="#334155">FTS5 unicode61 + trigram</text>
+
+  <rect x="272" y="252" width="184" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="364" y="274" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">重排与 1-hop 扩展</text>
+  <text x="364" y="297" text-anchor="middle" font-size="13" fill="#334155">n-gram 余弦相似度重排</text>
+  <text x="364" y="319" text-anchor="middle" font-size="13" fill="#64748B">否定感知 1-hop 实体扩展</text>
+
+  <rect x="272" y="346" width="184" height="60" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="364" y="369" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">workspace-history.mjs</text>
+  <text x="364" y="391" text-anchor="middle" font-size="13" fill="#334155">工作区历史会话记忆召回</text>
+
+  <!-- Arrow L2 -> L3 -->
+  <line x1="468" y1="254" x2="487" y2="254" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- LAYER 3 -->
+  <rect x="492" y="88" width="208" height="332" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="504" y="100" width="184" height="44" rx="8" fill="#EEF2FF"/>
+  <text x="596" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">LAYER 3 · 上下文编排</text>
+  <text x="596" y="136" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">实时简报与工作记忆</text>
+
+  <rect x="504" y="158" width="184" height="106" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="596" y="182" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">task-brief.mjs</text>
+  <text x="596" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="#4D6BFE">严格上限 &lt;= 3.6 KB</text>
+  <text x="596" y="228" text-anchor="middle" font-size="13" fill="#334155">全局常驻规范优先置顶</text>
+  <text x="596" y="250" text-anchor="middle" font-size="13" fill="#64748B">附带工具调用契约说明</text>
+
+  <line x1="596" y1="264" x2="596" y2="284" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
+
+  <rect x="504" y="290" width="184" height="116" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="596" y="313" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">working-memory.mjs</text>
+  <text x="596" y="336" text-anchor="middle" font-size="13" font-weight="600" fill="#4D6BFE">memory_working_state</text>
+  <text x="596" y="358" text-anchor="middle" font-size="13" fill="#334155">WeakMap 隔离 · &lt;= 1.8 KB</text>
+  <text x="596" y="380" text-anchor="middle" font-size="13" fill="#64748B">自动 supersedes 覆写</text>
+
+  <!-- Arrow L3 -> L4 -->
+  <line x1="700" y1="254" x2="719" y2="254" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- LAYER 4 -->
+  <rect x="724" y="88" width="208" height="332" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="736" y="100" width="184" height="44" rx="8" fill="#EEF2FF"/>
+  <text x="828" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">LAYER 4 · 校验与终审</text>
+  <text x="828" y="136" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">运行时守卫与交付审查</text>
+
+  <rect x="736" y="158" width="184" height="106" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="828" y="182" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">task-memory-runtime.mjs</text>
+  <text x="828" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="#4D6BFE">.git/HEAD 根目录锚定</text>
+  <text x="828" y="228" text-anchor="middle" font-size="13" fill="#334155">Shell / MCP 变更检测</text>
+  <text x="828" y="250" text-anchor="middle" font-size="13" fill="#64748B">触发增量复核信号</text>
+
+  <line x1="828" y1="264" x2="828" y2="284" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
+
+  <rect x="736" y="290" width="184" height="116" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="828" y="313" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">delivery-review.mjs</text>
+  <text x="828" y="336" text-anchor="middle" font-size="13" font-weight="600" fill="#4D6BFE">轻量终审 &lt; 700 B</text>
+  <text x="828" y="358" text-anchor="middle" font-size="13" fill="#334155">零内部规则泄露纠偏</text>
+  <text x="828" y="380" text-anchor="middle" font-size="13" fill="#64748B">交付前事实核对提示</text>
+
+  <!-- Vertical Connectors to Truth Bar -->
+  <line x1="364" y1="456" x2="364" y2="425" stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-cyan)"/>
+  <line x1="828" y1="420" x2="828" y2="451" stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-cyan)"/>
+
+  <!-- Bottom Truth Bar -->
+  <rect x="28" y="456" width="904" height="88" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="480" y="491" text-anchor="middle" font-size="15.5" font-weight="700" fill="#FFFFFF">唯一持久化真值层：MEMORY.md + JSONL（支持记忆撤回与源文档回读）</text>
+  <text x="480" y="519" text-anchor="middle" font-size="13" fill="#38BDF8">SHA-256 源文档关联可追溯 · .cache/ 下任意 SQLite 数据库均为可随时无损重建的派生缓存</text>
+</svg>

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 516" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#4D6BFE"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="516" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">记忆变成行动的四个关键关卡</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">每一关都是「SoloPup 确定性底座保障」与「基座模型智能决策」的接力配合</text>
+
+  <!-- Legend Strip -->
+  <rect x="28" y="80" width="16" height="16" rx="4" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.2"/>
+  <text x="52" y="93" font-size="13" font-weight="600" fill="#0F172A">上层（DeepSeek 蓝）：SoloPup Harness 确定性保障</text>
+  <rect x="420" y="80" width="16" height="16" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="444" y="93" font-size="13" font-weight="600" fill="#0F172A">下层（琥珀黄）：基座模型必须做出的智能决策</text>
+
+  <!-- STAGE 1 -->
+  <rect x="28" y="114" width="208" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="38" y="124" width="188" height="40" rx="8" fill="#0F172A"/>
+  <text x="132" y="149" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">1 · 编码入库 Encoding</text>
+
+  <rect x="38" y="176" width="188" height="146" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="132" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">SoloPup 确定性保障</text>
+  <text x="132" y="228" text-anchor="middle" font-size="13" fill="#0F172A">SHA-256 源文档关联</text>
+  <text x="132" y="254" text-anchor="middle" font-size="13" fill="#334155">PII 与密钥自动脱敏</text>
+  <text x="132" y="280" text-anchor="middle" font-size="13" fill="#334155">准入策略防污染入库</text>
+  <text x="132" y="304" text-anchor="middle" font-size="13" fill="#64748B">纯文本真值稳定落盘</text>
+
+  <rect x="38" y="334" width="188" height="146" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="132" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">基座模型智能决策</text>
+  <text x="132" y="386" text-anchor="middle" font-size="13" fill="#0F172A">判断什么值得长期保存</text>
+  <text x="132" y="412" text-anchor="middle" font-size="13" fill="#334155">提炼高密度约束规则</text>
+  <text x="132" y="438" text-anchor="middle" font-size="13" fill="#334155">过滤一次性噪音废话</text>
+  <text x="132" y="462" text-anchor="middle" font-size="13" fill="#78350F">主动触发写入工具</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="236" y1="303" x2="255" y2="303" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- STAGE 2 -->
+  <rect x="260" y="114" width="208" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="270" y="124" width="188" height="40" rx="8" fill="#0F172A"/>
+  <text x="364" y="149" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">2 · 检索召回 Retrieval</text>
+
+  <rect x="270" y="176" width="188" height="146" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="364" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">SoloPup 确定性保障</text>
+  <text x="364" y="228" text-anchor="middle" font-size="13" fill="#0F172A">0.64 ms FTS5 混合检索</text>
+  <text x="364" y="254" text-anchor="middle" font-size="13" fill="#334155">否定感知 + 1-hop 隔离</text>
+  <text x="364" y="280" text-anchor="middle" font-size="13" fill="#334155">全局常驻规范优先置顶</text>
+  <text x="364" y="304" text-anchor="middle" font-size="13" fill="#64748B">中英双语自适应召回</text>
+
+  <rect x="270" y="334" width="188" height="146" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="364" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">基座模型智能决策</text>
+  <text x="364" y="386" text-anchor="middle" font-size="13" fill="#0F172A">翻查 Slack / 邮件全渠道</text>
+  <text x="364" y="412" text-anchor="middle" font-size="13" fill="#334155">避免拿到首条就过早满足</text>
+  <text x="364" y="438" text-anchor="middle" font-size="13" fill="#334155">顺着索引回读原始文档</text>
+  <text x="364" y="462" text-anchor="middle" font-size="13" fill="#78350F">补齐跨渠道缺失信息</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="468" y1="303" x2="487" y2="303" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- STAGE 3 -->
+  <rect x="492" y="114" width="208" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="502" y="124" width="188" height="40" rx="8" fill="#0F172A"/>
+  <text x="596" y="149" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">3 · 冲突对齐 Reconcile</text>
+
+  <rect x="502" y="176" width="188" height="146" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="596" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">SoloPup 确定性保障</text>
+  <text x="596" y="228" text-anchor="middle" font-size="13" fill="#0F172A">memory_working_state</text>
+  <text x="596" y="254" text-anchor="middle" font-size="13" fill="#334155">自动 supersedes 覆写</text>
+  <text x="596" y="280" text-anchor="middle" font-size="13" fill="#334155">view=history 版本演进</text>
+  <text x="596" y="304" text-anchor="middle" font-size="13" fill="#64748B">结构化维护排除项清单</text>
+
+  <rect x="502" y="334" width="188" height="146" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="596" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">基座模型智能决策</text>
+  <text x="596" y="386" text-anchor="middle" font-size="13" fill="#0F172A">识别新旧消息中的反转</text>
+  <text x="596" y="412" text-anchor="middle" font-size="13" fill="#334155">判断哪条变更覆盖旧规则</text>
+  <text x="596" y="438" text-anchor="middle" font-size="13" fill="#334155">多源对账消除前后矛盾</text>
+  <text x="596" y="462" text-anchor="middle" font-size="13" fill="#78350F">锁定当前唯一有效事实</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="700" y1="303" x2="719" y2="303" stroke="#4D6BFE" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- STAGE 4 -->
+  <rect x="724" y="114" width="208" height="378" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="734" y="124" width="188" height="40" rx="8" fill="#0F172A"/>
+  <text x="828" y="149" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">4 · 行动绑定 Action</text>
+
+  <rect x="734" y="176" width="188" height="146" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1"/>
+  <text x="828" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#4D6BFE">SoloPup 确定性保障</text>
+  <text x="828" y="228" text-anchor="middle" font-size="13" fill="#0F172A">delivery-review &lt; 700 B</text>
+  <text x="828" y="254" text-anchor="middle" font-size="13" fill="#334155">Shell / MCP 变更检测</text>
+  <text x="828" y="280" text-anchor="middle" font-size="13" fill="#334155">零内部规则泄露纠偏</text>
+  <text x="828" y="304" text-anchor="middle" font-size="13" fill="#64748B">交付前强提示二次复核</text>
+
+  <rect x="734" y="334" width="188" height="146" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="828" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#B45309">基座模型智能决策</text>
+  <text x="828" y="386" text-anchor="middle" font-size="13" fill="#0F172A">60 轮后仍守住版本递增</text>
+  <text x="828" y="412" text-anchor="middle" font-size="13" fill="#334155">完整保留示例与格式要求</text>
+  <text x="828" y="438" text-anchor="middle" font-size="13" fill="#334155">不偷懒跳过逐项校验</text>
+  <text x="828" y="462" text-anchor="middle" font-size="13" fill="#78350F">将记忆真正转化为行动</text>
+</svg>
