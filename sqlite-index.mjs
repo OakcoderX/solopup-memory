@@ -52,7 +52,7 @@ const ENTITY_KIND_PRIORITY = {
   explicit: 4,
 }
 
-const SEARCH_INDEX_VERSION = '3'
+const SEARCH_INDEX_VERSION = '4'
 const SYNONYM_WEIGHT = 0.55
 const DAY_MS = 86_400_000
 
@@ -391,7 +391,7 @@ export function openDerivedIndex(dbPath) {
         idClauses.add(c.toLowerCase())
       }
     }
-    const allFtsCandidates = [...new Set([...parsed.bigrams, ...parsed.clauses.map((c) => c.toLowerCase())])].filter(Boolean)
+    const allFtsCandidates = new Set([...parsed.words, ...parsed.bigrams, ...parsed.clauses.map((c) => c.toLowerCase())])
     const idTerms = []
     const regularTerms = []
     const stopTerms = []
@@ -405,7 +405,7 @@ export function openDerivedIndex(dbPath) {
       }
     }
     const ftsTerms = [...idTerms, ...regularTerms, ...stopTerms].slice(0, 32)
-    const synonymTerms = expandConceptSynonyms([...parsed.clauses, ...parsed.bigrams])
+    const synonymTerms = expandConceptSynonyms([...parsed.clauses, ...parsed.bigrams, ...parsed.words])
     const triTerms = [...parsed.trigrams]
       .filter((t) => [...t].length >= 3)
       .slice(0, 24)

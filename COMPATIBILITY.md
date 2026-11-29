@@ -156,3 +156,14 @@ DSH 自带对话压缩，桌面 profile 里启用的是这四个（`dsh-base/cor
 
 两者是互补的，不是竞争关系：对话压缩丢掉的历史细节，正好靠记忆库 + `memory_search` 找回；
 而记忆索引的固定成本，压缩帮不上忙，只能靠索引自身的上限控制。
+
+## 9. 生态插件共存与互斥（0.29.0-beta.1 实测）
+
+在隔离环境 DSH `0.2.2-rc.3` 中对常见“养大肥鱼”社区插件完成实际安装与配置加载验证：
+
+| 插件 | Cordis ID | 与 `solopup-memory` (`id: memory`) 关系 | 实测说明 |
+|---|---|---|---|
+| `dsh-bili-whale` (`1.0.3`) | `dsh-bili-whale` | ✅ **可共存** | 独立 ID 与设置页，`--dump-config` 零报错共存；`daily-notes.mjs` 已隔离 `cron`/`notice`/外部主体事件防污染 |
+| `dsh-dafeiyu` (`0.1.23`) | `dsh-dafeiyu` | ✅ **可共存** | 独立桌宠/气泡插件，`--dump-config` 零报错共存 |
+| `dsh-soul` (`0.16.2`) | `soul` | ✅ **可共存** | `soul:quotes` / `soul:persona` 与 `memory:*` 命名空间不重叠，已通过真实 `deepseek-flash` 共存场景实测 |
+| `dsh-fish-memory` (`1.6.7`) | `memory` | ⚠️ **互斥（二选一）** | 同样占用 `id: memory` 槽位，不可在同一 profile 同时安装启用 |

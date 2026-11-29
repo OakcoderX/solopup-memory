@@ -32,6 +32,34 @@ test('sqliteAvailable & derived cache rebuild semantics (.cache/search.sqlite)',
   }
 })
 
+test('unicode61 indexes segmented Han words and recalls an embedded compound from a colloquial query', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'solopup-sqlite-segmentation-'))
+  const dbPath = join(dir, 'search.sqlite')
+  const idx = openDerivedIndex(dbPath)
+  t.after(() => {
+    idx.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  idx.sync('colloquial', [
+    { doc_id: 'washroom', text: '社区活动室旁的洗手间全天开放。' },
+    { doc_id: 'sink', text: '请到附近的水槽洗手。' },
+  ])
+
+  const db = new DatabaseSync(dbPath, { readOnly: true })
+  try {
+    const matches = db.prepare('SELECT d.doc_id FROM docs_fts JOIN docs d ON d.rowid = docs_fts.rowid WHERE docs_fts MATCH ?')
+      .all('tokens : "洗手间"')
+    assert.deepEqual(matches.map(row => row.doc_id), ['washroom'])
+  } finally {
+    db.close()
+  }
+
+  const { hits } = idx.search('请问附近哪儿能上洗手间啊？', { expandHops: 0 })
+  assert.equal(hits[0]?.doc_id, 'washroom')
+  assert.equal(hits[0].exactBonus, 0)
+  assert.ok(hits[0].ftsNorm > hits[1].ftsNorm)
+})
+
 test('freshness uses the latest valid timestamp and applies the 30-day half-life before the result limit', t => {
   const idx = openDerivedIndex(':memory:')
   t.after(() => idx.close())

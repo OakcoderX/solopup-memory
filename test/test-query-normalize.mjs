@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { extractEntities, normalizeQuery, tokenizeDocument } from '../query-normalize.mjs'
+import { expandConceptSynonyms, extractEntities, normalizeQuery, tokenizeDocument } from '../query-normalize.mjs'
 
 test('normalizeQuery: 自然中文问句去填充词、去标点并保留核心词组与二三元组', () => {
   const res = normalizeQuery('院线版最后定了哪套调色预设？')
@@ -79,6 +79,36 @@ test('tokenizeDocument: 索引文档时不剥离内容停用词并生成完整�
   assert.ok(doc.bigrams.has('调色'))
   assert.ok(doc.bigrams.has('预设'))
   assert.ok(doc.trigrams.has('调色预'))
+})
+
+test('Chinese word segmentation adds colloquial compounds alongside character grams and identifiers', () => {
+  const query = normalizeQuery('请问附近有没有洗手间，能不能玩捉迷藏？')
+  assert.equal(query.cleaned, '附近 洗手间 玩捉迷藏')
+  assert.deepEqual(query.words, new Set(['附近', '洗手间', '捉迷藏']))
+  assert.ok(query.bigrams.has('捉迷'))
+  assert.ok(query.trigrams.has('玩捉迷'))
+
+  const doc = tokenizeDocument('孩子们围在一起玩捉迷藏，洗手间开放，旧版要弃用。详见 notes.md。')
+  const terms = new Set(doc.tokenString.split(' '))
+  for (const term of ['捉迷藏', '洗手间', '捉迷', 'notes.md']) assert.ok(terms.has(term), term)
+  assert.ok(doc.trigrams.has('玩捉迷'))
+  assert.ok(expandConceptSynonyms(doc.concepts).has('deprecated'))
+})
+
+test('normalization retains character grams when Intl.Segmenter is unavailable', async () => {
+  const original = Intl.Segmenter
+  try {
+    Intl.Segmenter = undefined
+    const fallback = await import('../query-normalize.mjs?without-segmenter')
+    const query = fallback.normalizeQuery('能不能玩捉迷藏？')
+    assert.equal(query.words.size, 0)
+    assert.ok(query.bigrams.has('捉迷'))
+    assert.ok(query.trigrams.has('捉迷藏'))
+    const doc = fallback.tokenizeDocument('大家玩捉迷藏。')
+    assert.ok(doc.tokenString.split(' ').includes('捉迷'))
+  } finally {
+    Intl.Segmenter = original
+  }
 })
 
 test('extractEntities: 提取作品、预设/ID、文件、符号并去重限流至 12 条', () => {

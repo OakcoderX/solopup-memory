@@ -100,6 +100,26 @@ const STANDALONE_PARTICLE_RE = /(?:^|\s)[吗呢啊呀的了](?=\s|$)/gu
 
 const MIXED_WHOLE_RE = /^[\p{Script=Han}]{1,4}[A-Za-z0-9]{1,8}$/u
 const TOKEN_PIECE_RE = /(?:(?!\p{Script=Han})[\p{L}\p{N}])+(?:[-_.](?:(?!\p{Script=Han})[\p{L}\p{N}])+)+|\p{Script=Han}+(?:\d+[A-Za-z0-9]*|(?![a-z]+[A-Z])[A-Za-z]{2,8}\d*)|\p{Script=Han}+|(?:(?!\p{Script=Han})[\p{L}\p{N}])+/gu
+const HAN_RUN_RE = /\p{Script=Han}{2,}/gu
+let hanSegmenter
+
+function segmentHanWords(text) {
+  const words = new Set()
+  const runs = text.match(HAN_RUN_RE)
+  if (!runs) return words
+  if (hanSegmenter === undefined) {
+    hanSegmenter = typeof globalThis.Intl?.Segmenter === 'function'
+      ? new Intl.Segmenter('zh', { granularity: 'word' })
+      : null
+  }
+  if (!hanSegmenter) return words
+  for (const run of runs) {
+    for (const { segment, isWordLike } of hanSegmenter.segment(run)) {
+      if (isWordLike && [...segment].length >= 2) words.add(segment)
+    }
+  }
+  return words
+}
 
 /**
  * Clean punctuation while preserving internal identifier characters (-, _, .).
@@ -216,9 +236,9 @@ function buildNgrams(clauses) {
 }
 
 /**
- * Normalize a search query into substantive clauses, bigrams, and trigrams.
+ * Normalize a search query into substantive clauses, Han words, bigrams, and trigrams.
  * @param {string} query
- * @returns {{ raw: string, cleaned: string, clauses: string[], bigrams: Set<string>, trigrams: Set<string>, hasQuestionMark: boolean }}
+ * @returns {{ raw: string, cleaned: string, clauses: string[], words: Set<string>, bigrams: Set<string>, trigrams: Set<string>, hasQuestionMark: boolean }}
  */
 export function normalizeQuery(query) {
   const raw = String(query ?? '')
@@ -228,21 +248,22 @@ export function normalizeQuery(query) {
   const cleaned = stripFillers(noPunct)
   const clauses = extractClauses(cleaned)
   const { bigrams, trigrams } = buildNgrams(clauses)
-  return { raw, cleaned, clauses, bigrams, trigrams, hasQuestionMark }
+  return { raw, cleaned, clauses, words: segmentHanWords(cleaned), bigrams, trigrams, hasQuestionMark }
 }
 
 /**
  * Tokenize stored document text for FTS5 indexing and JS cosine similarity without stripping content fillers.
  * @param {string} text
- * @returns {{ clauses: string[], bigrams: Set<string>, trigrams: Set<string>, tokenString: string }}
+ * @returns {{ clauses: string[], words: Set<string>, bigrams: Set<string>, trigrams: Set<string>, concepts: Set<string>, tokenString: string }}
  */
 export function tokenizeDocument(text) {
   const normalized = normalizeText(String(text ?? ''))
   const noPunct = stripPunctuation(normalized)
   const clauses = extractClauses(noPunct)
   const { bigrams, trigrams } = buildNgrams(clauses)
-  const concepts = conceptTerms([...clauses, ...bigrams])
-  const allTerms = new Set([...bigrams, ...clauses.map((c) => c.toLowerCase()), ...concepts])
+  const words = segmentHanWords(noPunct)
+  const concepts = conceptTerms([...clauses, ...bigrams, ...words])
+  const allTerms = new Set([...bigrams, ...words, ...clauses.map((c) => c.toLowerCase()), ...concepts])
   for (const ent of extractEntities(normalized)) {
     const lower = ent.entity.toLowerCase()
     bigrams.add(lower)
@@ -250,6 +271,7 @@ export function tokenizeDocument(text) {
   }
   return {
     clauses,
+    words,
     bigrams,
     trigrams,
     concepts,

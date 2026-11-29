@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.0-beta.1 — low-authority daily notes, native Chinese word segmentation & DSH companion ecosystem hygiene
+
+- Added zero-LLM low-authority daily workspace notes (`daily-notes.mjs` / `daily/YYYY-MM-DD.md`, 7-day retention, `memory:daily` context) with relative day labels (`[今天 YYYY-MM-DD]`, `[昨天 YYYY-MM-DD]`, `[N天前 YYYY-MM-DD]`) and strict separation from formal long-term `MEMORY.md` records.
+- Added native `Intl.Segmenter('zh', { granularity: 'word' })` Han word segmentation, bilingual concept synonym bridging, semantic `tags` indexing (`query-normalize.mjs`, `sqlite-index.mjs`), and a 30-day half-life freshness blend (`0.85 + 0.15 * 0.5^(ageDays/30)`), keeping zero third-party runtime dependencies.
+- Added strict ecosystem event hygiene in `daily-notes.mjs` (`observeEvent`) to ignore non-user sources (`cron`, `schedule`, `notice`, `system`, `plugin`, `solopup-*`), external `principal` events, and synthetic wakeup prompts so companion/cron plugins do not pollute owner daily notes.
+- **DSH "养大肥鱼" ecosystem compatibility**: verified coexistence (`--dump-config` zero-conflict boot in isolated DSH `0.2.2-rc.3`) with `dsh-bili-whale` (`id: dsh-bili-whale`), `dsh-dafeiyu` (`id: dsh-dafeiyu`), and `dsh-soul` (`id: soul`, also verified in live `deepseek-flash` coexistence scenarios). Note that `dsh-fish-memory` shares Cordis slot `id: memory` and is **mutually exclusive** (choose one per profile).
+- This is a beta preview (`@beta` channel), separate from stable `0.27.0`.
+
 ## 0.28.0-beta.1 — hybrid retrieval, session working memory & zero-dependency upgrades
 
 - Added in-memory `node:sqlite` FTS5 (`unicode61` + `trigram`) hybrid retrieval with n-gram cosine reranking, bilingual ZH/EN query normalization, clause-level negation detection, and negation-aware bounded 1-hop entity expansion (`sqlite-index.mjs`, `query-normalize.mjs`, `retrieval.mjs`, `workspace-history.mjs`), with zero third-party runtime dependencies and sub-millisecond median latency.
