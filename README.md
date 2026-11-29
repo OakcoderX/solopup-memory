@@ -4,7 +4,7 @@
 
 SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值得长期保留的信息，帮助 DSH 在后续工作中找回并参考。**当前稳定版为 0.27.0。** 记忆可能保存或召回失败，重要内容请核对。
 
-[安装稳定版](docs/guides/quickstart.md) · [0.27.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [0.29 预览版（@beta）](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.28 工程复盘与对比](docs/articles/01-solopup-0.28-benchmark-review.md) · [什么是记忆与 Harness](docs/articles/02-memory-intelligence-and-harness.md) · [历史评测](docs/runs/2026-11-18-memory-delivery.md) · [历史 12 题逐题成绩](docs/runs/2026-11-20-frontiermemory-text.md) · [做梦交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [0.24 做梦历史实验](docs/research/dreaming-in-dsh/README.md) · [更多示意案例](docs/README.md) · [常见问题](docs/faq.md) · [English](README.en.md)
+[安装稳定版](docs/guides/quickstart.md) · [0.27.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [0.29 预览版（@beta）](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.29 定位与工程全景](docs/articles/03-dsh-native-engineering-overview.md) · [0.28 工程复盘与对比](docs/articles/01-solopup-0.28-benchmark-review.md) · [什么是记忆与 Harness](docs/articles/02-memory-intelligence-and-harness.md) · [历史评测](docs/runs/2026-11-18-memory-delivery.md) · [历史 12 题逐题成绩](docs/runs/2026-11-20-frontiermemory-text.md) · [做梦交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [0.24 做梦历史实验](docs/research/dreaming-in-dsh/README.md) · [更多示意案例](docs/README.md) · [常见问题](docs/faq.md) · [English](README.en.md)
 
 ## 闲置时复核明确更正
 

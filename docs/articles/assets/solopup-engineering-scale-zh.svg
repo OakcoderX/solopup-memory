@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <title>SoloPup Memory 0.29 工程规模拆解与 GitHub 主流记忆项目横向对比</title>
+  <desc>对比 SoloPup Memory 0.29（0.29.0-beta.2）与 GitHub 主流 AI Agent 记忆插件/模块的工程量。SoloPup DSH 运行时真正加载的核心代码为 17,251 行（79 个 .mjs 文件，0 第三方依赖），涵盖存储/入口/协议/日笔记（6,106 行）、检索/内存 FTS5/Intl.Segmenter/工作记忆（4,289 行）、做梦离线巩固（3,138 行）及宿主/采集/治理（3,718 行）。其余 30,200 行（核心代码的 1.75 倍）为开源附带的单元测试（17,090 行 / 98 文件）、离线评测与门禁（8,616 行）及诊断验收脚本（4,494 行），用户日常运行 DSH 时完全不加载。横向对比 GitHub 四大梯队：T1 极简 MCP/MD 插件（300~2,000 行）、T2 宿主级记忆插件（5,000~30,000 行）、T3 通用记忆 SDK/图谱（15,000~60,000+ 行）、T4 重型平台/Agent OS（50,000~150,000+ 行）。</desc>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="620" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">SoloPup Memory 0.29 工程规模与 GitHub 主流记忆项目横向对比</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">区分「运行时真正加载的核心」与「开源验证基建」，看清 4.75 万行代码的真实构成</text>
+  <rect x="694" y="20" width="238" height="32" rx="16" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.2"/>
+  <text x="813" y="41" text-anchor="middle" font-size="12.5" font-weight="600" fill="#4D6BFE">17.3k 核心运行 · 30.2k 验证基建</text>
+
+  <!-- LEFT PANEL: SoloPup Codebase Breakdown -->
+  <rect x="28" y="88" width="444" height="504" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="46" y="116" font-size="15" font-weight="700" fill="#0F172A">一、SoloPup 工程结构：运行时必需 vs 开源附带</text>
+
+  <!-- Section A: Runtime Core -->
+  <rect x="44" y="132" width="412" height="196" rx="10" fill="#FFFFFF" stroke="#10B981" stroke-width="1.4"/>
+  <rect x="56" y="142" width="388" height="28" rx="6" fill="#ECFDF5"/>
+  <text x="66" y="161" font-size="13" font-weight="700" fill="#059669">运行时必需加载（核心生产代码）：17,251 行 · 79 文件</text>
+
+  <!-- Bar 1 -->
+  <text x="58" y="191" font-size="12.5" fill="#334155">存储 / 入口 / 协议 / 日笔记 (19 文件)</text>
+  <rect x="58" y="197" width="142" height="10" rx="5" fill="#10B981"/>
+  <text x="208" y="206" font-size="12" font-weight="700" fill="#0F172A">6,106 行</text>
+
+  <!-- Bar 2 -->
+  <text x="58" y="226" font-size="12.5" fill="#334155">检索 / FTS5 / 中文分词 / 工作记忆 (10 文件)</text>
+  <rect x="58" y="232" width="100" height="10" rx="5" fill="#10B981"/>
+  <text x="166" y="241" font-size="12" font-weight="700" fill="#0F172A">4,289 行</text>
+
+  <!-- Bar 3 -->
+  <text x="58" y="261" font-size="12.5" fill="#334155">做梦离线巩固 / 双模式调度 (11 文件)</text>
+  <rect x="58" y="267" width="74" height="10" rx="5" fill="#10B981"/>
+  <text x="140" y="276" font-size="12" font-weight="700" fill="#0F172A">3,138 行</text>
+
+  <!-- Bar 4 -->
+  <text x="58" y="296" font-size="12.5" fill="#334155">宿主接入 / 自动采集 / 治理防线 (39 文件)</text>
+  <rect x="58" y="302" width="87" height="10" rx="5" fill="#10B981"/>
+  <text x="153" y="311" font-size="12" font-weight="700" fill="#0F172A">3,718 行</text>
+
+  <!-- Section B: Open-source Verification -->
+  <rect x="44" y="342" width="412" height="168" rx="10" fill="#FFFFFF" stroke="#4D6BFE" stroke-width="1.4"/>
+  <rect x="56" y="352" width="388" height="28" rx="6" fill="#EEF2FF"/>
+  <text x="66" y="371" font-size="13" font-weight="700" fill="#4D6BFE">开源验证与门禁（DSH 运行时不加载）：30,200 行</text>
+
+  <!-- Bar 5 -->
+  <text x="58" y="401" font-size="12.5" fill="#334155">单元测试 test/ (98 文件)</text>
+  <rect x="58" y="407" width="308" height="10" rx="5" fill="#4D6BFE"/>
+  <text x="374" y="416" font-size="12" font-weight="700" fill="#0F172A">17,090 行</text>
+
+  <!-- Bar 6 -->
+  <text x="58" y="436" font-size="12.5" fill="#334155">离线评测与发布门禁 eval/ (37 文件)</text>
+  <rect x="58" y="442" width="160" height="10" rx="5" fill="#4D6BFE"/>
+  <text x="226" y="451" font-size="12" font-weight="700" fill="#0F172A">8,616 行</text>
+
+  <!-- Bar 7 -->
+  <text x="58" y="471" font-size="12.5" fill="#334155">打包验收 / 压测 / CI scripts/ + ci/ (32 文件)</text>
+  <rect x="58" y="477" width="83" height="10" rx="5" fill="#64748B"/>
+  <text x="149" y="486" font-size="12" font-weight="700" fill="#0F172A">4,494 行</text>
+
+  <!-- Callout Note -->
+  <rect x="44" y="522" width="412" height="54" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1"/>
+  <text x="58" y="544" font-size="12.5" font-weight="700" fill="#B45309">测试环境不是运行插件的必要条件！</text>
+  <text x="58" y="564" font-size="12" fill="#78350F">用户安装使用零额外加载；开源 3.02 万行验证代码只为“可复跑、防刷题、可审计”。</text>
+
+  <!-- RIGHT PANEL: GitHub 4-Tier Horizontal Benchmark -->
+  <rect x="488" y="88" width="444" height="504" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="506" y="116" font-size="15" font-weight="700" fill="#0F172A">二、GitHub 主流记忆插件/模块 4 梯队横向对标</text>
+
+  <!-- Tier 1 -->
+  <rect x="504" y="132" width="412" height="78" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="520" y="156" font-size="13.5" font-weight="700" fill="#0F172A">T1 极简 MCP / 文件插件</text>
+  <text x="898" y="156" text-anchor="end" font-size="12.5" font-weight="700" fill="#64748B">300 ~ 2k 行</text>
+  <text x="520" y="177" font-size="12" fill="#334155">代表：MCP 官方 memory server、轻量 MEMORY.md 插件</text>
+  <text x="520" y="196" font-size="12" fill="#64748B">特点：仅做简单 CRUD，通常无信念修订、无原话溯源、无离线巩固</text>
+
+  <!-- Tier 2 -->
+  <rect x="504" y="220" width="412" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="520" y="244" font-size="13.5" font-weight="700" fill="#0F172A">T2 宿主级专业插件 / 本地记忆服务</text>
+  <text x="898" y="244" text-anchor="end" font-size="12.5" font-weight="700" fill="#64748B">5k ~ 30k 行</text>
+  <text x="520" y="265" font-size="12" fill="#334155">代表：claude-mem、mcp-memory-service、memsearch、engram</text>
+  <text x="520" y="284" font-size="12" fill="#64748B">特点：宿主 Hooks + 混合检索 + UI；重度依赖外部向量库 / ONNX / SDK</text>
+
+  <!-- Highlighted: SoloPup Memory -->
+  <rect x="504" y="314" width="412" height="96" rx="10" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="2"/>
+  <text x="520" y="339" font-size="14" font-weight="700" fill="#4D6BFE">★ SoloPup Memory 0.29（DSH 原生）</text>
+  <text x="898" y="339" text-anchor="end" font-size="13" font-weight="700" fill="#4D6BFE">17.3k 核心 (47.5k 全仓)</text>
+  <text x="520" y="362" font-size="12.5" font-weight="600" fill="#0F172A">定位：广度克制（单宿主、零依赖、纯文本），纵向治理与验证极深</text>
+  <text x="520" y="382" font-size="12" fill="#334155">• 把别人外包给第三方生态库的能力全用原生 Node 24 实现</text>
+  <text x="520" y="400" font-size="12" fill="#334155">• 验证代码密度（1.75x 核心）与溯源/做梦闭环远超同量级插件</text>
+
+  <!-- Tier 3 -->
+  <rect x="504" y="420" width="412" height="78" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="520" y="444" font-size="13.5" font-weight="700" fill="#0F172A">T3 通用记忆 SDK / 时序图谱引擎</text>
+  <text x="898" y="444" text-anchor="end" font-size="12.5" font-weight="700" fill="#64748B">15k ~ 60k+ 行</text>
+  <text x="520" y="465" font-size="12" fill="#334155">代表：mem0（Python+TS）、graphiti（Temporal Graph）</text>
+  <text x="520" y="484" font-size="12" fill="#64748B">特点：工程量主要花在横向适配 10+ 向量/图数据库与多语言 SDK</text>
+
+  <!-- Tier 4 -->
+  <rect x="504" y="508" width="412" height="72" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="520" y="532" font-size="13.5" font-weight="700" fill="#0F172A">T4 重型记忆平台 / 有状态 Agent OS</text>
+  <text x="898" y="532" text-anchor="end" font-size="12.5" font-weight="700" fill="#64748B">50k ~ 150k+ 行</text>
+  <text x="520" y="553" font-size="12" fill="#334155">代表：cognee（三存储图谱平台）、letta / MemGPT（Agent OS）</text>
+  <text x="520" y="571" font-size="12" fill="#64748B">特点：独立微服务与完整运行时，已超出“插件”范畴</text>
+</svg>

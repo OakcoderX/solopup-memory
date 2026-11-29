@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <title>SoloPup Memory：为 DeepSeek Harness（DSH）深度定制的原生记忆插件架构与优势</title>
+  <desc>展示 SoloPup Memory 0.29 如何极度适配 DeepSeek Harness (DSH) 生态：包含 Cordis 原生挂载（cordis.patch.yml）、宿主原话级回查（sessionQuery / workingDirectory 与 SHA-256 指纹）、纯内存 node:sqlite FTS5 + Node 原生 Intl.Segmenter 中文词切分亚毫秒检索（0.16–0.64 ms）、面向 deepseek-flash 等轻量模型的上下文编排（task-brief &lt;= 3.6 KB 与 memory_working_state 草稿纸）、普通 DSH 与 SuperAgent 双模式闲置做梦巩固，以及日常观察纪要（daily-notes）与生态防污染防线。零第三方 npm 依赖，Node 24 原生 ESM。</desc>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="960" height="600" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">SoloPup Memory：为 DeepSeek Harness（DSH）深度定制的原生记忆插件</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">不套壳通用 RAG，直接贴合 DSH 宿主协议、轻量模型特性与双模式运行时</text>
+  <rect x="706" y="20" width="226" height="32" rx="16" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.2"/>
+  <text x="819" y="41" text-anchor="middle" font-size="12.5" font-weight="600" fill="#4D6BFE">0 第三方 npm 依赖 · Node 24 原生</text>
+
+  <!-- Row 1, Card 1: Cordis 原生挂载 -->
+  <rect x="28" y="90" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="42" y="104" width="262" height="34" rx="8" fill="#EEF2FF"/>
+  <text x="54" y="126" font-size="14" font-weight="700" fill="#4D6BFE">1. Cordis 原生挂载</text>
+  <text x="42" y="160" font-size="13" font-weight="600" fill="#0F172A">cordis.patch.yml 无缝接入</text>
+  <text x="42" y="184" font-size="12.5" fill="#334155">• 随 DSH 宿主进程直接启停</text>
+  <text x="42" y="206" font-size="12.5" fill="#334155">• 无需独立守护进程或外部端口</text>
+  <text x="42" y="228" font-size="12.5" fill="#334155">• 托管权限、日志与激活状态一体化</text>
+  <text x="42" y="250" font-size="12" fill="#64748B">核心模块：managed-hooks / host-services</text>
+
+  <!-- Row 1, Card 2: 宿主原话级回查 -->
+  <rect x="335" y="90" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="349" y="104" width="262" height="34" rx="8" fill="#EEF2FF"/>
+  <text x="361" y="126" font-size="14" font-weight="700" fill="#4D6BFE">2. 宿主原话级回查与撤回</text>
+  <text x="349" y="160" font-size="13" font-weight="600" fill="#0F172A">直连 sessionQuery / workingDirectory</text>
+  <text x="349" y="184" font-size="12.5" fill="#334155">• 每条记忆附带 SHA-256 来源指纹</text>
+  <text x="349" y="206" font-size="12.5" fill="#334155">• 支持 memory_source 反查 DSH 原消息</text>
+  <text x="349" y="228" font-size="12.5" fill="#334155">• 信念修订与精确撤回，阻断旧值泄漏</text>
+  <text x="349" y="250" font-size="12" fill="#64748B">核心模块：belief-revision / withdrawal</text>
+
+  <!-- Row 1, Card 3: 纯内存 node:sqlite FTS5 -->
+  <rect x="642" y="90" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="656" y="104" width="262" height="34" rx="8" fill="#ECFDF5"/>
+  <text x="668" y="126" font-size="14" font-weight="700" fill="#059669">3. 纯内存 node:sqlite FTS5</text>
+  <text x="656" y="160" font-size="13" font-weight="600" fill="#0F172A">0.16–0.64 ms 亚毫秒混合检索</text>
+  <text x="656" y="184" font-size="12.5" fill="#334155">• Node 24 内置 :memory: SQLite + Intl.Segmenter</text>
+  <text x="656" y="206" font-size="12.5" fill="#334155">• Markdown / JSONL 为唯一长期真值源</text>
+  <text x="656" y="228" font-size="12.5" fill="#334155">• 中文词切分 + 30天新鲜度 + 1-hop 扩展</text>
+  <text x="656" y="250" font-size="12" fill="#64748B">核心模块：sqlite-index / query-normalize</text>
+
+  <!-- Row 2, Card 4: 轻量模型友好 -->
+  <rect x="28" y="282" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="42" y="296" width="262" height="34" rx="8" fill="#FFFBEB"/>
+  <text x="54" y="318" font-size="14" font-weight="700" fill="#D97706">4. 轻量模型友好（deepseek-flash）</text>
+  <text x="42" y="352" font-size="13" font-weight="600" fill="#0F172A">防淹没、防多源冲突、防规则写死</text>
+  <text x="42" y="376" font-size="12.5" fill="#334155">• 首轮简报 &lt;= 3.6 KB，全局规范优先置顶</text>
+  <text x="42" y="398" font-size="12.5" fill="#334155">• memory_working_state 会话内草稿纸</text>
+  <text x="42" y="420" font-size="12.5" fill="#334155">• 改文件后触发零原文泄漏交付复核</text>
+  <text x="42" y="442" font-size="12" fill="#64748B">核心模块：task-brief / working-memory</text>
+
+  <!-- Row 2, Card 5: 双模式做梦巩固 -->
+  <rect x="335" y="282" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="349" y="296" width="262" height="34" rx="8" fill="#EEF2FF"/>
+  <text x="361" y="318" font-size="14" font-weight="700" fill="#4D6BFE">5. 普通 DSH + SuperAgent 做梦</text>
+  <text x="349" y="352" font-size="13" font-weight="600" fill="#0F172A">闲置离线巩固与单值更正自动应用</text>
+  <text x="349" y="376" font-size="12.5" fill="#334155">• 闲置时回查更正原话并生成复核报告</text>
+  <text x="349" y="398" font-size="12.5" fill="#334155">• 单值更正自动应用且保留原有例外条件</text>
+  <text x="349" y="420" font-size="12.5" fill="#334155">• 普通模式与隔离 Worker 共用队列与记忆</text>
+  <text x="349" y="442" font-size="12" fill="#64748B">核心模块：dream-runtime / dream-superagent</text>
+
+  <!-- Row 2, Card 6: 隐私与安全防线 -->
+  <rect x="642" y="282" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="656" y="296" width="262" height="34" rx="8" fill="#ECFDF5"/>
+  <text x="668" y="318" font-size="14" font-weight="700" fill="#059669">6. 隐私、生态防污染与安全边界</text>
+  <text x="656" y="352" font-size="13" font-weight="600" fill="#0F172A">过滤定时/伴侣噪声，隔离低权威纪要</text>
+  <text x="656" y="376" font-size="12.5" fill="#334155">• 密钥拦截 + 定界符逃逸防 Prompt 注入</text>
+  <text x="656" y="398" font-size="12.5" fill="#334155">• daily-notes 独立低权威层，过滤 cron/插件噪声</text>
+  <text x="656" y="420" font-size="12.5" fill="#334155">• .git 锚定项目与全局作用域，绝不串味</text>
+  <text x="656" y="442" font-size="12" fill="#64748B">核心模块：security / daily-notes / scope-policy</text>
+
+  <!-- Bottom Comparison Strip -->
+  <rect x="28" y="476" width="904" height="104" rx="12" fill="#0F172A"/>
+  <text x="48" y="502" font-size="13.5" font-weight="700" fill="#FFFFFF">DSH 原生插件（SoloPup） vs 通用外置记忆方案（MCP / 独立向量库）</text>
+
+  <!-- Column 1 -->
+  <text x="48" y="528" font-size="12" fill="#94A3B8">第三方运行时依赖</text>
+  <text x="48" y="550" font-size="13.5" font-weight="700" fill="#34D399">0 个 npm 包</text>
+  <text x="48" y="567" font-size="11.5" fill="#CBD5E1">对比：通常需数十个包 / Docker</text>
+
+  <line x1="258" y1="514" x2="258" y2="568" stroke="#334155" stroke-width="1"/>
+
+  <!-- Column 2 -->
+  <text x="276" y="528" font-size="12" fill="#94A3B8">本地检索中位延迟</text>
+  <text x="276" y="550" font-size="13.5" font-weight="700" fill="#38BDF8">0.16 – 0.64 ms</text>
+  <text x="276" y="567" font-size="11.5" fill="#CBD5E1">对比：网络/Embedding 常达 50–300 ms+</text>
+
+  <line x1="504" y1="514" x2="504" y2="568" stroke="#334155" stroke-width="1"/>
+
+  <!-- Column 3 -->
+  <text x="522" y="528" font-size="12" fill="#94A3B8">部署与生命周期</text>
+  <text x="522" y="550" font-size="13.5" font-weight="700" fill="#FFFFFF">Cordis 随 DSH 启停</text>
+  <text x="522" y="567" font-size="11.5" fill="#CBD5E1">对比：需另起常驻服务或外部数据库</text>
+
+  <line x1="726" y1="514" x2="726" y2="568" stroke="#334155" stroke-width="1"/>
+
+  <!-- Column 4 -->
+  <text x="744" y="528" font-size="12" fill="#94A3B8">原话溯源与撤回</text>
+  <text x="744" y="550" font-size="13.5" font-weight="700" fill="#FBBF24">原生闭环 + 做梦复核</text>
+  <text x="744" y="567" font-size="11.5" fill="#CBD5E1">对比：多数仅存摘要，难以精确撤回</text>
+</svg>
