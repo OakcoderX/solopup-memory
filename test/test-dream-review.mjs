@@ -177,3 +177,12 @@ test('system prompt clarifies equal owner authority for additional-user-message 
   assert.ok(Buffer.byteLength(JSON.stringify(messages)) < DREAM_REVIEW_LIMITS.inputBytes)
   assert.ok(Buffer.byteLength(systemText) < DREAM_REVIEW_LIMITS.inputBytes / 3)
 })
+
+test('review prompt explains verified later owner authority and dual-source correction', () => {
+  const system = dreamReviewMessages(build([record('authority')]))[0].content[0].text
+  assert.match(system, /kind="original".*最初依据的用户原话/)
+  assert.match(system, /kind="additional-user-message".*同一项目所有者.*SHA-256.*同等用户权威/)
+  assert.match(system, /较新的 additional-user-message.*同范围替代值.*propose-correction.*sourceIds.*original.*additional-user-message/)
+  assert.match(system, /先检查 incompleteEvidence/)
+  assert.match(system, /保留原条件和例外/)
+})
