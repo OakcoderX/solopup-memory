@@ -1,0 +1,16 @@
+# SoloPup Memory
+
+> MIT-licensed source-linked project memory for native DeepSeek Harness (DSH) text chats. The featured 0.29.0-beta.2 companion release is a preview; the stable version can be pinned to 0.27.0. Registry tags can change; verify them on npm.
+
+SoloPup keeps current project decisions, original wording, scope, revisions and exceptions. The 0.29 preview separates seven-day workspace notes from durable decisions, skips recognized background or external events, and improves lexical recall with native Chinese segmentation. It is not a desktop pet, does not merge QQ/Bilibili memory, and cannot share a DSH profile with dsh-fish-memory. Correct retrieval does not guarantee a correct saved file.
+
+## Start here
+- [Package, exact preview](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)
+- [Preview release and archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
+- [Registry tags](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)
+- [DSH quick start](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html)
+- [养鱼三分钟自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
+- [Three-minute companion trial](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html)
+- [0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)
+- [0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html)
+- [Historical 0.28 engineering review](https://oakcoderx.github.io/solopup-memory/articles/01-solopup-0.28-benchmark-review.en.html)

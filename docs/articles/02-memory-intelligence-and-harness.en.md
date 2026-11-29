@@ -1,3 +1,12 @@
+---
+title: "AI Memory, Intelligence and Harnesses: Recall Is Not Delivery"
+description: "A DSH case study on AI memory, model reasoning, and why retrieving a source does not guarantee the saved result is right."
+lang: en
+locale: en_US
+alternate_zh: /articles/02-memory-intelligence-and-harness.html
+alternate_en: /articles/02-memory-intelligence-and-harness.en.html
+---
+
 [中文版](./02-memory-intelligence-and-harness.md) · [Docs Home](../README.md)
 
 # What Is Memory? Why Memory and Intelligence Are Two Sides of the Same Coin — Reflections on DSH Memory & Agent Harnesses

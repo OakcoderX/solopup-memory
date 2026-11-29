@@ -1,4 +1,13 @@
-[English Version](./03-dsh-native-engineering-overview.en.md) · [返回插件首页](../../README.md) · [0.28 工程复盘与公开测试](./01-solopup-0.28-benchmark-review.md)
+---
+title: "SoloPup Memory 0.29 工程全景：DeepSeek Harness 原生记忆插件"
+description: "了解 SoloPup Memory 0.29.0-beta.2 的 DSH 原生定位、中文检索、短期小记与长期约定，以及验证口径。"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /articles/03-dsh-native-engineering-overview.html
+alternate_en: /articles/03-dsh-native-engineering-overview.en.html
+---
+
+[English Version](./03-dsh-native-engineering-overview.en.md) · [返回插件首页](https://oakcoderx.github.io/solopup-memory/) · [0.28 工程复盘与公开测试](./01-solopup-0.28-benchmark-review.md)
 
 # SoloPup Memory 0.29：DSH 原生工程定位与 GitHub 横向对比
 

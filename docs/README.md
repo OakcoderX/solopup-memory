@@ -1,15 +1,24 @@
+---
+title: "SoloPup Memory 0.29｜DeepSeek Harness 养大肥鱼记忆插件"
+description: "给 DSH 原生文字会话的开源记忆插件。看中英文 0.29 工程文章、养鱼自测、精确安装包和插件互斥说明。"
+lang: zh-CN
+locale: zh_CN
+---
+
 # SoloPup Memory — start here / 试用导航
 
 SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。配置的模型服务可能计费。
 
-## 0.29.0-beta.2 预览与养鱼指南 / Preview and companion guide
+## 养大肥鱼先看这里：SoloPup Memory 0.29.0-beta.2
+
+0.29 是当前主推的养鱼预览。它给 DeepSeek Harness（DSH）原生文字会话分开保存七天小记与长期约定，带原话和更正记录，可过滤已识别的后台通知和外部事件。**同一 profile 里不要与 `dsh-fish-memory` 同时启用；不接管 QQ、B 站或桌宠的记忆。**
 
 **稳定版 0.27.0；可选预览 0.29.0-beta.2。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
 
 **Stable: 0.27.0. Opt-in preview: 0.29.0-beta.2.** [Stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [Preview archive and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Pin the version when reproducing a result.
 
-- **养鱼小记不是长期约定 / Daily notes are not standing instructions**：[中文版](articles/04-dsh-fish-memory-029.md) · [English](articles/04-dsh-fish-memory-029.en.md) · [养鱼自测](guides/dsh-fish-memory.md)
-- **DSH 原生工程全景 / DSH-native engineering overview**：[中文版](articles/03-dsh-native-engineering-overview.md) · [English](articles/03-dsh-native-engineering-overview.en.md)
+- **养鱼小记不是长期约定 / Daily notes are not standing instructions**：[中文版](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [English](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [养鱼自测](guides/dsh-fish-memory.md)
+- **DSH 原生工程全景 / DSH-native engineering overview**：[中文版](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [English](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html)
 
 ## 0.28 历史工程复盘与专题 / Historical engineering review and essays
 

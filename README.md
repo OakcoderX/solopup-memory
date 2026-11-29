@@ -1,5 +1,9 @@
 # SoloPup Memory
 
+**0.29 养鱼预览版是我们现在主推的版本，仍是 beta。**
+
+[0.29.0-beta.2 安装包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [回到 0.27.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
+
 **让 DSH 记住你的工作偏好和项目约定，下次继续时少一些重复交代。**
 
 SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值得长期保留的信息，帮助 DSH 在后续工作中找回并参考。**当前稳定版为 0.27.0。** 记忆可能保存或召回失败，重要内容请核对。

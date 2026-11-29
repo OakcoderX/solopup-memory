@@ -1,3 +1,14 @@
+---
+title: "DSH 养大肥鱼记忆教程：SoloPup Memory 0.29 三分钟自测"
+description: "用虚构片单验证换会话还按哪条规则，了解七天小记、后台事件过滤和 dsh-fish-memory 互斥。适用于 DSH 原生文字聊天。"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /articles/04-dsh-fish-memory-029.html
+alternate_en: /articles/04-dsh-fish-memory-029.en.html
+---
+
+[English](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [养鱼与下载首页](https://oakcoderx.github.io/solopup-memory/)
+
 # 养大肥鱼：它的日常，和你交代的事，分开记
 
 **稳定版 0.27.0；可选预览 0.29.0-beta.2。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。

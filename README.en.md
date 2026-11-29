@@ -1,5 +1,9 @@
 # SoloPup Memory
 
+**0.29 is our featured preview for DSH companion chats. It is still a beta.**
+
+[Get 0.29.0-beta.2 on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [Pin 0.27.0 for stable](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
+
 **Help DSH remember your preferences and project decisions, so you have less to repeat next time.**
 
 SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save useful long-term context for DSH to recall and consider later. **Current stable release: 0.27.0.** Check important details, since saving or recall can fail.

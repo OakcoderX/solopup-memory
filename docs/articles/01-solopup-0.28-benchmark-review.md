@@ -1,3 +1,12 @@
+---
+title: "SoloPup Memory 0.28 工程复盘与历史评测"
+description: "0.28 工程复盘：DSH 原生文字记忆、Claude Code 对比、多来源交付测试与 12 题评测的真实限制。不是 0.29 新包的成绩。"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /articles/01-solopup-0.28-benchmark-review.html
+alternate_en: /articles/01-solopup-0.28-benchmark-review.en.html
+---
+
 [English Version](./01-solopup-0.28-benchmark-review.en.md) · [插件首页](../README.md)
 
 # SoloPup Memory 0.28 开发复盘与公开测试报告：架构剖析、Claude Code 对比，以及邀请社区一起解决的问题

@@ -1,0 +1,5 @@
+{% include head-custom-google-analytics.html %}
+{% if page.alternate_zh and page.alternate_en %}
+<link rel="alternate" hreflang="zh-CN" href="{{ page.alternate_zh | absolute_url }}">
+<link rel="alternate" hreflang="en" href="{{ page.alternate_en | absolute_url }}">
+{% endif %}

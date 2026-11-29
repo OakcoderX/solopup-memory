@@ -1,3 +1,14 @@
+---
+title: "DSH Companion Memory Tutorial: A Three-Minute SoloPup Memory 0.29 Trial"
+description: "Try a fictional shortlist in a fresh DeepSeek Harness chat. Check source recall and workspace isolation, and see why dsh-fish-memory must not share the same profile."
+lang: en
+locale: en_US
+alternate_zh: /articles/04-dsh-fish-memory-029.html
+alternate_en: /articles/04-dsh-fish-memory-029.en.html
+---
+
+[中文](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [Guide home](https://oakcoderx.github.io/solopup-memory/)
+
 # Raising a DSH companion: keep its activity separate from your instructions
 
 **Stable: 0.27.0. Opt-in preview: 0.29.0-beta.2.** [Stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [Preview archive and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Pin the version when reproducing a result.

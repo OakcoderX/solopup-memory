@@ -1,3 +1,12 @@
+---
+title: "SoloPup Memory 0.28: Engineering Review and Historical Benchmarks"
+description: "Historical 0.28 engineering review with the DSH architecture, Claude Code comparison and benchmark limitations. Not a score for 0.29."
+lang: en
+locale: en_US
+alternate_zh: /articles/01-solopup-0.28-benchmark-review.html
+alternate_en: /articles/01-solopup-0.28-benchmark-review.en.html
+---
+
 [中文版](./01-solopup-0.28-benchmark-review.md) · [Docs Home](../README.md)
 
 # SoloPup Memory 0.28 Engineering Review & Benchmark Report: Architecture, Claude Code Comparison, and an Open Call for Help

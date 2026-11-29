@@ -1,3 +1,12 @@
+---
+title: "AI 记忆、智力与 Harness：为什么记到不等于做对"
+description: "从 DeepSeek Harness 的实际工程案例理解 AI 记忆、模型推理与复核，区分找回资料和实际交付。"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /articles/02-memory-intelligence-and-harness.html
+alternate_en: /articles/02-memory-intelligence-and-harness.en.html
+---
+
 [English Version](./02-memory-intelligence-and-harness.en.md) · [插件首页](../README.md)
 
 # 什么是记忆？为什么它和智力一体两面——关于 DSH 记忆与 Harness 的一些思考
