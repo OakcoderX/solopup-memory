@@ -11,6 +11,17 @@ locale: zh_CN
 
 这是一个用**虚构称呼**测试长期记忆的练习，不是一次已完成的实机评测。SoloPup Memory 是 DSH 原生文字会话的开源文字记忆插件（MIT），不是桌宠，不会接管 QQ、B 站机器人或其他插件自己的记忆库。如果你用的桌宠已经有独立记忆，可以先拿下面的步骤测现有方案，不用同时安装两套记忆插件。
 
+## 0.29 预览版的插件兼容与互斥关系
+
+| 插件 | Cordis ID | 与 `solopup-memory` 的关系 |
+| --- | --- | --- |
+| `dsh-bili-whale` | `dsh-bili-whale` | ✅ 可共存 |
+| `dsh-dafeiyu` | `dsh-dafeiyu` | ✅ 可共存 |
+| `dsh-soul` | `soul` | ✅ 可共存 |
+| `dsh-fish-memory` | `memory` | ⚠️ 互斥（二选一），两者共享同一记忆槽位 |
+
+在同一个 DSH profile 中只选一个占用 `id: memory` 的插件。切换前先备份并移除原来的记忆插件。[0.29 预览版发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
+
 ## 先准备一个空白工作区
 
 想试 SoloPup Memory 时，按[快速上手](quickstart.md)里的当前稳定版命令安装。发布当天想装指定版本，也以快速上手中的版本号和校验说明为准。只想先检查手头的记忆方案，可以跳过安装，直接做下面的自测。

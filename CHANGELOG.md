@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.0-beta.2
+
+- Synced the GitHub and npm READMEs (`README.md` and `README.en.md`), the DSH companion guide, and the release notes with the features introduced in `0.29.0-beta.1` and the DSH “养大肥鱼” plugin compatibility matrix. The preview uses `@beta` and the stable release remains `0.27.0`.
+
 ## 0.29.0-beta.1 — low-authority daily notes, native Chinese word segmentation & DSH companion ecosystem hygiene
 
 - Added zero-LLM low-authority daily workspace notes (`daily-notes.mjs` / `daily/YYYY-MM-DD.md`, 7-day retention, `memory:daily` context) with relative day labels (`[今天 YYYY-MM-DD]`, `[昨天 YYYY-MM-DD]`, `[N天前 YYYY-MM-DD]`) and strict separation from formal long-term `MEMORY.md` records.

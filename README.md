@@ -4,15 +4,15 @@
 
 SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值得长期保留的信息，帮助 DSH 在后续工作中找回并参考。**当前稳定版为 0.27.0。** 记忆可能保存或召回失败，重要内容请核对。
 
-[安装稳定版](docs/guides/quickstart.md) · [0.27.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [0.28 工程复盘与对比](docs/articles/01-solopup-0.28-benchmark-review.md) · [什么是记忆与 Harness](docs/articles/02-memory-intelligence-and-harness.md) · [历史评测](docs/runs/2026-11-18-memory-delivery.md) · [历史 12 题逐题成绩](docs/runs/2026-11-20-frontiermemory-text.md) · [做梦交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [0.24 做梦历史实验](docs/research/dreaming-in-dsh/README.md) · [更多示意案例](docs/README.md) · [常见问题](docs/faq.md) · [English](README.en.md)
+[安装稳定版](docs/guides/quickstart.md) · [0.27.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [0.29 预览版（@beta）](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.28 工程复盘与对比](docs/articles/01-solopup-0.28-benchmark-review.md) · [什么是记忆与 Harness](docs/articles/02-memory-intelligence-and-harness.md) · [历史评测](docs/runs/2026-11-18-memory-delivery.md) · [历史 12 题逐题成绩](docs/runs/2026-11-20-frontiermemory-text.md) · [做梦交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [0.24 做梦历史实验](docs/research/dreaming-in-dsh/README.md) · [更多示意案例](docs/README.md) · [常见问题](docs/faq.md) · [English](README.en.md)
 
 ## 闲置时复核明确更正
 
 **项目约定改了，下次打开 DSH 就能用。** 为选定项目开启自动应用（`dream.autoApply`）后，SoloPup 会在闲置时核对本次运行收到的明确更正。能对上原话和唯一一条现行约定时，它会更新受支持的一个值，保留原有条件和例外。做梦报告会列出改了什么、依据哪条消息。自动应用默认关闭，试行或证据不足的更正留待复核。 [设置、查看回执与撤回](docs/dream-review.md)
 
-同一台 Mac 上用 DSH 和 DeepSeek Flash 跑了一次对照。后台**只出报告花了 600 token**，重启后新会话仍回答「正式交付用中文」。**自动应用花了 605 token**，重启后回答「正式交付用英文」。内部审片批注用中文的例外在两组都保留。这个结果来自 beta.2 的普通 DSH 单个语言更正案例，不代表本安装包的验收结果。 [实测设置、前后台用量与结果](docs/runs/2026-11-25-dream-auto.md) · [0.27.0 桌面验收回执](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json)
+同一台 Mac 上用 DSH 和 DeepSeek Flash 跑了一次对照。后台**只出报告花了 600 token**，重启后新会话仍回答「正式交付用中文」。**自动应用花了 605 token**，重启后回答「正式交付用英文」。内部审片批注用中文的例外在两组都保留。这个结果来自 0.27.0-beta.2 的普通 DSH 单个语言更正案例，不代表本安装包的验收结果。 [实测设置、前后台用量与结果](docs/runs/2026-11-25-dream-auto.md) · [0.27.0 桌面验收回执](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json)
 
-新版也能在受支持的宿主上打开记忆对应的 DSH 原消息，查看本轮实际保存了什么、模型请求里带了什么、交付文件核对到了哪一版。 [本版完整更新](RELEASE.md)
+0.27.0 也能在受支持的宿主上打开记忆对应的 DSH 原消息，查看本轮实际保存了什么、模型请求里带了什么、交付文件核对到了哪一版。 [0.27.0 完整更新](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
 
 升级前请先备份。做梦与自动应用均需主动开启；自动应用只支持严格格式的交付语言、交付格式和交付模板版本的单值更正。其他情况留待复核。[设置与撤回](docs/dream-review.md) · [跨版本回退](docs/dream-rollback.md)
 
@@ -25,6 +25,27 @@ SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值
 答「小栗」且能指出更正的来源，是这次召回的预期结果。再换到一个没有这条约定的工作区问一次，那里不应沿用这个项目称呼。如果仍答旧称呼，或工具显示待审、拒绝、未应用，就不要记作成功。这是可以自己复跑的虚构案例。试用时请检查是否真正写入和召回。
 
 [完整养鱼教程：改称呼与新会话自测](docs/guides/dsh-fish-memory.md) · [开始安装和核对版本](docs/guides/quickstart.md) · [如何验证跨会话记忆](docs/guides/fresh-chat.md)
+
+### 0.29 预览版新增能力
+
+- **低权威日常观察纪要**写入 `daily/YYYY-MM-DD.md`，召回时标注 `[今天 YYYY-MM-DD]`、`[昨天 YYYY-MM-DD]` 或 `[N天前 YYYY-MM-DD]`。
+- **中文口语召回**使用原生 `Intl.Segmenter('zh', { granularity: 'word' })` 做词级切分，结合中英双语概念同义词桥接与 30 天半衰期的新鲜度加权。
+- **生态事件隔离**在采集纪要时过滤 `cron`、`schedule`、`notice` 和带外部 `principal` 的事件，避免把定时任务或插件通知记成用户日常观察。
+
+### 常见“养大肥鱼”插件兼容与互斥关系
+
+| 插件 | Cordis ID | 与 `solopup-memory` 的关系 |
+| --- | --- | --- |
+| `dsh-bili-whale` | `dsh-bili-whale` | ✅ 可共存 |
+| `dsh-dafeiyu` | `dsh-dafeiyu` | ✅ 可共存 |
+| `dsh-soul` | `soul` | ✅ 可共存 |
+| `dsh-fish-memory` | `memory` | ⚠️ 互斥（二选一），两者共享同一记忆槽位 |
+
+在同一个 DSH profile 中只选一个占用 `id: memory` 的插件。安装预览版可用以下命令。
+
+```bash
+dsh plugin --profile desktop add solopup-memory@beta --ignore-scripts
+```
 
 ## 用起来是什么感觉？
 

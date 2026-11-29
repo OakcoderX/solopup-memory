@@ -4,17 +4,36 @@
 
 SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save useful long-term context for DSH to recall and consider later. **Current stable release: 0.27.0.** Check important details, since saving or recall can fail.
 
-[Install the stable release](docs/guides/quickstart.md) · [0.27.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](docs/README.md) · [FAQ](docs/faq.md) · [中文](README.md)
+[Install the stable release](docs/guides/quickstart.md) · [0.27.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [0.29 Preview (@beta)](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](docs/README.md) · [FAQ](docs/faq.md) · [中文](README.md)
 
 ## Review explicit corrections while idle
 
 **Carry an explicit correction into your next chat.** With automatic application (`dream.autoApply`) enabled for a project, SoloPup can revisit an explicit correction from the current DSH run once DSH is idle. When the original message points to one current rule and changes a supported value, SoloPup can apply the correction and carry forward the existing conditions and exceptions. The report includes a receipt that shows what changed and which message supports it. Automatic application is off by default. Tentative changes and corrections with insufficient evidence still need review. [Setup, receipts, and source withdrawal (Chinese)](docs/dream-review.md)
 
-In one comparison on the same Mac with DSH and DeepSeek Flash, **report-only review used 600 background tokens**. A fresh chat after restarting DSH still answered “Chinese for formal deliveries.” **Automatic application used 605 background tokens**, and the fresh chat answered “English for formal deliveries.” Both kept Chinese for internal review notes. This was one language correction in ordinary DSH on beta.2, not acceptance of this archive. [Test setup, background and foreground usage, and results](docs/runs/2026-11-25-dream-auto.md) · [0.27.0 desktop acceptance receipt](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json)
+In one comparison on the same Mac with DSH and DeepSeek Flash, **report-only review used 600 background tokens**. A fresh chat after restarting DSH still answered “Chinese for formal deliveries.” **Automatic application used 605 background tokens**, and the fresh chat answered “English for formal deliveries.” Both kept Chinese for internal review notes. This was one language correction in ordinary DSH on 0.27.0-beta.2, not acceptance of this archive. [Test setup, background and foreground usage, and results](docs/runs/2026-11-25-dream-auto.md) · [0.27.0 desktop acceptance receipt](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json)
 
-This release also lets you open the original DSH message on supported hosts and see what was saved, sent to the model, or verified in a file. [Full release notes](RELEASE.md)
+Version 0.27.0 also lets you open the original DSH message on supported hosts and see what was saved, sent to the model, or verified in a file. [0.27.0 release notes](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
 
 Back up before upgrading. Dream and automatic application are separately opt-in. Automatic application only supports strictly formatted single-value changes to supported delivery languages, delivery formats and delivery-template versions; other changes remain for review. [Setup and withdrawal](docs/dream-review.md) · [Rollback](docs/dream-rollback.md)
+
+## 0.29 preview for DSH companion chats
+
+- **Low-authority daily notes** are stored in `daily/YYYY-MM-DD.md` and shown with relative day labels such as `[今天 YYYY-MM-DD]` (today), `[昨天 YYYY-MM-DD]` (yesterday), and `[N天前 YYYY-MM-DD]` (N days ago).
+- **Chinese conversational recall** uses native `Intl.Segmenter('zh', { granularity: 'word' })`, a bilingual concept synonym bridge, and freshness weighting with a 30-day half-life.
+- **Ecosystem event hygiene** filters out `cron`, `schedule`, `notice`, and events carrying an external `principal` when collecting daily observations.
+
+| Companion plugin | Cordis ID | Compatibility with `solopup-memory` |
+| --- | --- | --- |
+| `dsh-bili-whale` | `dsh-bili-whale` | ✅ Can coexist |
+| `dsh-dafeiyu` | `dsh-dafeiyu` | ✅ Can coexist |
+| `dsh-soul` | `soul` | ✅ Can coexist |
+| `dsh-fish-memory` | `memory` | ⚠️ Mutually exclusive because both use the same memory slot |
+
+Choose one plugin that uses `id: memory` per DSH profile. Use this command to install the preview.
+
+```bash
+dsh plugin --profile desktop add solopup-memory@beta --ignore-scripts
+```
 
 ## What could it look like?
 
