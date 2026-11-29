@@ -1,6 +1,6 @@
 # SoloPup Memory 推广资料 / Outreach
 
-**稳定版 0.27.0；可选预览 0.29.0-beta.2。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
+**npm 默认 0.29.0-beta.2（预览）；0.27.0 稳定版可固定安装。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
 
 - [中文推广稿](./v0.29.0-beta.2-zh.md) · [English launch copy](./v0.29.0-beta.2-en.md) · [养鱼复现单 / Reproduction checklist](../beta-trial.md)
 - [养鱼新手文章](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [Companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html)

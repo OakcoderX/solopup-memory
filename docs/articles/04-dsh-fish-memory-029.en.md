@@ -11,7 +11,7 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 # Raising a DSH companion: keep its activity separate from your instructions
 
-**Stable: 0.27.0. Opt-in preview: 0.29.0-beta.2.** [Stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [Preview archive and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Pin the version when reproducing a result.
+**npm default: 0.29.0-beta.2 (preview). To stay on stable, pin 0.27.0.** [Stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [Preview archive and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Pin the version when reproducing a result.
 
 Your fish can browse on its own. Its scheduled activity should not become something you told it to do. A passing “I’m picking films today” should not replace a project rule you explicitly changed.
 

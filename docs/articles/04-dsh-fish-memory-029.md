@@ -11,7 +11,7 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 # 养大肥鱼：它的日常，和你交代的事，分开记
 
-**稳定版 0.27.0；可选预览 0.29.0-beta.2。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
+**npm 默认 0.29.0-beta.2（预览）；0.27.0 稳定版可固定安装。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
 
 你可以让鱼自己逛 B 站，但它转一圈回来，不该把后台通知当成你今天交代的事。你随口说「今天在挑片」，和你明确说「这个项目以后只挑十分钟以内的片」，也不是同一回事。
 

@@ -10,7 +10,7 @@
 - Privacy and cost: https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/privacy.md
 - Reproducible feedback: https://github.com/OakcoderX/solopup-memory/issues/new/choose
 - Stable downloads and release evidence: https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0
-- 0.29.0-beta.2 opt-in preview: https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2
+- 0.29.0-beta.2 preview (npm default): https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2
 - DSH companion use and testing (ZH / EN): https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html · https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html
 - Historical 0.26 beta delivery scores and reproduction: https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-18-memory-delivery.md
 - Source improvements and forks: https://github.com/OakcoderX/solopup-memory/fork

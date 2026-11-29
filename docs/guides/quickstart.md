@@ -1,8 +1,8 @@
 # 快速上手 / Quick start
 
-稳定安装仍是 0.27.0。主动试用 0.29 养鱼功能时，见 [0.29.0-beta.2 预览与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)、[测试版安装选项](../install-options.md)及[养鱼试用](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)。
+npm 的 [`latest` 和 `beta`](https://registry.npmjs.org/-/package/solopup-memory/dist-tags) 现均指向 `0.29.0-beta.2`；不指定版本的 npm 安装默认拿到这个预览版。需要稳定版时请固定 `solopup-memory@0.27.0`。 试用养鱼功能时，见 [0.29.0-beta.2 预览与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)、[测试版安装选项](../install-options.md)及[养鱼试用](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)。
 
-The default remains stable 0.27.0. For the [0.29 companion preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2), see [pinned preview installation](../install-options.md) and the [English companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html).
+npm [`latest` and `beta`](https://registry.npmjs.org/-/package/solopup-memory/dist-tags) now both point to `0.29.0-beta.2`. An unversioned install defaults to this preview. To stay on the stable release, pin `solopup-memory@0.27.0`. For the [0.29 companion preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2), see [pinned preview installation](../install-options.md) and the [English companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html).
 
 先确认正在使用 DeepSeek Harness（DSH），Node >=24.9，DSH >=0.2.1-rc.0 且 <0.3.0。当前本地验证环境为 macOS。
 
@@ -19,13 +19,13 @@ shasum -a 256 -c SHA256SUMS &&
   dsh plugin --profile desktop add "$PWD/solopup-memory-0.27.0.tgz" --offline --ignore-scripts
 ```
 
-npm 的 `latest` 随稳定版更新。新版发布当天，使用 pnpm 11 的 DSH 安装器对浮动标签可能暂时选择较早版本。用 `memory_status` 核对实际加载版本。 [pnpm 的新包观察期](https://pnpm.io/blog/releases/11.0#security--build-defaults)
+以下命令安装默认预览版，不是上面的稳定版。新版发布当天，使用 pnpm 11 的 DSH 安装器对浮动标签可能暂时选择较早版本。用 `memory_status` 核对实际加载版本。 [pnpm 的新包观察期](https://pnpm.io/blog/releases/11.0#security--build-defaults)
 
 ```sh
 dsh plugin --profile desktop add solopup-memory@latest --ignore-scripts
 ```
 
-Pin `0.27.0` to install this exact stable release immediately, or install the checked archive offline. The npm `latest` tag tracks the stable release. DSH installations using pnpm 11 may still resolve an earlier version during the new package's first day. Use `memory_status` to check the version you actually loaded.
+Pin `0.27.0` to install this exact stable release immediately, or install the checked archive offline. The separate `@latest` command above installs the preview, not that stable version. DSH installations using pnpm 11 may still resolve an earlier version during the new package's first day. Use `memory_status` to check the version you actually loaded.
 
 重启对应 profile，运行 `memory_status`，核对已加载的版本。新会话说「记住：本项目使用两空格缩进」，等记忆写入后，再开新会话询问此约定。
 

@@ -6,9 +6,9 @@
 dsh plugin --profile desktop add solopup-memory@0.27.0 --ignore-scripts
 ```
 
-The npm `latest` channel tracks stable. A DSH installer using pnpm 11 can still resolve an older version on release day. Verify and use the [0.27.0 GitHub release archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) for an exact installation. Choose `@next` or `@beta` only to try a prerelease.
+npm [`latest` and `beta`](https://registry.npmjs.org/-/package/solopup-memory/dist-tags) now both point to `0.29.0-beta.2`. An unversioned install defaults to this preview. To stay on the stable release, pin `solopup-memory@0.27.0`. A DSH installer using pnpm 11 can still resolve an older version on release day. Verify and use the [0.27.0 GitHub release archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) for an exact installation. Pin an exact version when reproducing results.
 
-**0.29.0-beta.2 预览 / opt-in preview:** [release archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm exact version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Use the pinned command to reproduce an issue. Keep stable as the default. Do not enable `dsh-fish-memory` alongside SoloPup in the same profile.
+**0.29.0-beta.2 预览 / opt-in preview:** [release archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm exact version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Use the pinned command to reproduce an issue. Pin `0.27.0` if you prefer stable. Do not enable `dsh-fish-memory` alongside SoloPup in the same profile.
 
 ```sh
 dsh plugin --profile desktop add solopup-memory@0.29.0-beta.2 --ignore-scripts

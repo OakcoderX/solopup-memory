@@ -23,4 +23,4 @@
 dsh plugin --profile desktop add solopup-memory@beta --ignore-scripts
 ```
 
-> 此版本为 `@beta` 预览版，npm `latest` 稳定版仍为 `0.27.0`。 [完整变更](CHANGELOG.md) · [兼容性说明](COMPATIBILITY.md)
+> 2026-11-29 标签更新：npm `latest` 与 `beta` 均指向 `0.29.0-beta.2`。它仍是预览版；需要稳定版请固定 `solopup-memory@0.27.0`。 [完整变更](CHANGELOG.md) · [兼容性说明](COMPATIBILITY.md)
