@@ -1,5 +1,7 @@
 # SoloPup Memory 0.26.0 对外更新稿 / Public update copy
 
+> 历史资料 / Historical 0.26 material. [现行双语推广资料 / Current outreach](./README.md).
+
 ## DSH 展示帖 / DSH showcase
 
 我是 SoloPup Memory 的维护者。文字记忆稳定版 0.26.0 已上线，为同一工作区的续写和持续开发提供一份简短的现行约定。比如「第七章用第二版，结尾照旧，交付附修改说明」。助手可以查看约定的出处和例外，在支持的 DSH 中编辑文件后，再核对一次实际交付。欢迎用虚构稿件试一次，或下载源码、Fork 后用自己的 DSH 工作流复跑。历史评测报告列出模型、对照组、分数、漏项和复现条件。 [安装说明](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [历史评测得分](https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-18-memory-delivery.md) · [下载版本源码](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.26.0) · [Fork](https://github.com/OakcoderX/solopup-memory/fork)

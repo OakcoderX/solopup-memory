@@ -1,5 +1,7 @@
 # Pick up the right draft and check the handoff in DeepSeek Harness
 
+> 历史资料 / Historical 0.26 material. [现行双语推广资料 / Current outreach](./README.md).
+
 I maintain SoloPup Memory, an MIT-licensed text-memory plugin for DeepSeek Harness (DSH). Version 0.26.0 is the stable text-memory release. [Install the stable release](../guides/quickstart.md)
 
 Say you've written three versions of a chapter and decide, “Use the second draft for chapter seven, keep the original ending, and include a short revision note.” When you resume in the same workspace, version 0.26 can surface the current decisions that apply, with sources and exceptions. After a file edit, a supported DSH host can give the assistant one chance to review the handoff before the turn closes.

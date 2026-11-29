@@ -1,5 +1,7 @@
 # 用两版假稿试一遍隔天续写和交付核对
 
+> 历史资料 / Historical 0.26 material. [现行双语推广资料 / Current outreach](./README.md).
+
 我是 SoloPup Memory 的维护者。如果你已经在用 DeepSeek Harness，欢迎帮我试一个长项目里容易出错的场景。
 
 1. 新建一个测试项目，写两份虚构的 Markdown 稿。记下「第七章用第一版」，再明确更正「第七章改用第二版，保留原结尾，交付时附修改说明」。用 `memory_search` 查当前约定和来源。

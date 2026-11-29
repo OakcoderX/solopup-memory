@@ -1,5 +1,7 @@
 # Can a saved DSH decision make it into the final files?
 
+> 历史资料 / Historical 0.26 material. [现行双语推广资料 / Current outreach](./README.md).
+
 I maintain SoloPup Memory, a text-memory plugin for DeepSeek Harness. In an earlier cattrs comparison, the model received both the old and updated changelog instructions with memory enabled, yet left the changelog out. A run without memory included the changelog and missed other functionality. Both had a strict score of 0. That result made the delivered files part of the memory test. [Prior beta evaluation and comparison](../runs/2026-11-18-memory-delivery.md)
 
 Version 0.26 puts a short, source-linked set of applicable decisions and preferences into the active request. Conditions and exceptions stay attached. After a successful edit, the DSH `agent/turn-stopping` event can give the assistant one additional step to review the agreed deliverables within the original task. This runs during normal turn closure on supported hosts. [DSH turn lifecycle](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/core.md#agentturn-stopping--serial)
