@@ -14,7 +14,11 @@ const ENTRY = /^- \[([01]\d|2[0-3]):([0-5]\d)\] (.+)$/u
 const DAY_MS = 86_400_000
 const MAX_FILE_BYTES = 48 * 1024
 const pad = number => String(number).padStart(2, '0')
-const dateKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+const dateKey = date => `${String(date.getFullYear()).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+const calendarDay = now => Date.parse(dateKey(new Date(now))) / DAY_MS
+
+const SYNTHETIC_ENVELOPE = /^\[\s*(?:cron|schedule(?:d)?|heartbeat|system|plugin|notice)(?![a-z0-9])/iu
+const WAKEUP_MARKER = /^(?:(?:heartbeat[_-](?:ok|wake[_-]?up)|(?:scheduled|cron|system|plugin)[_-]wake[_-]?up)(?![\w-])|heartbeat(?:\s*[:!]|\s*$))/iu
 
 function cleanNote(rawText) {
   if (typeof rawText !== 'string') return ''
@@ -67,13 +71,14 @@ export function recordDailyNote(storeDir, rawText, options = {}) {
 function dailyFiles(storeDir, now) {
   const dir = join(storeDir, 'daily')
   if (!safeDirectory(storeDir) || !safeDirectory(dir)) return []
-  const today = Date.parse(dateKey(new Date(now)))
+  const today = calendarDay(now)
+  if (!Number.isFinite(today)) return []
   return readdirSync(dir).flatMap(name => {
     const date = NOTE_FILE.exec(name)?.[1]
     if (!date) return []
     const day = Date.parse(date)
     if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== date) return []
-    return [{ date, file: join(dir, name), age: (today - day) / DAY_MS }]
+    return [{ date, file: join(dir, name), age: today - day / DAY_MS }]
   })
 }
 
@@ -114,16 +119,24 @@ const SHORT_NOTICE = '近期工作区观察（自动记录、低权威、到期�
 const FOOTER = '\n</recent-daily-notes>'
 
 export function renderRecentDailyNotes(storeDir, options = {}) {
-  const days = readRecentDailyNotes(storeDir, options)
+  const now = options.now ?? new Date()
+  const days = readRecentDailyNotes(storeDir, { ...options, now })
   if (!days.length) return ''
+  const today = calendarDay(now)
+  const headings = days.map(({ date }) => {
+    const age = today - Date.parse(date) / DAY_MS
+    const relative = age === 0 ? '今天' : age === 1 ? '昨天' : `${age}天前`
+    return `# [${relative} ${date}]\n`
+  })
   const { maxContextBytes = DEFAULT_DAILY_NOTES.maxContextBytes } = options
   const prefix = notice => `<recent-daily-notes>\n${notice}\n`
   let output = prefix(NOTICE)
-  if (Buffer.byteLength(output + FOOTER) + 27 > maxContextBytes) output = prefix(SHORT_NOTICE)
+  const firstEntry = `${headings[0]}- [${days[0].entries[0].time}] ${[...days[0].entries[0].text][0]}\n`
+  if (Buffer.byteLength(output + firstEntry + FOOTER) > maxContextBytes) output = prefix(SHORT_NOTICE)
   let remaining = maxContextBytes - Buffer.byteLength(output + FOOTER)
   let hasEntry = false
-  for (const { date, entries } of days) {
-    let heading = `# ${date}\n`
+  for (const [index, { entries }] of days.entries()) {
+    let heading = headings[index]
     for (const { time, text } of entries) {
       const label = `${heading}- [${time}] `
       const room = remaining - Buffer.byteLength(label) - 1
@@ -156,11 +169,15 @@ export function createDailyNotesTracker({ resolveStoreDir, config }) {
       try {
         if (event?.type === 'user/message') {
           const message = event.data?.message ?? event.data
-          if (message?.source?.kind !== 'user' || message.source.principal !== undefined) return
+          const source = message?.source
+          if ((source?.kind !== undefined && source.kind !== 'user') || source?.principal !== undefined) return
+          const rawText = Array.isArray(message?.content) ? message.content
+            .filter(block => block?.type === 'text' && typeof block.text === 'string')
+            .map(block => block.text).join('\n') : ''
+          const prompt = normalizeText(rawText).trimStart()
+          if (SYNTHETIC_ENVELOPE.test(prompt) || WAKEUP_MARKER.test(prompt) || /^HEARTBEAT(?![\w-])/u.test(prompt)) return
           pending.delete(session)
-          if (!Array.isArray(message.content)) return
-          const text = cleanNote(message.content.filter(block => block?.type === 'text' && typeof block.text === 'string')
-            .map(block => block.text).join('\n'))
+          const text = cleanNote(rawText)
           const dir = text && resolveStoreDir(session)
           if (dir) pending.set(session, { dir, text })
         } else if (event?.type === 'turn/end') {

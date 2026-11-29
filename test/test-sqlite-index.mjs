@@ -1,10 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { performance } from 'node:perf_hooks'
+import { DatabaseSync } from 'node:sqlite'
 import { createMemoryIndexCache, openDerivedIndex, sqliteAvailable } from '../sqlite-index.mjs'
+import { indexLine, searchStore, writeMemory } from '../index.mjs'
 
 test('sqliteAvailable & derived cache rebuild semantics (.cache/search.sqlite)', () => {
   assert.equal(sqliteAvailable(), true)
@@ -20,10 +22,116 @@ test('sqliteAvailable & derived cache rebuild semantics (.cache/search.sqlite)',
     assert.deepEqual(idx.sync('rev-1', rows), { rebuilt: false })
     assert.deepEqual(idx.sync('rev-2', rows), { rebuilt: true, count: 1 })
     assert.ok(existsSync(dbPath))
+    assert.equal(statSync(join(dir, '.cache')).mode & 0o777, 0o700)
+    for (const file of [dbPath, dbPath + '-wal', dbPath + '-shm']) {
+      assert.equal(statSync(file).mode & 0o777, 0o600)
+    }
     idx.close()
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('freshness uses the latest valid timestamp and applies the 30-day half-life before the result limit', t => {
+  const idx = openDerivedIndex(':memory:')
+  t.after(() => idx.close())
+  const now = new Date('2026-06-30T12:00:00Z')
+  const ago = days => new Date(now.getTime() - days * 86_400_000).toISOString()
+  const text = 'Match the reference entry.'
+  idx.sync('freshness', [
+    { doc_id: 'old', text, createdAt: ago(60) },
+    { doc_id: 'mid', text, updatedAt: ago(30), createdAt: ago(90) },
+    { doc_id: 'recent', text, updatedAt: 'invalid', createdAt: ago(7.5) },
+    { doc_id: 'current', text, updatedAt: ago(0), createdAt: ago(90) },
+    { doc_id: 'future', text, updatedAt: ago(-1) },
+    { doc_id: 'undated', text },
+    { doc_id: 'invalid', text, updatedAt: null, createdAt: 'invalid' },
+  ])
+  const options = { now, expandHops: 0 }
+  const hits = idx.search(text, options).hits
+  const scores = new Map(hits.map(hit => [hit.doc_id, hit.score]))
+  const baseScore = scores.get('undated')
+  assert.ok(baseScore > 0)
+  assert.deepEqual(hits.map(hit => hit.doc_id), ['current', 'future', 'undated', 'invalid', 'recent', 'mid', 'old'])
+  assert.deepEqual(idx.search(text, { ...options, limit: 1 }).hits.map(hit => hit.doc_id), ['current'])
+  for (const [id, days] of [['old', 60], ['mid', 30], ['recent', 7.5]]) {
+    assert.ok(Math.abs(scores.get(id) / baseScore - (0.85 + 0.15 * Math.pow(0.5, days / 30))) < 1e-12, id)
+  }
+  for (const id of ['current', 'future', 'invalid']) assert.equal(scores.get(id), baseScore, id)
+})
+
+test('legacy derived caches stay readable and persist freshness metadata after rebuilding', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'solopup-sqlite-freshness-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const dbPath = join(dir, '.cache', 'search.sqlite')
+  const text = 'Match the reference entry.'
+  const rows = [{ doc_id: 'old', text, createdAt: '2026-04-01' }, { doc_id: 'new', text, createdAt: '2026-05-01' }]
+  const options = { now: '2026-06-01', expandHops: 0 }
+
+  let idx = openDerivedIndex(dbPath)
+  idx.sync('one', rows)
+  idx.close()
+  const legacy = new DatabaseSync(dbPath)
+  legacy.exec("ALTER TABLE docs DROP COLUMN modified_at; UPDATE meta SET value = '2:one' WHERE key = 'revision';")
+  legacy.close()
+
+  idx = openDerivedIndex(dbPath)
+  const [first, second] = idx.search(text, options).hits
+  assert.equal(first.score, second.score)
+  assert.deepEqual(idx.sync('one', rows), { rebuilt: true, count: 2 })
+  idx.close()
+
+  idx = openDerivedIndex(dbPath)
+  try {
+    assert.deepEqual(idx.sync('one'), { rebuilt: false })
+    assert.deepEqual(idx.search(text, options).hits.map(hit => hit.doc_id), ['new', 'old'])
+  } finally {
+    idx.close()
+  }
+})
+
+test('freshness also ranks synonym-only and entity-expanded hits', t => {
+  const idx = openDerivedIndex(':memory:')
+  t.after(() => idx.close())
+  const now = '2026-06-30'
+  idx.sync('secondary freshness', [
+    { doc_id: 'literal', text: '费用上限', entities: ['reference-link'] },
+    { doc_id: 'synonym-old', text: 'The selected amount is 40.', tags: ['budget', 'cost'], createdAt: '2026-05-31' },
+    { doc_id: 'synonym-new', text: 'The selected amount is 40.', tags: ['budget', 'cost'], createdAt: now },
+    { doc_id: 'hop-old', text: 'A separate observation.', entities: ['reference-link'], createdAt: '2026-05-31' },
+    { doc_id: 'hop-new', text: 'A separate observation.', entities: ['reference-link'], createdAt: now },
+  ])
+  const direct = idx.search('费用', { now, expandHops: 0 }).hits
+  assert.deepEqual(direct.map(hit => hit.doc_id), ['literal', 'synonym-new', 'synonym-old'])
+  const hops = idx.search('费用上限', { now }).hits.filter(hit => hit.viaHop)
+  assert.deepEqual(hops.map(hit => hit.doc_id), ['hop-new', 'hop-old'])
+  for (const [older, newer] of [[direct[2], direct[1]], [hops[1], hops[0]]]) {
+    assert.ok(Math.abs(older.score / newer.score - 0.925) < 1e-12)
+  }
+})
+
+test('ranked store search uses dates from source-backed index lines', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'solopup-store-freshness-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-01-01') })
+  function write(summary, seed) {
+    const hash = seed.repeat(64)
+    writeMemory({
+      type: 'reference', scope: 'global', dir, summary, line: indexLine('reference', summary, undefined, false),
+      provenance: {
+        basis: 'tool-context', sessionId: 'owner', callHash: hash,
+        evidence: [{ messageId: seed, quote: summary, hash }],
+      },
+    })
+  }
+  write('Archive ref_42 with paper.', 'a')
+  t.mock.timers.setTime(Date.parse('2026-06-30'))
+  write('Attach ref_42 to metal.', 'b')
+  const legacy = searchStore(dir, 'ref_42', { engine: 'js' }).hits
+  const ranked = searchStore(dir, 'ref_42', { expandHops: 0 }).hits
+  assert.match(legacy[0].text, /Archive/)
+  assert.match(ranked[0].text, /Attach/)
+  assert.match(ranked[1].text, /Archive/)
 })
 
 test('9 条中文自然问句与标识符混合查询均精确命中目标记录', () => {

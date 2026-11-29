@@ -1537,6 +1537,7 @@ function searchScopedStoresLocal(stores, query, options = {}) {
 
   const hits = []
   const candidates = []
+  const timestamps = new Map()
   let clipped = false
   for (const file of files) {
     const text = readTextSafe(file.path)
@@ -1547,6 +1548,8 @@ function searchScopedStoresLocal(stores, query, options = {}) {
     let lineNumber = 0
     const taggedByLine = mode === 'ranked' && file.name === 'MEMORY.md'
       ? new Map(file.owned.filter(item => item.tags && item.indexLine).map(item => [item.indexLine, item])) : undefined
+    const ownedByLine = mode === 'ranked' && file.name === 'MEMORY.md'
+      ? new Map(file.owned.map(item => [item.indexLine ?? indexLine(item.type, item.summary, item.expires, item.detail !== undefined), item])) : undefined
     const filtered=filterWithdrawn(text,file.policy,file.name==='MEMORY.md'),details=file.name==='MEMORY.md'?undefined:detailedMeanings(file.owned,filtered)
     for (const raw of filtered.split('\n')) {
       lineNumber += 1
@@ -1562,7 +1565,12 @@ function searchScopedStoresLocal(stores, query, options = {}) {
       if (mode === 'ranked') {
         const tagged = record?.tags ? record : taggedByLine?.get(raw.trim())
         const tags = tagged && (options.includePrivate === true || !privateMemory(tagged)) ? tagged.tags : undefined
-        if (raw.trim().startsWith('- [') || file.name !== 'MEMORY.md') candidates.push({ file: file.key, line: lineNumber, text: raw.trim(), tags,...annotation,...evidenceExtra })
+        if (raw.trim().startsWith('- [') || file.name !== 'MEMORY.md') {
+          const candidate = { file: file.key, line: lineNumber, text: raw.trim(), tags, ...annotation, ...evidenceExtra }
+          candidates.push(candidate)
+          const dated = record ?? ownedByLine?.get(candidate.text)
+          if (dated) timestamps.set(candidate, { updatedAt: dated.updatedAt, createdAt: dated.createdAt })
+        }
         continue
       }
       if (!normalizeText(raw).includes(needle)&&record?.id!==needle) continue
@@ -1587,7 +1595,8 @@ function searchScopedStoresLocal(stores, query, options = {}) {
         const rows = []
         for (const row of candidates) {
           const recordId = row.interpretation?.recordId ?? `${row.file}:${row.line}`
-          revHash.update(JSON.stringify([row.file, row.line, recordId, row.text, row.tags]))
+          const dates = timestamps.get(row)
+          revHash.update(JSON.stringify([row.file, row.line, recordId, row.text, row.tags, dates]))
           rows.push({
             doc_id: `${row.file}:${row.line}`,
             record_id: recordId,
@@ -1597,6 +1606,7 @@ function searchScopedStoresLocal(stores, query, options = {}) {
             status: 'active',
             text: row.text,
             tags: row.tags,
+            ...dates,
           })
         }
         const idx = sqliteIndexCache.get(cacheKey, revHash.digest('hex'), rows)

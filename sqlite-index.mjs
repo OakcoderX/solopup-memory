@@ -3,9 +3,9 @@
  * Never a source of truth; Markdown/JSONL files remain canonical.
  */
 
-import { mkdirSync } from 'node:fs'
+import { closeSync, constants, fchmodSync, fstatSync, mkdirSync, openSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { normalizeText } from './security.mjs'
+import { DIR_MODE, FILE_MODE, normalizeText } from './security.mjs'
 import { expandConceptSynonyms, extractEntities, normalizeQuery, tokenizeDocument } from './query-normalize.mjs'
 
 let DatabaseSync = null
@@ -52,8 +52,20 @@ const ENTITY_KIND_PRIORITY = {
   explicit: 4,
 }
 
-const SEARCH_INDEX_VERSION = '2'
+const SEARCH_INDEX_VERSION = '3'
 const SYNONYM_WEIGHT = 0.55
+const DAY_MS = 86_400_000
+
+function timestamp(value) {
+  const ms = typeof value === 'string' ? Date.parse(value) : value instanceof Date ? value.getTime() : value
+  return Number.isFinite(ms) && Math.abs(ms) <= 8.64e15 ? ms : null
+}
+
+function freshness(modifiedAt, now) {
+  if (modifiedAt === null || now === null) return 1
+  const ageDays = Math.max(0, (now - modifiedAt) / DAY_MS)
+  return 0.85 + 0.15 * Math.pow(0.5, ageDays / 30)
+}
 
 function escapeFtsTerm(term) {
   return `"${String(term).replace(/"/g, '""')}"`
@@ -164,7 +176,15 @@ export function openDerivedIndex(dbPath) {
 
   const targetPath = String(dbPath || ':memory:')
   if (targetPath !== ':memory:') {
-    mkdirSync(dirname(targetPath), { recursive: true })
+    mkdirSync(dirname(targetPath), { recursive: true, mode: DIR_MODE })
+    const fd = openSync(targetPath, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK, FILE_MODE)
+    try {
+      const stat = fstatSync(fd)
+      if (!stat.isFile()) throw new Error('Unsafe derived index file')
+      if ((stat.mode & 0o077) !== 0) fchmodSync(fd, FILE_MODE)
+    } finally {
+      closeSync(fd)
+    }
   }
 
   const db = new DatabaseSync(targetPath)
@@ -187,7 +207,8 @@ export function openDerivedIndex(dbPath) {
       supersedes TEXT,
       text TEXT,
       body TEXT,
-      tokens TEXT
+      tokens TEXT,
+      modified_at INTEGER
     );
     CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(
       tokens, text, content='docs', content_rowid='rowid', tokenize='unicode61'
@@ -212,15 +233,19 @@ export function openDerivedIndex(dbPath) {
     db.exec("DELETE FROM meta WHERE key = 'revision';")
   }
 
-  if (!db.prepare('PRAGMA table_info(docs)').all().some(column => column.name === 'body')) {
+  const docColumns = db.prepare('PRAGMA table_info(docs)').all()
+  if (!docColumns.some(column => column.name === 'body')) {
     db.exec('ALTER TABLE docs ADD COLUMN body TEXT; UPDATE docs SET body = text;')
+  }
+  if (!docColumns.some(column => column.name === 'modified_at')) {
+    db.exec('ALTER TABLE docs ADD COLUMN modified_at INTEGER;')
   }
 
   const getMetaStmt = db.prepare('SELECT value FROM meta WHERE key = ?')
   const setMetaStmt = db.prepare('INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)')
   const insertDocStmt = db.prepare(
-    'INSERT INTO docs(doc_id, scope, branch, edition, file, line, record_id, status, supersedes, text, body, tokens) ' +
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    'INSERT INTO docs(doc_id, scope, branch, edition, file, line, record_id, status, supersedes, text, body, tokens, modified_at) ' +
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
   )
   const insertEntityStmt = db.prepare(
     'INSERT OR IGNORE INTO entity_links(record_id, entity, kind, negated) VALUES (?, ?, ?, ?)'
@@ -257,21 +282,21 @@ export function openDerivedIndex(dbPath) {
     if (entry) return entry
     entry = {
       fts: db.prepare(
-        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, ` +
+        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, d.modified_at, ` +
         `-bm25(docs_fts) AS fts_raw ` +
         `FROM docs_fts JOIN docs d ON d.rowid = docs_fts.rowid ` +
         `WHERE docs_fts MATCH ? AND (${whereSql}) ` +
         `ORDER BY bm25(docs_fts) LIMIT ?`
       ),
       tri: db.prepare(
-        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, ` +
+        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, d.modified_at, ` +
         `-bm25(docs_tri) AS tri_raw ` +
         `FROM docs_tri JOIN docs d ON d.rowid = docs_tri.rowid ` +
         `WHERE docs_tri MATCH ? AND (${whereSql}) ` +
         `ORDER BY bm25(docs_tri) LIMIT ?`
       ),
       substr: db.prepare(
-        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body ` +
+        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, d.modified_at ` +
         `FROM docs d WHERE (${whereSql}) AND instr(lower(d.text), ?) > 0 LIMIT ?`
       ),
       hopWherePrefix: whereSql,
@@ -310,7 +335,8 @@ export function openDerivedIndex(dbPath) {
         const supersedes = item.supersedes ?? null
         const { bigrams, trigrams, concepts, tokenString } = tokenizeDocument(text)
 
-        const info = insertDocStmt.run(docId, scope, branch, edition, file, line, recordId, status, supersedes, text, body, tokenString)
+        const modifiedAt = timestamp(item.updatedAt) ?? timestamp(item.createdAt)
+        const info = insertDocStmt.run(docId, scope, branch, edition, file, line, recordId, status, supersedes, text, body, tokenString, modifiedAt)
         featureCache.set(Number(info.lastInsertRowid), {
           bigrams,
           trigrams,
@@ -345,7 +371,7 @@ export function openDerivedIndex(dbPath) {
     }
   }
 
-  function search(query, { scope, branch, edition, includeSuperseded = false, expandHops = 1, limit = 8 } = {}) {
+  function search(query, { scope, branch, edition, includeSuperseded = false, expandHops = 1, limit = 8, now = Date.now() } = {}) {
     if (closed) throw new Error('Derived index is closed')
     if (limit <= 0) return { hits: [], expandedCount: 0, engine: 'sqlite-fts5' }
 
@@ -357,6 +383,7 @@ export function openDerivedIndex(dbPath) {
     const filter = buildFilterClause({ scope, branch, edition, includeSuperseded })
     const stmts = getSearchStmts(filter.key, filter.whereSql)
     const candidateLimit = Math.max(limit * 6, 40)
+    const searchTime = timestamp(now)
 
     const idClauses = new Set()
     for (const c of parsed.clauses) {
@@ -400,6 +427,7 @@ export function openDerivedIndex(dbPath) {
           supersedes: row.supersedes,
           text: row.text,
           body: row.body,
+          modifiedAt: row.modified_at,
           ftsRaw: 0,
           triRaw: 0,
           synonymRaw: 0,
@@ -503,6 +531,7 @@ export function openDerivedIndex(dbPath) {
         viaHop: null,
         supersededPath: false,
         _synonymScore: synonymScore,
+        _freshness: freshness(c.modifiedAt, searchTime),
         _overlap: overlap,
         _distinctBigrams: distinctBigrams,
         _hanTrigramMatches: hanTrigramMatches,
@@ -527,6 +556,10 @@ export function openDerivedIndex(dbPath) {
       h.score = h._synonymScore
       return true
     })
+    for (const h of filteredDirect) {
+      h.score *= h._freshness
+      delete h._freshness
+    }
     const compareHits = (a, b) => Number(synonymOnly.has(a.doc_id)) - Number(synonymOnly.has(b.doc_id)) || b.score - a.score
     filteredDirect.sort(compareHits)
     for (const h of filteredDirect) {
@@ -580,7 +613,7 @@ export function openDerivedIndex(dbPath) {
         const directDocIds = new Set(topDirect.map((h) => h.doc_id))
         const placeholders = selectedEntities.map(() => '?').join(', ')
         const hopSql =
-          `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, el.entity AS matched_entity ` +
+          `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, d.modified_at, el.entity AS matched_entity ` +
           `FROM entity_links el JOIN docs d ON d.record_id = el.record_id ` +
           `WHERE el.entity COLLATE NOCASE IN (${placeholders}) AND (${filter.whereSql})`
         const hopRows = db.prepare(hopSql).all(
@@ -625,7 +658,7 @@ export function openDerivedIndex(dbPath) {
           const docFeatures = getRowFeatures(row.rowid, row.text)
           const { cosine: ngramCosine } = featureSimilarity(queryFeatureSet, docFeatures.featureSet)
           const bestFromScore = Math.max(...sources.map((s) => s.fromScore))
-          const score = bestFromScore * 0.65 + 0.25 * ngramCosine
+          const score = (bestFromScore * 0.65 + 0.25 * ngramCosine) * freshness(row.modified_at, searchTime)
 
           expandedHits.push({
             doc_id: row.doc_id,

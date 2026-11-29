@@ -65,6 +65,24 @@ test('calendar retention, newest-day selection, and symlink refusal', t => {
   assert.throws(() => recordDailyNote(alternate, 'Tried to follow a directory symlink.', { now: date(12) }), /unsafe-directory/)
 })
 
+test('rendering labels local calendar days across month and year boundaries', t => {
+  const dir = workspace(t), now = new Date(2026, 0, 2, 0, 5)
+  for (const day of [31, 32, 33, 34]) {
+    recordDailyNote(dir, `Reviewed observation ${day}.`, { now: new Date(2025, 11, day, 23, 55) })
+  }
+  recordDailyNote(dir, 'Second observation today.', { now })
+  const render = renderRecentDailyNotes(dir, { now: now.toISOString() })
+  assert.deepEqual(render.split('\n').filter(line => line.startsWith('# ')), [
+    '# [今天 2026-01-02]',
+    '# [昨天 2026-01-01]',
+    '# [2天前 2025-12-31]',
+  ])
+  assert.match(render, /Reviewed observation 33\./)
+  assert.match(render, /Second observation today\./)
+  assert.doesNotMatch(render, /Reviewed observation 34\./)
+  assert.equal(renderRecentDailyNotes(dir, { now }), render)
+})
+
 test('secret/private text is rejected and framing is escaped within the UTF-8 cap', t => {
   const dir = workspace(t), now = date(1)
   assert.equal(recordDailyNote(dir, 'My home address is private.', { now }), false)
@@ -105,6 +123,46 @@ test('pending observations are session-local and only owner events can become no
   tracker.disposeSession(b)
   tracker.observeEvent(b, { type: 'turn/end' })
   assert.equal(tracker.render(b), '')
+})
+
+test('ecosystem sources, external principals, and synthetic wakeups never become notes', t => {
+  const dir = workspace(t), session = { id: 'owner' }
+  const tracker = createDailyNotesTracker({ resolveStoreDir: () => dir })
+  const endTurn = () => tracker.observeEvent(session, { type: 'turn/end' })
+  const rejected = [
+    ...['cron', 'schedule', 'notice', 'system', 'plugin', 'solopup-reminder', 'other', '', null]
+      .map(kind => owner('An automated observation.', { kind })),
+    ...[null, false, '', 'external', {}]
+      .map(principal => owner('An external observation.', { kind: 'user', principal })),
+    owner('An external observation without a source kind.', { principal: 'external' }),
+    ...[' [cron hourly] Check for updates.', '[heartbeat] Check for updates.', '\n[HEARTBEAT_CHECK] Tick.',
+      'HEARTBEAT', 'HEARTBEAT Check for updates.', 'Heartbeat: Check for updates.', 'HEARTBEAT_OK', 'scheduled_wakeup',
+      'CRON_WAKEUP: Check for updates.', '[system-reminder] Resume work.', 'SYSTEM_WAKE_UP: Resume work.']
+      .map(text => owner(text)),
+    { type: 'user/message', data: { message: { content: [
+      { type: 'text', text: '[Scheduled' }, { type: 'text', text: 'wakeup] Check for updates.' },
+    ] } } },
+  ]
+  for (const event of rejected) {
+    tracker.observeEvent(session, event)
+    endTurn()
+    assert.equal(existsSync(join(dir, 'daily')), false, JSON.stringify(event))
+  }
+
+  tracker.observeEvent(session, owner('Please review the heartbeat configuration.', { kind: 'user', principal: undefined }))
+  tracker.observeEvent(session, owner('[heartbeat] Check for updates.'))
+  endTurn()
+  tracker.observeEvent(session, owner('The schedule has changed.', {}))
+  endTurn()
+  tracker.observeEvent(session, { type: 'user/message', data: { message: {
+    content: [{ type: 'text', text: 'Please review the latest draft.' }],
+  } } })
+  endTurn()
+  assert.deepEqual(readRecentDailyNotes(dir).flatMap(day => day.entries.map(entry => entry.text)), [
+    'Please review the latest draft.',
+    'The schedule has changed.',
+    'Please review the heartbeat configuration.',
+  ])
 })
 
 test('managed apply renders completed observations through memory:daily without formal writes or LLM calls', t => {
