@@ -3,6 +3,7 @@ import {normalizeText,escapeFraming,findSecrets} from './security.mjs'
 import {normalizeObservationCertificate,observationRoots} from './tool-observations.mjs'
 import {meaningForScope} from './meaning.mjs'
 import {normalizeFieldLineage,inheritedRoots} from './field-lineage.mjs'
+import {privateMemory} from './privacy.mjs'
 const TYPES=['user','feedback','project','reference'],SOURCE_ORIGINS=['tool-context','quoted-extraction']
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
 function text(value, max, label) {
@@ -10,6 +11,19 @@ function text(value, max, label) {
   const clean = normalizeText(value).trim()
   if (!clean || clean.length > max || findSecrets(clean).length) throw new Error(`candidate-invalid-${label}`)
   return escapeFraming(clean)
+}
+
+/** Tags are retrieval metadata. Discard invalid or sensitive labels before publication. */
+export function normalizeMemoryTags(value) {
+  if (!Array.isArray(value)) return undefined
+  const tags = new Set()
+  for (const raw of value.slice(0, 8)) {
+    if (typeof raw !== 'string') continue
+    const tag = normalizeText(raw).replace(/\s+/gu, ' ').trim()
+    if (!tag || [...tag].length > 32 || /[\x00-\x1f\x7f]/.test(tag) || findSecrets(tag).length || privateMemory(tag)) continue
+    tags.add(escapeFraming(tag))
+  }
+  return tags.size ? [...tags] : undefined
 }
 
 function proposal(input, minimumQuoteLength = 8) {
@@ -27,9 +41,11 @@ function proposal(input, minimumQuoteLength = 8) {
   })
   const sources = [...new Set(evidence.map((e) => digest([sessionId, e.messageId])))].sort()
   const meaning=meaningForScope(input.meaning,input.scope)
-  const id = digest([input.type, input.scope, summary, sources,...(meaning===undefined?[]:[meaning])])
+  const tags = normalizeMemoryTags(input.tags)
+  const id = digest([input.type, input.scope, summary, sources,...(meaning===undefined?[]:[meaning]), ...(tags ? [{ tags }] : [])])
   return { id, type: input.type, scope: input.scope, summary,
     ...(meaning===undefined?{}:{meaning}),
+    ...(tags ? { tags } : {}),
     ...(input.detail === undefined ? {} : { detail: text(input.detail, 4000, 'detail') }),
     sessionId, evidence, sources, indexRevision: input.indexRevision }
 }

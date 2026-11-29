@@ -112,6 +112,8 @@ export function storeReview(dataRoot,name){
  if(absent(path))return digest(rows)
  for(const entry of readdirSync(path).sort()){
   if(entry==='projects'&&name==='.')continue
+  // Episodic observations are outside the reviewed source ledger.
+  if(entry==='daily'&&name!=='.')continue
   if(['.write.lock','.loaded.json','.diag.json','.capture-state.json','.capture-jobs.json','.capture-inputs.json',BINDING].includes(entry))continue
   const raw=safeFile(join(path,entry),2*1048576);if(raw===undefined)fail('changed-file');bytes+=Buffer.byteLength(raw);rows.push({name:entry,hash:hash(raw)})
   if(rows.length>512||bytes>32*1048576)fail('store-capacity')

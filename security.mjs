@@ -49,7 +49,7 @@ const INVISIBLE =
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]|\p{Cf}|[\u034F\uFE00-\uFE0F\u{E0100}-\u{E01EF}]|[\u{E0000}-\u{E007F}]/gu
 
 /** 框架自己的定界符，出现在内容里就是注入尝试。 */
-const FRAME_TOKENS = /<(\/?)(memory-store|system-reminder)/gi
+const FRAME_TOKENS = /<(\/?)(memory-store|system-reminder|recent-daily-notes)/gi
 
 /**
  * 注入前归一化：NFC + 去掉不可见字符。
@@ -115,7 +115,7 @@ export function escapeFraming(text) {
       // 先剥不可见字符再折叠：软连字符插在字母中间时，折叠前必须先去掉它
       const folded = foldConfusables(tag.replace(INVISIBLE, '')).toLowerCase()
       // 命中即把两端定界符都换成中性括号，且不改变标签内部原文
-      return /^<\/?\s*(memory-store|system-reminder)\b/.test(folded) ? `‹${tag.slice(1, -1)}›` : tag
+      return /^<\/?\s*(memory-store|system-reminder|recent-daily-notes)\b/.test(folded) ? `‹${tag.slice(1, -1)}›` : tag
     })
 }
 
@@ -126,7 +126,7 @@ export function escapeFraming(text) {
  */
 export function countFrameTokens(text) {
   const folded = foldConfusables(String(text).replace(INVISIBLE, ''))
-  return (folded.match(/<\/?\s*(memory-store|system-reminder)/gi) ?? []).length
+  return (folded.match(/<\/?\s*(memory-store|system-reminder|recent-daily-notes)/gi) ?? []).length
 }
 
 /** 敏感信息模式。命中即拒绝写入；读出时则打码。 */

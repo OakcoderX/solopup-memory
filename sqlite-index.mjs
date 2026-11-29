@@ -6,7 +6,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { normalizeText } from './security.mjs'
-import { extractEntities, normalizeQuery, tokenizeDocument } from './query-normalize.mjs'
+import { expandConceptSynonyms, extractEntities, normalizeQuery, tokenizeDocument } from './query-normalize.mjs'
 
 let DatabaseSync = null
 try {
@@ -51,6 +51,9 @@ const ENTITY_KIND_PRIORITY = {
   symbol: 3,
   explicit: 4,
 }
+
+const SEARCH_INDEX_VERSION = '2'
+const SYNONYM_WEIGHT = 0.55
 
 function escapeFtsTerm(term) {
   return `"${String(term).replace(/"/g, '""')}"`
@@ -183,6 +186,7 @@ export function openDerivedIndex(dbPath) {
       status TEXT,
       supersedes TEXT,
       text TEXT,
+      body TEXT,
       tokens TEXT
     );
     CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(
@@ -208,11 +212,15 @@ export function openDerivedIndex(dbPath) {
     db.exec("DELETE FROM meta WHERE key = 'revision';")
   }
 
+  if (!db.prepare('PRAGMA table_info(docs)').all().some(column => column.name === 'body')) {
+    db.exec('ALTER TABLE docs ADD COLUMN body TEXT; UPDATE docs SET body = text;')
+  }
+
   const getMetaStmt = db.prepare('SELECT value FROM meta WHERE key = ?')
   const setMetaStmt = db.prepare('INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)')
   const insertDocStmt = db.prepare(
-    'INSERT INTO docs(doc_id, scope, branch, edition, file, line, record_id, status, supersedes, text, tokens) ' +
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    'INSERT INTO docs(doc_id, scope, branch, edition, file, line, record_id, status, supersedes, text, body, tokens) ' +
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
   )
   const insertEntityStmt = db.prepare(
     'INSERT OR IGNORE INTO entity_links(record_id, entity, kind, negated) VALUES (?, ?, ?, ?)'
@@ -232,10 +240,11 @@ export function openDerivedIndex(dbPath) {
     const key = Number(rowid)
     let cached = featureCache.get(key)
     if (!cached) {
-      const { bigrams, trigrams } = tokenizeDocument(text)
+      const { bigrams, trigrams, concepts } = tokenizeDocument(text)
       cached = {
         bigrams,
         trigrams,
+        concepts,
         featureSet: new Set([...bigrams, ...trigrams]),
         lowerText: text.toLowerCase(),
       }
@@ -248,21 +257,21 @@ export function openDerivedIndex(dbPath) {
     if (entry) return entry
     entry = {
       fts: db.prepare(
-        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, ` +
+        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, ` +
         `-bm25(docs_fts) AS fts_raw ` +
         `FROM docs_fts JOIN docs d ON d.rowid = docs_fts.rowid ` +
         `WHERE docs_fts MATCH ? AND (${whereSql}) ` +
         `ORDER BY bm25(docs_fts) LIMIT ?`
       ),
       tri: db.prepare(
-        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, ` +
+        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, ` +
         `-bm25(docs_tri) AS tri_raw ` +
         `FROM docs_tri JOIN docs d ON d.rowid = docs_tri.rowid ` +
         `WHERE docs_tri MATCH ? AND (${whereSql}) ` +
         `ORDER BY bm25(docs_tri) LIMIT ?`
       ),
       substr: db.prepare(
-        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text ` +
+        `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body ` +
         `FROM docs d WHERE (${whereSql}) AND instr(lower(d.text), ?) > 0 LIMIT ?`
       ),
       hopWherePrefix: whereSql,
@@ -275,7 +284,7 @@ export function openDerivedIndex(dbPath) {
 
   function sync(revision, rows = []) {
     if (closed) throw new Error('Derived index is closed')
-    const revStr = String(revision ?? '')
+    const revStr = SEARCH_INDEX_VERSION + ':' + String(revision ?? '')
     const current = getMetaStmt.get('revision')
     if (current && current.value === revStr) {
       return { rebuilt: false }
@@ -287,7 +296,9 @@ export function openDerivedIndex(dbPath) {
       featureCache.clear()
       for (let i = 0; i < rows.length; i += 1) {
         const item = rows[i]
-        const text = normalizeText(String(item.text ?? ''))
+        const body = normalizeText(String(item.text ?? ''))
+        const tags = Array.isArray(item.tags) ? item.tags.filter(tag => typeof tag === 'string') : []
+        const text = tags.length ? normalizeText([body, ...tags].join('\n')) : body
         const docId = item.doc_id ?? item.docId ?? (item.file && item.line != null ? `${item.file}:${item.line}` : item.record_id ?? item.recordId ?? `doc_${i}`)
         const recordId = item.record_id ?? item.recordId ?? docId
         const scope = item.scope ?? null
@@ -297,18 +308,19 @@ export function openDerivedIndex(dbPath) {
         const line = item.line ?? null
         const status = item.status ?? 'active'
         const supersedes = item.supersedes ?? null
-        const { bigrams, trigrams, tokenString } = tokenizeDocument(text)
+        const { bigrams, trigrams, concepts, tokenString } = tokenizeDocument(text)
 
-        const info = insertDocStmt.run(docId, scope, branch, edition, file, line, recordId, status, supersedes, text, tokenString)
+        const info = insertDocStmt.run(docId, scope, branch, edition, file, line, recordId, status, supersedes, text, body, tokenString)
         featureCache.set(Number(info.lastInsertRowid), {
           bigrams,
           trigrams,
+          concepts,
           featureSet: new Set([...bigrams, ...trigrams]),
           lowerText: text.toLowerCase(),
         })
 
         if (recordId != null) {
-          const entities = extractEntities(text)
+          const entities = extractEntities(body)
           if (Array.isArray(item.entities)) {
             for (const extra of item.entities) {
               if (!extra) continue
@@ -366,6 +378,7 @@ export function openDerivedIndex(dbPath) {
       }
     }
     const ftsTerms = [...idTerms, ...regularTerms, ...stopTerms].slice(0, 32)
+    const synonymTerms = expandConceptSynonyms([...parsed.clauses, ...parsed.bigrams])
     const triTerms = [...parsed.trigrams]
       .filter((t) => [...t].length >= 3)
       .slice(0, 24)
@@ -386,8 +399,10 @@ export function openDerivedIndex(dbPath) {
           status: row.status,
           supersedes: row.supersedes,
           text: row.text,
+          body: row.body,
           ftsRaw: 0,
           triRaw: 0,
+          synonymRaw: 0,
         }
         candidates.set(row.rowid, entry)
       }
@@ -423,15 +438,24 @@ export function openDerivedIndex(dbPath) {
       }
     }
 
+    if (synonymTerms.size) {
+      const match = [...synonymTerms].map(escapeFtsTerm).join(' OR ')
+      for (const row of stmts.fts.all(match, ...filter.params, candidateLimit)) {
+        upsertCandidate(row, 'synonymRaw', Math.max(0, Number(row.fts_raw) || 0))
+      }
+    }
+
     if (candidates.size === 0) {
       return { hits: [], expandedCount: 0, engine: 'sqlite-fts5' }
     }
 
     let maxFts = 0
     let maxTri = 0
+    let maxSynonym = 0
     for (const c of candidates.values()) {
       if (c.ftsRaw > maxFts) maxFts = c.ftsRaw
       if (c.triRaw > maxTri) maxTri = c.triRaw
+      if (c.synonymRaw > maxSynonym) maxSynonym = c.synonymRaw
     }
 
     const queryFeatureSet = new Set([...parsed.bigrams, ...parsed.trigrams])
@@ -444,6 +468,7 @@ export function openDerivedIndex(dbPath) {
     const isMultiTermQuery = parsed.bigrams.size >= 2 || clausesLower.length >= 2
 
     const directHits = []
+    const synonymOnly = new Set()
     for (const c of candidates.values()) {
       const ftsNorm = maxFts > 0 ? c.ftsRaw / maxFts : 0
       const triNorm = maxTri > 0 ? c.triRaw / maxTri : 0
@@ -455,6 +480,8 @@ export function openDerivedIndex(dbPath) {
         (acc, tri) => acc + (docFeatures.trigrams.has(tri) ? 1 : 0),
         0,
       )
+      const synonymMatch = c.synonymRaw > 0 && [...docFeatures.concepts].some(term => synonymTerms.has(term))
+      const synonymScore = synonymMatch ? SYNONYM_WEIGHT * (0.50 * c.synonymRaw / maxSynonym + 0.25 * triNorm + 0.25 * ngramCosine) : 0
       const score = 0.50 * ftsNorm + 0.25 * triNorm + 0.25 * ngramCosine + exactBonus
 
       directHits.push({
@@ -467,7 +494,7 @@ export function openDerivedIndex(dbPath) {
         record_id: c.record_id,
         status: c.status,
         supersedes: c.supersedes,
-        text: c.text,
+        text: c.body,
         score,
         ftsNorm,
         triNorm,
@@ -475,6 +502,7 @@ export function openDerivedIndex(dbPath) {
         exactBonus,
         viaHop: null,
         supersededPath: false,
+        _synonymScore: synonymScore,
         _overlap: overlap,
         _distinctBigrams: distinctBigrams,
         _hanTrigramMatches: hanTrigramMatches,
@@ -482,23 +510,27 @@ export function openDerivedIndex(dbPath) {
     }
 
     directHits.sort((a, b) => b.score - a.score)
-    let filteredDirect = directHits
-    if (directHits.length > 0) {
-      const topScore = directHits[0].score
-      filteredDirect = directHits.filter((h) => {
-        if (h.exactBonus > 0) return true
-        if (h._distinctBigrams === 0 && h._hanTrigramMatches === 0) return false
-        if (isMultiTermQuery) {
-          if (h._distinctBigrams < 2 && h._hanTrigramMatches === 0) return false
-          if (clausesLower.length >= 2) {
-            if (h._overlap <= 1 && (queryFeatureSet.size >= 5 || topScore >= 0.45)) return false
-            if (topScore >= 0.5 && h.ngramCosine < 0.14 && h.score < topScore * 0.25) return false
-          }
-        }
-        return true
-      })
+    const topScore = directHits[0]?.score ?? 0
+    const lexicalMatch = h => {
+      if (h.exactBonus > 0) return true
+      if (h._distinctBigrams === 0 && h._hanTrigramMatches === 0) return false
+      if (!isMultiTermQuery) return true
+      if (h._distinctBigrams < 2 && h._hanTrigramMatches === 0) return false
+      if (clausesLower.length < 2) return true
+      if (h._overlap <= 1 && (queryFeatureSet.size >= 5 || topScore >= 0.45)) return false
+      return !(topScore >= 0.5 && h.ngramCosine < 0.14 && h.score < topScore * 0.25)
     }
+    const filteredDirect = directHits.filter(h => {
+      if (lexicalMatch(h)) return true
+      if (!h._synonymScore) return false
+      synonymOnly.add(h.doc_id)
+      h.score = h._synonymScore
+      return true
+    })
+    const compareHits = (a, b) => Number(synonymOnly.has(a.doc_id)) - Number(synonymOnly.has(b.doc_id)) || b.score - a.score
+    filteredDirect.sort(compareHits)
     for (const h of filteredDirect) {
+      delete h._synonymScore
       delete h._overlap
       delete h._distinctBigrams
       delete h._hanTrigramMatches
@@ -548,7 +580,7 @@ export function openDerivedIndex(dbPath) {
         const directDocIds = new Set(topDirect.map((h) => h.doc_id))
         const placeholders = selectedEntities.map(() => '?').join(', ')
         const hopSql =
-          `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, el.entity AS matched_entity ` +
+          `SELECT d.rowid, d.doc_id, d.scope, d.branch, d.edition, d.file, d.line, d.record_id, d.status, d.supersedes, d.text, d.body, el.entity AS matched_entity ` +
           `FROM entity_links el JOIN docs d ON d.record_id = el.record_id ` +
           `WHERE el.entity COLLATE NOCASE IN (${placeholders}) AND (${filter.whereSql})`
         const hopRows = db.prepare(hopSql).all(
@@ -605,7 +637,7 @@ export function openDerivedIndex(dbPath) {
             record_id: row.record_id,
             status: row.status,
             supersedes: row.supersedes,
-            text: row.text,
+            text: row.body,
             score,
             ftsNorm: 0,
             triNorm: 0,
@@ -642,7 +674,7 @@ export function openDerivedIndex(dbPath) {
       }
     }
 
-    allHits.sort((a, b) => Number(a.supersededPath) - Number(b.supersededPath) || b.score - a.score)
+    allHits.sort((a, b) => Number(a.supersededPath) - Number(b.supersededPath) || compareHits(a, b))
     const hits = allHits.slice(0, limit)
     const expandedCount = hits.filter((h) => h.viaHop !== null).length
 

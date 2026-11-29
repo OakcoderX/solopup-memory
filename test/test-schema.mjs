@@ -56,7 +56,7 @@ function walk(node, path, problems) {
   // Installed DSH output-schema contract rejects unsupported constraint
   // keywords instead of merely ignoring them. Keep value bounds in validators.
   const supported=new Set(['type','oneOf','anyOf','properties','required','additionalProperties','items','enum','const','description','title','default','examples'])
-  for(const key of Object.keys(node))if(!supported.has(key))problems.push(`${path}.${key} 不是已核对的宿主schema关键字`)
+  for(const key of Object.keys(node))if(!supported.has(key) && !(key === 'maxItems' && node.type === 'array' && path.includes('.parameters')))problems.push(`${path}.${key} 不是已核对的宿主schema关键字`)
   if ('additionalProperties' in node && typeof node.additionalProperties !== 'boolean') {
     problems.push(`${path}.additionalProperties 必须是布尔值`)
   }

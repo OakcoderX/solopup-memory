@@ -3,6 +3,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { optionalService } from './host-services.mjs'
 
 export const MEMORY_CONTEXT_NAME = 'memory:index'
+export const DAILY_CONTEXT_NAME = 'memory:daily'
+const ownedName = name => name === MEMORY_CONTEXT_NAME || name === DAILY_CONTEXT_NAME
 export const HISTORY_PROJECTION_KEY = 'dsh-memory:context-history'
 const MAX_TRACKED = 4096
 const SNAPSHOT_HEADER = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.'
@@ -13,9 +15,9 @@ const REMINDER_HEADERS = [
 const CLEARED = '[dsh-memory] The memory:index section of this historical snapshot has been removed.'
 const fail = (code) => { throw new Error(code) }
 const sectionOwned = (message) => message?.source?.kind === 'runtime-context' &&
-  Array.isArray(message.source.sections) && message.source.sections.some(s => s?.name === MEMORY_CONTEXT_NAME)
+  Array.isArray(message.source.sections) && message.source.sections.some(s => ownedName(s?.name))
 const framed = (message) => message?.source?.kind === 'runtime-context' &&
-  message.content?.some(b => b?.type === 'text' && typeof b.text === 'string' && b.text.includes('<memory-store>'))
+  message.content?.some(b => b?.type === 'text' && typeof b.text === 'string' && ['<memory-store>', '<recent-daily-notes>'].some(tag => b.text.includes(tag)))
 
 function joinSections(sections, header) {
   if (!sections.length) return CLEARED
@@ -64,26 +66,33 @@ function ownedSnapshot(message) {
   const sections=message.source.sections
   if(message.role!=='user' || message.content?.length!==1 || message.content[0]?.type!=='text' ||
     sections.some(s=>!s || typeof s.name!=='string' || typeof s.text!=='string') ||
-    sections.filter(s=>s.name===MEMORY_CONTEXT_NAME).length!==1) fail('memory-context-render-mismatch')
+    [MEMORY_CONTEXT_NAME, DAILY_CONTEXT_NAME].some(name => sections.filter(s => s.name === name).length > 1)) fail('memory-context-render-mismatch')
   const text = message.content[0].text
   const header = [SNAPSHOT_HEADER, ...REMINDER_HEADERS].find(candidate => text === joinSections(sections, candidate))
   if (!header) fail('memory-context-render-mismatch')
   const memory = sections.find(section => section.name === MEMORY_CONTEXT_NAME)
-  return { header, memory }
+  const daily = sections.find(section => section.name === DAILY_CONTEXT_NAME)
+  return { header, memory, daily }
 }
 
-export function reconcileMemoryContext(session, state, currentText) {
+export function reconcileMemoryContext(session, state, currentText, renderDaily = () => '') {
   if(typeof session?.deriveMessages!=='function')return{replaced:0}
   const visible=session.deriveMessages().map(message=>({message,owned:ownedSnapshot(message)})).filter(row=>row.owned!==undefined)
   if(!visible.length)return{replaced:0}
-  if(visible.length===1&&visible[0].owned.memory.text===currentText)return{replaced:0}
+  const currentDaily = visible.some(row => row.owned.daily) ? renderDaily(session) : ''
+  const indexCount = visible.filter(row => row.owned.memory).length
+  const dailyCount = visible.filter(row => row.owned.daily).length
+  const stale = visible.filter(({owned}) =>
+    (owned.memory && (indexCount > 1 || owned.memory.text !== currentText)) ||
+    (owned.daily && (dailyCount > 1 || owned.daily.text !== currentDaily)))
+  if (!stale.length) return { replaced: 0 }
   if(!state || state.overflow)fail(state?.overflow?'memory-context-history-limit':'memory-context-history-unavailable')
   const byId=new Map(state.nodes.map(row=>[row.id,row.seq])), active=new Set(session.surface?.nodes??[])
   // Validate every replacement before the first append; never guess a source seq.
-  const plans=visible.map(({message,owned})=>{
+  const plans=stale.map(({message,owned})=>{
     const seq=byId.get(message.id)
     if(!Number.isSafeInteger(seq)||!active.has(seq))fail('memory-context-unmapped-history')
-    const sections=message.source.sections.filter(s=>s.name!==MEMORY_CONTEXT_NAME).map(s=>({...s}))
+    const sections=message.source.sections.filter(s => !ownedName(s.name)).map(s=>({...s}))
     const replacement={id:randomUUID(),role:'user',content:[{type:'text',text:joinSections(sections,owned.header)}],
       source:sections.length?{...message.source,sections}:{kind:'runtime-context'}}
     return{seq,replacement}
@@ -96,16 +105,21 @@ export function reconcileMemoryContext(session, state, currentText) {
 }
 
 /** Requests are frozen by the host: reject stale inputs instead of editing them. */
-export function assertCurrentMemoryRequest(messages,currentText) {
+export function assertCurrentMemoryRequest(messages,currentText, renderDaily = () => '') {
   const contexts=(messages??[]).map(ownedSnapshot).filter(context=>context!==undefined)
   // Other providers may change after our boundary check and cause the host to
   // append an otherwise identical memory section. Duplication alone is safe;
   // every retained copy must still equal the current memory view.
-  if(contexts.some(context=>context.memory.text!==currentText))fail('memory-context-stale-request')
-  return contexts.length
+  if(contexts.some(context=>context.memory && context.memory.text!==currentText))fail('memory-context-stale-request')
+  const daily = contexts.filter(context => context.daily)
+  if (daily.length) {
+    const currentDaily = renderDaily()
+    if (daily.some(context => context.daily.text !== currentDaily)) fail('memory-context-stale-request')
+  }
+  return contexts.filter(context => context.memory).length
 }
 
-export function setupMemoryHistory(ctx,render,onVerifiedRequest) {
+export function setupMemoryHistory(ctx,render,onVerifiedRequest,renderDaily) {
   const projections = optionalService(ctx, 'sessionProjections')
   if(typeof projections?.register!=='function')return{available:false,observe:()=>{}}
   const registration=projections.register(memoryContextProjection())
@@ -119,12 +133,12 @@ export function setupMemoryHistory(ctx,render,onVerifiedRequest) {
       ? session=>handle.stateOf(session)
       : typeof projections.stateOf==='function'
         ? session=>projections.stateOf(session,HISTORY_PROJECTION_KEY)
-        : undefined, onVerifiedRequest)
+        : undefined, onVerifiedRequest,renderDaily)
   }
   return typeof registration?.then==='function'?Promise.resolve(registration).then(ready):ready(registration)
 }
 
-function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest) {
+function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily) {
   if(!stateOf)fail('memory-context-reader-unavailable')
   const sessions=new Map()
   const cwdFor=(session,fallback)=>typeof ctx.workingDirectory?.get==='function'?ctx.workingDirectory.get(session):fallback
@@ -133,7 +147,7 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest) {
     if(!session)fail('memory-context-session-unavailable')
     const cwd=cwdFor(session)
     sessions.set(session.id,{ref:new WeakRef(session),cwd})
-    reconcileMemoryContext(session,stateOf(session),render(cwd,session))
+    reconcileMemoryContext(session,stateOf(session),render(cwd,session),renderDaily)
     return next()
   }
   // Run before pre-step consumers (including summarizers), then recheck at
@@ -148,7 +162,7 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest) {
       if(!session)fail('memory-context-session-unavailable')
       let rules
       const text = render(cwdFor(session, stored.cwd), session, currentRules => { rules = currentRules })
-      const copies = assertCurrentMemoryRequest(request.messages, text)
+      const copies = assertCurrentMemoryRequest(request.messages, text, () => renderDaily?.(session) ?? '')
       if (copies && text && rules && !request.signal?.aborted) {
         const sha256 = createHash('sha256').update(text).digest('hex')
         onVerifiedRequest?.({ session, sha256, rules })

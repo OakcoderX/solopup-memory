@@ -14,7 +14,7 @@ import { buildTaskBrief, clearTaskBriefCache } from './task-brief.mjs'
 import { readWorkspaceHistorySources, searchWorkspaceHistory, strictWorkspaceSourceAvailable, workspaceHistoryAvailable } from './workspace-history.mjs'
 import {privateMemory,publicMemoryRecords,publicMemoryIndex,PRIVATE_MEMORY_NOTICE} from './privacy.mjs'
 import {nativeOwnerEvidence,validateNativeWrite} from './native-write-validation.mjs'
-import {toolProposal} from './source-record.mjs'
+import {toolProposal,normalizeMemoryTags} from './source-record.mjs'
 import {revisionMode,prepareValueRevision,inheritedRoots} from './field-lineage.mjs'
 import {isRevisionAdmissionError} from './revision-admission.mjs'
 /**
@@ -31,6 +31,7 @@ import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { rankLines } from './retrieval.mjs'
 import { createMemoryIndexCache, sqliteAvailable } from './sqlite-index.mjs'
+import { createDailyNotesTracker } from './daily-notes.mjs'
 import { normalizeQuery } from './query-normalize.mjs'
 import { stageCandidate, candidateSnapshot, sourceLedgerStatus, prepareToolWrite, toolSupersessionLine, candidateReview, publishReviewedCandidate, sourceWithdrawalReview, sourceWithdrawalReviewKey, publishSourceWithdrawal, publishSourceWithdrawalKey, withdrawalPolicy, evidenceWithdrawn } from './candidates.mjs'
 import {assertRelationTargets} from './belief-revision.mjs'
@@ -700,7 +701,7 @@ function storeSizeLocal(dir) {
   const walk = (current, depth) => {
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       if (entry.name.startsWith('.')) continue
-      if (depth === 0 && entry.name === 'projects') continue
+      if (depth === 0 && ['projects', 'daily'].includes(entry.name)) continue
       const full = join(current, entry.name)
       if (entry.isDirectory()) {
         walk(full, depth + 1)
@@ -854,7 +855,7 @@ function resolveTarget(args, exec) {
   if (supersedes !== undefined && supersedes.length === 0) {
     parameterError('supersedes 不能是空串')
   }
-  return { type, summary, scope, dir, line, detail, expires, supersedes, meaning:normalizeMeaning(args.meaning),revisionMode:revisionMode(args.revisionMode,supersedes) }
+  return { type, summary, scope, dir, line, detail, tags: normalizeMemoryTags(args.tags), expires, supersedes, meaning:normalizeMeaning(args.meaning),revisionMode:revisionMode(args.revisionMode,supersedes) }
 }
 
 /** 执行一次记忆写入。 */
@@ -863,7 +864,7 @@ function storeRevisionLocal(dir) {
 }
 
 const REVIEW_LOCK = Symbol('private-review-lock')
-function writeMemoryLocal({ type, dir, line, detail, summary, expires, supersedes, exactSupersedes, meaning, provenance, scope = 'project', revisionGuard, lockToken, reviewWrite, reviewRecord, publicationFault }) {
+function writeMemoryLocal({ type, dir, line, detail, summary, tags, expires, supersedes, exactSupersedes, meaning, provenance, scope = 'project', revisionGuard, lockToken, reviewWrite, reviewRecord, publicationFault }) {
   meaning=assertMeaningSatisfiable(meaningForScope(meaning,scope))
   if(meaning!==undefined&&!['tool-context','quoted-extraction'].includes(provenance?.basis)&&!(lockToken===REVIEW_LOCK&&reviewWrite))throw new Error('memory-meaning-needs-source-publication')
   ensureStoreDir(dir)
@@ -1015,7 +1016,7 @@ function writeMemoryLocal({ type, dir, line, detail, summary, expires, supersede
     const tracked = ['tool-context', 'quoted-extraction'].includes(provenance?.basis) ? prepareToolWrite(dir, {
       origin: provenance.basis,
       type, scope, summary: escapeFraming(normalizeText(summary ?? summaryOf(cleanLine))).trim(),
-      ...(hasTopicDetail(cleanDetail) ? { detail: cleanDetail.trim() } : {}), expires,
+      ...(hasTopicDetail(cleanDetail) ? { detail: cleanDetail.trim() } : {}), tags, expires,
       sessionId: provenance.sessionId, evidence: provenance.evidence, callHash: provenance.callHash,
       indexRevision: storeRevision(dir), indexLine: cleanLine, meaning, observation:provenance?.observation,fieldLineage:provenance?.fieldLineage,
     }, supersededLine, next) : undefined
@@ -1544,6 +1545,8 @@ function searchScopedStoresLocal(stores, query, options = {}) {
     // return the unlabelled continuation of a recognized private paragraph.
     if(file.name!=='MEMORY.md'&&options.includePrivate!==true&&privateMemory(text))continue
     let lineNumber = 0
+    const taggedByLine = mode === 'ranked' && file.name === 'MEMORY.md'
+      ? new Map(file.owned.filter(item => item.tags && item.indexLine).map(item => [item.indexLine, item])) : undefined
     const filtered=filterWithdrawn(text,file.policy,file.name==='MEMORY.md'),details=file.name==='MEMORY.md'?undefined:detailedMeanings(file.owned,filtered)
     for (const raw of filtered.split('\n')) {
       lineNumber += 1
@@ -1557,7 +1560,9 @@ function searchScopedStoresLocal(stores, query, options = {}) {
       const evidence=file.name==='MEMORY.md'&&record?.evidence?.length&&!privateMemory(record)?record.evidence.slice(0,2).filter(item=>typeof item?.messageId==='string'&&typeof item?.quote==='string'&&item.quote.trim()&&!privateMemory(item.quote)).map(item=>({messageId:sanitizeForInjection(item.messageId),quote:sanitizeForInjection(clipUtf8(item.quote,360))})):undefined
       const evidenceExtra=evidence?.length?{evidence}:{}
       if (mode === 'ranked') {
-        if (raw.trim().startsWith('- [') || file.name !== 'MEMORY.md') candidates.push({ file: file.key, line: lineNumber, text: raw.trim(),...annotation,...evidenceExtra })
+        const tagged = record?.tags ? record : taggedByLine?.get(raw.trim())
+        const tags = tagged && (options.includePrivate === true || !privateMemory(tagged)) ? tagged.tags : undefined
+        if (raw.trim().startsWith('- [') || file.name !== 'MEMORY.md') candidates.push({ file: file.key, line: lineNumber, text: raw.trim(), tags,...annotation,...evidenceExtra })
         continue
       }
       if (!normalizeText(raw).includes(needle)&&record?.id!==needle) continue
@@ -1582,7 +1587,7 @@ function searchScopedStoresLocal(stores, query, options = {}) {
         const rows = []
         for (const row of candidates) {
           const recordId = row.interpretation?.recordId ?? `${row.file}:${row.line}`
-          revHash.update(`${row.file}\0${row.line}\0${recordId}\0${row.text}\n`)
+          revHash.update(JSON.stringify([row.file, row.line, recordId, row.text, row.tags]))
           rows.push({
             doc_id: `${row.file}:${row.line}`,
             record_id: recordId,
@@ -1591,6 +1596,7 @@ function searchScopedStoresLocal(stores, query, options = {}) {
             line: row.line,
             status: 'active',
             text: row.text,
+            tags: row.tags,
           })
         }
         const idx = sqliteIndexCache.get(cacheKey, revHash.digest('hex'), rows)
@@ -2120,6 +2126,7 @@ function defineWriteTool(ctx, sourceInputs, config, receipts) {
         },
         summary: { type: 'string', description: '一行结论，会进 MEMORY.md 索引' },
         detail: { type: 'string', description: '可选细节，追加到同类型的主题文件' },
+        tags: { type: 'array', items: { type: 'string' }, maxItems: 8, description: '可选检索标签，每项最多32字' },
         observation:OBSERVATION_REFERENCE_SCHEMA,
         meaning: {...MEANING_SCHEMA,description:'认识层与适用条件；claim尚未独立核实，belief暂定，value不证明事实或授权。条件是精确键值且全部须满足；任一except命中则不适用。情境若同时限定任务与听众/阶段，必须同时保存：反馈用task=review，解释概念用task=explain_concept，再加audience或document_kind；不能只存听众/阶段。身份与分工claim不添加这些条件。'},
         expires: {
@@ -3286,7 +3293,7 @@ export function apply(ctx, config = {}) {
     ctx.workingDirectory.get(session)
   const canRegisterTools = !health.degrade.some((line) => line.startsWith('tools'))
   const startup=startManagedRuntime(storeRoot())
-  let taskMemory
+  let taskMemory, dailyNotes
   const renderForRuntime=(cwd,session,observeRules)=>{
     if(startup.state!=='managed')return runtimeContextNotice({state:startup.state,code:startup.code})
     try{
@@ -3308,7 +3315,7 @@ export function apply(ctx, config = {}) {
 
   const history = setupMemoryHistory(ctx, renderForRuntime, ({ session, sha256, rules }) => {
     taskMemory?.observeContext(session, sha256, rules)
-  })
+  }, session => dailyNotes?.render(session) ?? '')
   // The host waits for apply(): no contexts, tools or success marker are
   // published until an asynchronous projection registration has succeeded.
   return typeof history?.then === 'function' ? history.then(activate) : activate(history)
@@ -3317,6 +3324,22 @@ export function apply(ctx, config = {}) {
   if (ctx.fiber?.uid === null) return
   let calls = 0
   const workingMemory = createWorkingMemory()
+  if (startup.state === 'managed' && resolveCwd) {
+    dailyNotes = createDailyNotesTracker({
+      config: config.dailyNotes,
+      resolveStoreDir(session, writing = false) {
+        const cwd = resolveCwd(session)
+        if (typeof cwd !== 'string' || !cwd) return undefined
+        const root = storeRoot()
+        const dir = projectStoreDir(root, findProjectRoot(cwd))
+        return writing ? ensureManagedProject(root, dir) : dir
+      },
+    })
+    ctx.systemPrompt.context({
+      name: 'memory:daily', order: CONTEXT_ORDER + 3, required: false,
+      interpolate: false, text: context => dailyNotes.render(context?.agent?.session),
+    })
+  }
   if (startup.state === 'managed' && typeof ctx.on === 'function' && (resolveCwd || memoryHistory.available)) {
     taskMemory = trackTaskMemory(ctx, {
       workspaceFor: session => realpathSync(resolveCwd?.(session)),
@@ -3420,6 +3443,7 @@ export function apply(ctx, config = {}) {
   ctx.on?.('agent/pre-step', (input, next) => { if (inputsActive && captureSessionEligible(input?.agent?.session)) {inputTracker.preStep(input);observations.preStep(input)} return next() })
   ctx.on?.('session/event', (session, event) => {
     if (!inputsActive || !captureSessionEligible(session)) return
+    dailyNotes?.observeEvent(session, event)
     taskMemory?.event(session, event)
     inputTracker.event(session, event)
     observations.event(session, event)
@@ -3431,6 +3455,7 @@ export function apply(ctx, config = {}) {
     observations.disposeSession(session)
     taskMemory?.disposeSession(session)
     workingMemory.disposeSession(session)
+    dailyNotes?.disposeSession(session)
   })
   ctx.effect?.(() => () => { inputsActive = false;inputLifetime.abort();observations.dispose() })
   const sourceInputs = { llmSnapshot:()=>nativeLlm.refresh(),forExecution(exec) { if (!inputsActive) throw new Error('memory-tool-inputs-disposed'); return inputTracker.forExecution(exec) },forValidation(exec){if(!inputsActive)throw Error('memory-tool-inputs-disposed');return inputTracker.forValidation(exec)},signalFor(exec){let controller=sessionLifetimes.get(exec.agent.session);if(!controller){controller=new AbortController();sessionLifetimes.set(exec.agent.session,controller)}return AbortSignal.any([inputLifetime.signal,controller.signal,...exec.signal?[exec.signal]:[]])},observationForExecution(exec,reference,owner){if(!inputsActive)throw Error('memory-tool-inputs-disposed');return observations.forExecution(exec,reference,owner)},availableForExecution(exec){if(!inputsActive)throw Error('memory-tool-inputs-disposed');inputTracker.forExecution(exec);return observations.availableForExecution(exec)} }
@@ -3511,6 +3536,7 @@ export function apply(ctx, config = {}) {
             tools,
             degraded: startup.state==='managed'?health.degrade:[...health.degrade,'sourceControl: '+startup.code],
             autoCapture,
+            dailyNotes: config.dailyNotes,
             dream,
           },
           null,

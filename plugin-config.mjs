@@ -1,11 +1,15 @@
 /** Synchronous Standard Schema V1, consumed by Cordis without a second runtime. */
 import { dirname, isAbsolute, resolve } from 'node:path'
+import { DEFAULT_DAILY_NOTES } from './daily-notes.mjs'
+
+export { DEFAULT_DAILY_NOTES }
 
 export const DEFAULT_AUTO_CAPTURE = Object.freeze({ enabled: true, everyTurns: 4, maxEntries: 3, maxTokens: 800, maxInputBytes: 24 * 1024, timeoutMs: 25000 })
 export const DEFAULT_DREAM = Object.freeze({
   enabled: false, autoApply: false, projects: Object.freeze([]), idleMs: 20 * 60_000,
   timeoutMs: 180_000, maxDailyAttempts: 2, maxDailyTokens: 12_000,
 })
+const dailyLimits = { retentionDays: [1, 90], maxDaysInContext: [1, 14], maxEntriesPerDay: [1, 50], maxContextBytes: [200, 4000] }
 const dreamLimits = {
   idleMs: [1_000, 7 * 86_400_000], timeoutMs: [1_000, 180_000],
   maxDailyAttempts: [1, 10], maxDailyTokens: [2_000, 60_000],
@@ -20,7 +24,7 @@ function validate(input) {
   const issues = []
   const issue = (field, message) => issues.push({ message, path: field ? ['autoCapture', field] : [] })
   if (!object(input)) return { issues: [{ message: 'Plugin configuration must be an object.' }] }
-  if (Object.keys(input).some(key => !['autoCapture', 'dream', 'deliveryReview'].includes(key))) issue(undefined, 'Unknown plugin configuration field.')
+  if (Object.keys(input).some(key => !['autoCapture', 'dream', 'deliveryReview', 'dailyNotes'].includes(key))) issue(undefined, 'Unknown plugin configuration field.')
   if (input.deliveryReview !== undefined && typeof input.deliveryReview !== 'boolean') {
     issues.push({ message: 'deliveryReview must be a boolean.', path: ['deliveryReview'] })
   }
@@ -59,11 +63,21 @@ function validate(input) {
       dreamIssue(key, 'provider and model must be supplied together when dream is enabled.')
     }
   }
+  const dailyNotes = input.dailyNotes === undefined ? {} : input.dailyNotes
+  const dailyIssue = (key, message) => issues.push({ message, path: ['dailyNotes', ...(key ? [key] : [])] })
+  if (!object(dailyNotes)) return { issues: [...issues, { message: 'dailyNotes must be an object.', path: ['dailyNotes'] }] }
+  if (Object.keys(dailyNotes).some(key => !Object.hasOwn(DEFAULT_DAILY_NOTES, key))) dailyIssue(undefined, 'Unknown dailyNotes configuration field.')
+  if (dailyNotes.enabled !== undefined && typeof dailyNotes.enabled !== 'boolean') dailyIssue('enabled', 'enabled must be a boolean.')
+  for (const [key, [min, max]] of Object.entries(dailyLimits)) {
+    const value = dailyNotes[key]
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < min || value > max)) dailyIssue(key, `${key} must be an integer between ${min} and ${max}.`)
+  }
   if (issues.length) return { issues }
   const supplied = Object.fromEntries(Object.entries(provided).filter(([, value]) => value !== undefined))
   const dreamSupplied = Object.fromEntries(Object.entries(dream).filter(([, value]) => value !== undefined))
   return { value: {
     deliveryReview: input.deliveryReview ?? true,
+    dailyNotes: { ...DEFAULT_DAILY_NOTES, ...Object.fromEntries(Object.entries(dailyNotes).filter(([, value]) => value !== undefined)) },
     autoCapture: { ...DEFAULT_AUTO_CAPTURE, ...supplied, ...(routed ? { provider: provided.provider.trim(), model: provided.model.trim() } : {}) },
     dream: { ...DEFAULT_DREAM, ...dreamSupplied, projects: projects.map(path => resolve(path)), ...(dreamRoute ? { provider: dream.provider.trim(), model: dream.model.trim() } : {}) },
   } }

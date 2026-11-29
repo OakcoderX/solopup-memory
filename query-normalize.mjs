@@ -9,6 +9,43 @@ import { foldEnglishInflection } from './retrieval.mjs'
 const PUNCTUATION_RE = /[？?!！。，,、；;：:""''“”‘’（）()《》【】\[\]「」『』…—–~·/\\]+/g
 const EDGE_SYMBOL_RE = /(?<![\p{L}\p{N}])[-_.]+|[-_.]+(?![\p{L}\p{N}])/gu
 
+// These are retrieval cues, not assertions that two terms mean the same thing in every context.
+const CONCEPT_GROUPS = [
+  ['称呼', '昵称', '叫我', 'nickname', 'name'],
+  ['风格', '画风', '调性', 'style', 'tone'],
+  ['克制', '简洁', '不花哨', '素雅', 'minimal', 'concise', 'restrained', 'understated'],
+  ['艳丽', '鲜艳', 'vivid', 'colorful', 'colourful'],
+  ['颜色', '配色', '调色', 'color', 'colour', 'palette', 'grade'],
+  ['预算', '费用', '价格', 'budget', 'cost', 'price', 'expense'],
+  ['偏好', '习惯', 'preference', 'habit'],
+  ['交付', '输出', '格式', 'delivery', 'output', 'format'],
+  ['淘汰', '弃用', '旧版', '不要用', 'deprecated', 'obsolete', 'retired'],
+]
+const CONCEPT_BY_TERM = new Map(CONCEPT_GROUPS.flatMap(aliases => aliases.map(term => [term, aliases])))
+const HAN_CONCEPT = new RegExp([...CONCEPT_BY_TERM.keys()].filter(term => /^\p{Script=Han}/u.test(term)).join('|'), 'gu')
+
+function conceptTerms(tokens) {
+  const terms = new Set()
+  for (const token of tokens) {
+    const lower = token.toLowerCase()
+    if (CONCEPT_BY_TERM.has(lower)) terms.add(lower)
+    else if (/\p{Script=Han}/u.test(lower)) {
+      for (const [term] of lower.matchAll(HAN_CONCEPT)) terms.add(term)
+    }
+  }
+  return terms
+}
+
+/** Expand concept cues once. Literal terms retain their original lexical weight. */
+export function expandConceptSynonyms(tokens) {
+  const literal = conceptTerms(tokens)
+  const expanded = new Set()
+  for (const term of literal) {
+    for (const alias of CONCEPT_BY_TERM.get(term)) if (!literal.has(alias)) expanded.add(alias)
+  }
+  return expanded
+}
+
 /**
  * High-frequency Chinese question/filler phrases stripped only when substantive terms remain.
  * Ordered longest-first for multi-character phrases; single-character particles handled separately.
@@ -204,7 +241,8 @@ export function tokenizeDocument(text) {
   const noPunct = stripPunctuation(normalized)
   const clauses = extractClauses(noPunct)
   const { bigrams, trigrams } = buildNgrams(clauses)
-  const allTerms = new Set([...bigrams, ...clauses.map((c) => c.toLowerCase())])
+  const concepts = conceptTerms([...clauses, ...bigrams])
+  const allTerms = new Set([...bigrams, ...clauses.map((c) => c.toLowerCase()), ...concepts])
   for (const ent of extractEntities(normalized)) {
     const lower = ent.entity.toLowerCase()
     bigrams.add(lower)
@@ -214,6 +252,7 @@ export function tokenizeDocument(text) {
     clauses,
     bigrams,
     trigrams,
+    concepts,
     tokenString: [...allTerms].join(' '),
   }
 }
