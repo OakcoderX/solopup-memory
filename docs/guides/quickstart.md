@@ -17,7 +17,7 @@ shasum -a 256 -c SHA256SUMS &&
   dsh plugin --profile desktop add "$PWD/solopup-memory-0.29.0.tgz" --offline --ignore-scripts
 ```
 
-DSH installations using pnpm 11 may resolve an earlier version on release day. Pin `solopup-memory@0.29.0` or install the checked archive offline, then use `memory_status` to verify the loaded version. [Earlier 0.29.0-beta.2 release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Preview installation options](../install-options.md)
+DSH installations using pnpm 11 may resolve an earlier version on release day. Pin `solopup-memory@0.29.0` or install the checked archive offline, then use `memory_status` to verify the loaded version. [Stable release archive and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Preview installation options](../install-options.md)
 
 重启对应 profile，运行 `memory_status`，核对已加载的版本。新会话说「记住：本项目使用两空格缩进」，等记忆写入后，再开新会话询问此约定。
 
@@ -25,7 +25,7 @@ DSH installations using pnpm 11 may resolve an earlier version on release day. P
 
 从旧版本升级时，先退出所有使用该记忆库的 DSH 和写入进程，再[完成备份](backup.md)并另备份完整 `memory.dream` 目录；0.27 的 v5 做梦队列不能由 0.26 打开，回退时须遵循[离线停放流程](../dream-rollback.md)。然后运行 `dsh plugin --profile desktop remove solopup-memory`，再运行上面的安装命令。此前的 0.25 → 0.26 → 0.25 隔离回退测试验证了同一份已有记忆在该过程中保留，并在每次启动时重新读到。Web 用户把 `desktop` 换成实际 profile。
 
-Restart the same profile, check the loaded version with `memory_status`, then test an explicit remember request and recall it in a fresh conversation. [0.27.0 桌面验收回执 / Desktop acceptance receipt](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json) · [0.26.0 旧库验收 / Earlier acceptance and scope](../runs/2026-11-24-stable-desktop.md)
+Restart the same profile, check the loaded version with `memory_status`, then test an explicit remember request and recall it in a fresh conversation. [0.29.0 桌面验收回执 / Desktop acceptance receipt](https://github.com/OakcoderX/solopup-memory/releases/download/v0.29.0/desktop-acceptance.json) · [0.27.0 历史桌面验收 / Earlier desktop acceptance](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json) · [0.26.0 旧库验收 / Earlier acceptance and scope](../runs/2026-11-24-stable-desktop.md)
 
 For an existing install, stop all DSH and writing processes using the store, [back up your data](backup.md), and separately back up the entire `memory.dream` directory and follow the [offline rollback procedure](../dream-rollback.md) if returning to 0.26; the v5 queue cannot be opened by 0.26. Then remove `solopup-memory` from it, and install the stable release above. In the earlier 0.25 → 0.26 → 0.25 isolated upgrade and rollback test, the same memory files were retained and read after each restart.
 
