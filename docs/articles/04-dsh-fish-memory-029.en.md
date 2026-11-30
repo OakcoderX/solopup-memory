@@ -11,11 +11,11 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 # Raising a DSH companion: keep its activity separate from your instructions
 
-**npm default: 0.29.0-beta.2 (preview). To stay on stable, pin 0.27.0.** [Stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [Preview archive and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Pin the version when reproducing a result.
+**Current stable release: 0.29.0.** [Quickstart](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [GitHub release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0). Pin the version when reproducing a result.
 
 Your fish can browse on its own. Its scheduled activity should not become something you told it to do. A passing “I’m picking films today” should not replace a project rule you explicitly changed.
 
-The 0.29 preview keeps temporary workspace observations separate from durable, source-linked decisions. Daily notes are kept for seven days by default and use relative date labels. Recognized scheduled, synthetic and external-origin events are excluded from those notes. The preview also adds native Chinese word segmentation, concept aliases and gentle freshness ranking. These are retrieval changes, not guarantees of correct recall or model behavior.
+Version 0.29 keeps temporary workspace observations separate from durable, source-linked decisions. Daily notes are kept for seven days by default and use relative date labels. Recognized scheduled, synthetic and external-origin events are excluded from those notes. Version 0.29 adds native Chinese word segmentation, concept aliases and gentle freshness ranking. These are retrieval changes, not guarantees of correct recall or model behavior.
 
 ## A three-minute check, before installing anything
 
@@ -25,10 +25,10 @@ This is a trial protocol, not a score. [More examples](https://oakcoderx.github.
 
 ## Already using a companion plugin?
 
-The [release notes](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) carry forward isolated DSH 0.2.2-rc.3 coexistence checks from the previous preview: `dsh-bili-whale` 1.0.3 and `dsh-dafeiyu` 0.1.23 passed installation and configuration startup; real Bilibili activity was not exercised. The release also documents a live DeepSeek Flash coexistence scenario with `dsh-soul` 0.16.2. SoloPup and `dsh-fish-memory` 1.6.7 share the `memory` slot: choose one per profile and back up before switching. This is for native DSH text chats, not migration or sharing of QQ, Bilibili or desktop-pet memory.
+The [0.29.0 desktop acceptance receipt](https://github.com/OakcoderX/solopup-memory/releases/download/v0.29.0/desktop-acceptance.json) separates the macOS DSH 0.2.2-rc.3 checks. `dsh-bili-whale` and `dsh-dafeiyu` passed configuration startup checks; live Bilibili activity was not tested. `dsh-soul` was also exercised in live DeepSeek Flash sessions. Super Agent was not retested. SoloPup and `dsh-fish-memory` share the `memory` slot: choose one per profile and back up before switching. This is for native DSH text chats, not migration or sharing of QQ, Bilibili or desktop-pet memory.
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.29.0-beta.2 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
 ```
 
-See the [engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html), [CI](https://github.com/OakcoderX/solopup-memory/actions/runs/46266056191) or [fork the source](https://github.com/OakcoderX/solopup-memory/fork). Share your exact host, model and plugin versions, a fictional case and the outcome, including failures.
+See the [engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html), [CI](https://github.com/OakcoderX/solopup-memory/actions/runs/46390107360) or [fork the source](https://github.com/OakcoderX/solopup-memory/fork). Share your exact host, model and plugin versions, a fictional case and the outcome, including failures.

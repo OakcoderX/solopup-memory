@@ -11,11 +11,11 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 # 养大肥鱼：它的日常，和你交代的事，分开记
 
-**npm 默认 0.29.0-beta.2（预览）；0.27.0 稳定版可固定安装。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
+**当前稳定版：0.29.0。** [快速上手](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.29.0)。复现时请固定版本。
 
 你可以让鱼自己逛 B 站，但它转一圈回来，不该把后台通知当成你今天交代的事。你随口说「今天在挑片」，和你明确说「这个项目以后只挑十分钟以内的片」，也不是同一回事。
 
-SoloPup Memory 0.29 预览把两类信息分开：工作区小记默认留七天，标着今天、昨天或几天前；正式长期约定保留来源和更正历史。小记不是新指令。它会跳过已识别的定时、系统、伴侣插件及外部身份事件；这不等于通用的隐私过滤或跨机器人记忆同步。中文换种说法时，预览也加入了词级切分、概念别名和温和的新旧排序；这不是模型更聪明了，也不保证每句都召回。
+SoloPup Memory 0.29 把两类信息分开：工作区小记默认留七天，标着今天、昨天或几天前；正式长期约定保留来源和更正历史。小记不是新指令。它会跳过已识别的定时、系统、伴侣插件及外部身份事件；这不等于通用的隐私过滤或跨机器人记忆同步。中文换种说法时，0.29 加入了词级切分、概念别名和温和的新旧排序；这不是模型更聪明了，也不保证每句都召回。
 
 ## 不装也能先测：昨天的规则，还是今天的？
 
@@ -27,10 +27,10 @@ SoloPup Memory 0.29 预览把两类信息分开：工作区小记默认留七天
 
 ## 我的鱼已经装了插件，还能试吗？
 
-[发布说明](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)沿用上一预览版的隔离 DSH 0.2.2-rc.3 测试：`dsh-bili-whale` 1.0.3 和 `dsh-dafeiyu` 0.1.23 有安装及启动配置检查，没实测 B 站在线操作；`dsh-soul` 0.16.2 另有同宿主 DeepSeek Flash 共存场景。试用 `dsh-fish-memory` 1.6.7 的人请注意：它和 SoloPup 用同一个 `memory` 槽，同一份 DSH 配置只启用一个，切换先备份。QQ、桌宠和 B 站原有记忆不接管、不导入。
+[0.29.0 桌面验收回执](https://github.com/OakcoderX/solopup-memory/releases/download/v0.29.0/desktop-acceptance.json)记录了 macOS、DSH 0.2.2-rc.3 上的分项测试：`dsh-bili-whale` 和 `dsh-dafeiyu` 通过启动配置检查，未做 B 站在线操作；`dsh-soul` 另有使用 DeepSeek Flash 的真实会话测试。Super Agent 未在本版重新验收。`dsh-fish-memory` 和 SoloPup 共用同一个 `memory` 槽，同一份 DSH 配置只启用一个，切换前先备份。QQ、桌宠和 B 站原有记忆不接管、不导入。
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.29.0-beta.2 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
 ```
 
-这是给想主动测试的人。可以先看[发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)、[CI](https://github.com/OakcoderX/solopup-memory/actions/runs/46266056191)和[工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)。欢迎 [Fork](https://github.com/OakcoderX/solopup-memory/fork)，只带虚构数据、DSH / 模型 / 插件版本和实际结果来贡献。
+这是给想主动测试的人。可以先看[发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)、[CI](https://github.com/OakcoderX/solopup-memory/actions/runs/46390107360)和[工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)。欢迎 [Fork](https://github.com/OakcoderX/solopup-memory/fork)，只带虚构数据、DSH / 模型 / 插件版本和实际结果来贡献。

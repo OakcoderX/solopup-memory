@@ -214,15 +214,15 @@ node /absolute/path/to/solopup-memory/scripts/superagent-worktree.mjs --owner /a
 
 使用上方[先试起来](#先试起来)的 DeepSeek Harness 官方插件管理器命令安装。代码为可直接执行的 ESM，无安装时构建脚本，也不需要 npm 账户。
 
+```sh
+dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
+```
+
 0.29.0 通过 npm 的 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)发行。需要固定此版本时，指定 `solopup-memory@0.29.0`。Git 安装可用 `dsh plugin --profile desktop add github:OakcoderX/solopup-memory#v0.29.0 --ignore-scripts`，需要不可变 Git 来源时，用发行页的完整提交 SHA 替换标签。也可下载 `.tgz` 后运行 `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.29.0.tgz --offline --ignore-scripts`。 [发行页与校验值](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 
 已安装旧名 `dsh-memory` 时，先完成完整备份、关闭使用该库的宿主，用官方管理器移除旧包，再安装新包；不要同时启用两个记忆插件。新名字继续使用原记忆库和控制格式。
 
 重启该 profile 的宿主后，用 `memory_status` 核查插件版本、全局/项目状态及捕获诊断。已有旧库可能进入需要核对归属或旧撤回策略的状态；按本地预览结果处理，不删除控制文件绕过检查。
-
-```sh
-dsh plugin --profile desktop remove solopup-memory
-```
 
 可在插件页的实验插件中启用 **Custom plugin markets**，进入 Discover → Add index source，导入：
 
@@ -231,6 +231,12 @@ https://raw.githubusercontent.com/OakcoderX/solopup-memory/main/market/index.jso
 ```
 
 这是自托管插件源，按官方格式提供；DSH 不默认内置任何市场源，不表示官方审核或推荐。
+
+## 卸载
+
+```sh
+dsh plugin --profile desktop remove solopup-memory
+```
 
 卸载保留记忆数据。重新安装同一位置的数据仍需通过身份与格式检查。
 

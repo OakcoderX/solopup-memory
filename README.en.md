@@ -139,15 +139,13 @@ The Chinese message asks to keep this project's delivery notes in Chinese. Curre
 
 Use the official plugin-manager command in [Quick install](#quick-install).
 
+```sh
+dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
+```
+
 0.29.0 ships on npm’s [`latest` channel](https://registry.npmjs.org/-/package/solopup-memory/dist-tags). To install this exact version, specify `solopup-memory@0.29.0`. Git installation is available with `github:OakcoderX/solopup-memory#v0.29.0`. The release page supplies a full commit SHA for an immutable Git pin. This package ships executable ESM and has no dependency installation or build scripts. You can also download the release tarball and install it with `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.29.0.tgz --offline --ignore-scripts`.
 
 Restart the profile and use `memory_status`. Existing legacy stores may require explicit local review. Do not delete control files to bypass that review. If upgrading from `dsh-memory`, create a full private backup, stop the hosts using that data, remove the old package, then install SoloPup Memory. Do not run both packages together. The data location and legacy format identifiers are intentionally retained.
-
-Uninstalling preserves data:
-
-```sh
-dsh plugin --profile desktop remove solopup-memory
-```
 
 For DSH's experimental **Custom plugin markets**, add this source in Discover:
 
@@ -156,6 +154,14 @@ https://raw.githubusercontent.com/OakcoderX/solopup-memory/main/market/index.jso
 ```
 
 This is a self-hosted index using the official format, not an official endorsement or a default built-in listing.
+
+## Uninstall
+
+Uninstalling preserves data:
+
+```sh
+dsh plugin --profile desktop remove solopup-memory
+```
 
 ## Storage and limitations
 
