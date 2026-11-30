@@ -1,0 +1,42 @@
+{
+  "passed": true,
+  "pluginVersion": "0.29.0",
+  "archiveSha256": "d215600982f73ffa6af2f9e9717b3f20eb73c586f1bf859deb05ef96761f9cc7",
+  "hostVersion": "macOS native DSH 0.2.2-rc.3",
+  "model": "deepseek-flash",
+  "modelCalls": 14,
+  "sourceCommit": "75ef46aff8af7aca34ef18d0e31cb0564654bec9",
+  "workflowRunUrl": "https://github.com/OakcoderX/solopup-memory/actions/runs/46345029124",
+  "maintainerApproval": "Approved after real 0.27.0 <-> 0.29.0 upgrade/rollback on exact CI archive, withdrawal/scope tests (46/46), and live deepseek-flash Dafeiyu + dsh-soul coexistence scenarios (3/3).",
+  "checks": {
+    "upgrade_readback": true,
+    "rollback_readback": true,
+    "fresh_rule_and_exception": true,
+    "withdrawal_and_scope": true,
+    "delivery_positive_and_negative": true
+  },
+  "limitations": [
+    "Ordinary DSH profile only; Super Agent not retested.",
+    "Upgrade/rollback checks used real 0.27.0 and exact CI 0.29.0 tarballs in an isolated macOS DSH profile with deterministic mock provider, while the 3 Dafeiyu + dsh-soul scenarios on this exact archive used live deepseek-flash (14 requests).",
+    "dsh-bili-whale and dsh-dafeiyu coexistence verified via isolated --dump-config boot; dsh-soul also verified in live deepseek-flash sessions."
+  ],
+  "evidenceScope": {
+    "upgrade_and_rollback": "Real solopup-memory@0.27.0 -> exact CI 0.29.0 -> 0.27.0 in isolated DSH 0.2.2-rc.3 profile, preserving formal rules and tolerating 0.29 daily/ files on rollback.",
+    "withdrawal_and_scope": "46/46 withdrawal & project-store isolation tests passed plus live blank-workspace isolation check.",
+    "live_scenarios": "3/3 live deepseek-flash Dafeiyu + dsh-soul scenarios passed on exact CI archive (14 model requests); earlier 3/3 base 0.29 suite also passed on identical code."
+  },
+  "preRelease": {
+    "at": "2026-11-30T03:17:00.000Z",
+    "unitTests": 1262,
+    "unitPassed": 1256,
+    "unitSkipped": 6,
+    "securityChecks": 12,
+    "gateChecks": 13,
+    "releaseTests": 8,
+    "failures": 0,
+    "renderMedianMsLinux": [1.211, 1.23, 1.583, 2.08],
+    "renderMedianMsDarwin": [2.784, 2.844, 3.505, 3.309],
+    "platform": "darwin",
+    "archiveFiles": 242
+  }
+}
