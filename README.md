@@ -1,14 +1,12 @@
 # SoloPup Memory
 
-**0.29 养鱼预览版是我们现在主推的版本，仍是 beta。**
-
-[0.29.0-beta.2 安装包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [回到 0.27.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
+[0.29.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [0.29.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 
 **让 DSH 记住你的工作偏好和项目约定，下次继续时少一些重复交代。**
 
-SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值得长期保留的信息，帮助 DSH 在后续工作中找回并参考。**npm 默认是 0.29.0-beta.2 预览版；0.27.0 稳定版仍可指定安装。** 记忆可能保存或召回失败，重要内容请核对。
+SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值得长期保留的信息，帮助 DSH 在后续工作中找回并参考。**当前稳定版为 0.29.0。** 记忆可能保存或召回失败，重要内容请核对。
 
-[安装稳定版](docs/guides/quickstart.md) · [0.27.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [0.29 预览版（@beta）](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.29 定位与工程全景](docs/articles/03-dsh-native-engineering-overview.md) · [0.28 工程复盘与对比](docs/articles/01-solopup-0.28-benchmark-review.md) · [什么是记忆与 Harness](docs/articles/02-memory-intelligence-and-harness.md) · [历史评测](docs/runs/2026-11-18-memory-delivery.md) · [历史 12 题逐题成绩](docs/runs/2026-11-20-frontiermemory-text.md) · [做梦交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [0.24 做梦历史实验](docs/research/dreaming-in-dsh/README.md) · [更多示意案例](docs/README.md) · [常见问题](docs/faq.md) · [English](README.en.md)
+[安装稳定版](docs/guides/quickstart.md) · [历史预览版 0.29.0-beta.2](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [预览版 npm 包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [0.29 定位与工程全景](docs/articles/03-dsh-native-engineering-overview.md) · [0.28 工程复盘与对比](docs/articles/01-solopup-0.28-benchmark-review.md) · [什么是记忆与 Harness](docs/articles/02-memory-intelligence-and-harness.md) · [历史评测](docs/runs/2026-11-18-memory-delivery.md) · [历史 12 题逐题成绩](docs/runs/2026-11-20-frontiermemory-text.md) · [做梦交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [0.24 做梦历史实验](docs/research/dreaming-in-dsh/README.md) · [更多示意案例](docs/README.md) · [常见问题](docs/faq.md) · [English](README.en.md)
 
 ## 闲置时复核明确更正
 
@@ -30,7 +28,7 @@ SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值
 
 [完整养鱼教程：改称呼与新会话自测](docs/guides/dsh-fish-memory.md) · [开始安装和核对版本](docs/guides/quickstart.md) · [如何验证跨会话记忆](docs/guides/fresh-chat.md)
 
-### 0.29 预览版新增能力
+### 0.29 新增能力
 
 - **低权威日常观察纪要**写入 `daily/YYYY-MM-DD.md`，召回时标注 `[今天 YYYY-MM-DD]`、`[昨天 YYYY-MM-DD]` 或 `[N天前 YYYY-MM-DD]`。
 - **中文口语召回**使用原生 `Intl.Segmenter('zh', { granularity: 'word' })` 做词级切分，结合中英双语概念同义词桥接与 30 天半衰期的新鲜度加权。
@@ -45,10 +43,10 @@ SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值
 | `dsh-soul` | `soul` | ✅ 可共存 |
 | `dsh-fish-memory` | `memory` | ⚠️ 互斥（二选一），两者共享同一记忆槽位 |
 
-在同一个 DSH profile 中只选一个占用 `id: memory` 的插件。安装预览版可用以下命令。
+在同一个 DSH profile 中只选一个占用 `id: memory` 的插件。安装稳定版可用以下命令。
 
 ```bash
-dsh plugin --profile desktop add solopup-memory@beta --ignore-scripts
+dsh plugin --profile desktop add solopup-memory --ignore-scripts
 ```
 
 ## 用起来是什么感觉？
@@ -71,7 +69,7 @@ dsh plugin --profile desktop add solopup-memory@beta --ignore-scripts
 
 ## 按当前约定交付
 
-0.26 在工作开始时呈现少量与任务有关的现行约定，并保留来源、条件与例外。支持的 DSH 宿主在任务改动文件并正常收尾时，可以提示一次交付复核。模型仍需要实际检查文件和测试。历史评测报告列出各次测试实际使用的版本、得分、失分和复跑方法。欢迎下载源码或在 GitHub Fork 后，用自己的项目案例复跑和改进。 [历史评测与复现](docs/runs/2026-11-18-memory-delivery.md) · [下载源码](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [Fork](https://github.com/OakcoderX/solopup-memory/fork)
+0.26 在工作开始时呈现少量与任务有关的现行约定，并保留来源、条件与例外。支持的 DSH 宿主在任务改动文件并正常收尾时，可以提示一次交付复核。模型仍需要实际检查文件和测试。历史评测报告列出各次测试实际使用的版本、得分、失分和复跑方法。欢迎下载源码或在 GitHub Fork 后，用自己的项目案例复跑和改进。 [历史评测与复现](docs/runs/2026-11-18-memory-delivery.md) · [下载源码](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Fork](https://github.com/OakcoderX/solopup-memory/fork)
 
 ## 闲置做梦复核
 
@@ -120,7 +118,7 @@ Super Agent 原型准备失败后直接重试，Worker 可能缺少项目记忆�
 需要已安装 DeepSeek Harness，Node >=24.9。以下以 desktop profile 为例：
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.27.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory --ignore-scripts
 ```
 
 如果 DSH 更新后出现 `memory-context-render-mismatch`，请按[升级指南](docs/guides/quickstart.md)安装当前稳定版、重启 DSH，再回到原对话重试。原来的聊天记录可继续使用。
@@ -216,7 +214,7 @@ node /absolute/path/to/solopup-memory/scripts/superagent-worktree.mjs --owner /a
 
 使用上方[先试起来](#先试起来)的 DeepSeek Harness 官方插件管理器命令安装。代码为可直接执行的 ESM，无安装时构建脚本，也不需要 npm 账户。
 
-npm 的 [`latest` 和 `beta`](https://registry.npmjs.org/-/package/solopup-memory/dist-tags) 现均指向 `0.29.0-beta.2`；不指定版本的 npm 安装默认拿到这个预览版。需要稳定版时请固定 `solopup-memory@0.27.0`。复现新版时固定 `solopup-memory@0.29.0-beta.2`。Git 安装可用 `dsh plugin --profile desktop add github:OakcoderX/solopup-memory#v0.27.0 --ignore-scripts`，需要不可变 Git 来源时，用发行页的完整提交 SHA 替换标签。也可下载 `.tgz` 后运行 `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.27.0.tgz --offline --ignore-scripts`。 [发行页与校验值](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
+0.29.0 通过 npm 的 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)发行。需要固定此版本时，指定 `solopup-memory@0.29.0`。Git 安装可用 `dsh plugin --profile desktop add github:OakcoderX/solopup-memory#v0.29.0 --ignore-scripts`，需要不可变 Git 来源时，用发行页的完整提交 SHA 替换标签。也可下载 `.tgz` 后运行 `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.29.0.tgz --offline --ignore-scripts`。 [发行页与校验值](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 
 已安装旧名 `dsh-memory` 时，先完成完整备份、关闭使用该库的宿主，用官方管理器移除旧包，再安装新包；不要同时启用两个记忆插件。新名字继续使用原记忆库和控制格式。
 

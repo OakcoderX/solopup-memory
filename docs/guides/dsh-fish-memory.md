@@ -11,7 +11,7 @@ locale: zh_CN
 
 这是一个用**虚构称呼**测试长期记忆的练习，不是一次已完成的实机评测。SoloPup Memory 是 DSH 原生文字会话的开源文字记忆插件（MIT），不是桌宠，不会接管 QQ、B 站机器人或其他插件自己的记忆库。如果你用的桌宠已经有独立记忆，可以先拿下面的步骤测现有方案，不用同时安装两套记忆插件。
 
-## 0.29 预览版的插件兼容与互斥关系
+## 0.29.0 的插件兼容与互斥关系
 
 | 插件 | Cordis ID | 与 `solopup-memory` 的关系 |
 | --- | --- | --- |
@@ -20,11 +20,15 @@ locale: zh_CN
 | `dsh-soul` | `soul` | ✅ 可共存 |
 | `dsh-fish-memory` | `memory` | ⚠️ 互斥（二选一），两者共享同一记忆槽位 |
 
-在同一个 DSH profile 中只选一个占用 `id: memory` 的插件。切换前先备份并移除原来的记忆插件。[0.29 预览版发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
+在同一个 DSH profile 中只选一个占用 `id: memory` 的插件。切换前先备份并移除原来的记忆插件。[0.29.0 稳定版发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 
 ## 先准备一个空白工作区
 
-养大肥鱼，想试新版？从[可直接阅读的 0.29 自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)进入。复现请固定 `solopup-memory@0.29.0-beta.2` 并核对[发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)。0.29 是预览；想继续用稳定版，请在[快速上手](quickstart.md)固定 0.27.0。只想检验手头的记忆方案，可以不装，直接做下面的自测。
+当前稳定版为 0.29.0。可以用下面的命令安装，也可以直接用现有的记忆插件做自测。 [可直接阅读的 0.29 自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [快速上手](quickstart.md) · [历史预览版 0.29.0-beta.2 发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
+
+```sh
+dsh plugin --profile desktop add solopup-memory --ignore-scripts
+```
 
 重启同一个 DSH profile，让助手调用 `memory_status` 核对加载版本。已有记忆库或旧插件的用户，先看[备份说明](backup.md)与[升级步骤](quickstart.md)，不要直接叠装或迁移。只用合成对话，不放密钥、真人聊天或个人资料。
 
@@ -48,6 +52,6 @@ locale: zh_CN
 
 给关闭插件和启用插件的两组使用**独立的临时 DSH 用户目录**，保持宿主版本、模型和输入一致，不共用记忆库或旧会话。启用组中的第二个测试工作区用于查项目串读，不能代替关闭组。脚本化的固定模型回复，只能测插件有没有把信息交给宿主，不能证明真实模型会自主用对。
 
-欢迎[下载发行包或源码](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)、[Fork](https://github.com/OakcoderX/solopup-memory/fork) 或[用复现模板反馈](../../.github/ISSUE_TEMPLATE/semantic_report.md)。给出 DSH、模型和插件版本、虚构步骤，以及成功或失败发生在哪一步。不需要提交完整聊天。
+欢迎[下载发行包或源码](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)、[Fork](https://github.com/OakcoderX/solopup-memory/fork) 或[用复现模板反馈](../../.github/ISSUE_TEMPLATE/semantic_report.md)。给出 DSH、模型和插件版本、虚构步骤，以及成功或失败发生在哪一步。不需要提交完整聊天。
 
 [如何验收换聊天的召回](fresh-chat.md) · [如何明确更正一条记忆](corrections.md) · [当前能力与限制](limits.md)

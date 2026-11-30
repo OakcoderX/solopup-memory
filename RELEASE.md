@@ -1,10 +1,17 @@
-# SoloPup Memory 0.29.0-beta.2
+# SoloPup Memory 0.29.0
 
-0.29.0-beta.2 同步了 GitHub 与 npm 的中英文 README、养鱼指南和发行说明。0.29 预览系列保持 **0 第三方 npm 运行时依赖**，面向编程工作区与 DSH「养大肥鱼」伴侣会话，提供以下新增能力。
+0.29.0 是 SoloPup Memory 的正式稳定版，通过 npm 的 `latest` 渠道发行。它汇集 0.28 与 0.29 的改进，面向编程工作区和 DSH「养大肥鱼」会话，保持 **0 第三方 npm 依赖**。
 
-- **低权威零 LLM 日常观察纪要（`daily-notes.mjs`）**：自动记录主人日常对话中的轻量事实到项目 `daily/YYYY-MM-DD.md`（默认保留 7 天、独立 `memory:daily` 上下文注入），并附带 `[今天 YYYY-MM-DD]` / `[昨天 YYYY-MM-DD]` / `[N天前 YYYY-MM-DD]` 相对时间标签；严格区分低权威观察与正式长期记忆（`MEMORY.md`）。
-- **中文口语召回与时间新鲜度增强（`query-normalize.mjs`、`sqlite-index.mjs`）**：引入 Node 原生 `Intl.Segmenter('zh', { granularity: 'word' })` 词级切分、中英双语概念同义词桥接、`tags` 索引，以及 30 天半衰期温和新鲜度加权，提升口语换说法回忆率并保持亚毫秒检索速度。
-- **生态事件隔离与防污染**：自动纪要捕获严格过滤非主人来源（`cron`、`schedule`、`notice`、`system`、`plugin`、`solopup-*`、外部 `principal` 及合成唤醒提示），防止定时任务或伴侣插件通知污染主人记忆。
+## 0.28 的改进
+
+- 混合检索使用 Node 原生 SQLite FTS5，结合 n-gram 余弦重排、中英查询归一化和考虑否定条件的单跳实体扩展。
+- 任务简报优先呈现常驻约定，交付复核识别更多 Shell 文件写入。新增会话级工作记忆，通过 `memory_working_state` 按版本保留最新状态，供交付复核读取。
+
+## 0.29 的改进
+
+- 自动将用户日常对话中的轻量事实记录到项目 `daily/YYYY-MM-DD.md`，默认保留 7 天，无需调用模型。低权威纪要通过 `memory:daily` 提供，并标注今天、昨天或距今几天。
+- 中文口语召回使用原生 `Intl.Segmenter` 分词，结合中英概念同义词、语义标签和 30 天半衰期的新鲜度加权。
+- 日常纪要过滤定时任务、系统和插件通知、外部身份事件及合成唤醒提示。
 
 ## DSH“养大肥鱼”常用插件兼容与互斥关系
 
@@ -17,10 +24,10 @@
 | **`dsh-soul`** | `Aliuyanfeng/dsh-soul` (`0.16.2`) | `soul` | ✅ **可共存**：`soul:quotes` / `soul:persona` 与 `memory:*` 上下文零命名冲突；已完成与上一预览版的真实模型（`deepseek-flash`）共存全流程实测。 |
 | **`dsh-fish-memory`** | `Yuuyuko-uu/dsh-fish-memory` (`1.6.7`) | `memory` | ⚠️ **互斥（二选一）**：两者均占用 Cordis 的 `id: memory` 记忆槽位，不可在同一 profile 中同时启用；切换前请先移除另一个。 |
 
-## 安装预览
+## 安装稳定版
 
 ```bash
-dsh plugin --profile desktop add solopup-memory@beta --ignore-scripts
+dsh plugin --profile desktop add solopup-memory --ignore-scripts
 ```
 
-> 2026-11-29 标签更新：npm `latest` 与 `beta` 均指向 `0.29.0-beta.2`。它仍是预览版；需要稳定版请固定 `solopup-memory@0.27.0`。 [完整变更](CHANGELOG.md) · [兼容性说明](COMPATIBILITY.md)
+重启同一个 DSH profile 后，用 `memory_status` 核对已加载的版本。 [快速上手](docs/guides/quickstart.md) · [完整变更](CHANGELOG.md) · [兼容性说明](COMPATIBILITY.md)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0
+
+- Stable release on npm’s `latest` channel, bringing together the 0.28 and 0.29 changes with zero third-party dependencies.
+- Hybrid retrieval uses Node’s built-in SQLite FTS5, n-gram reranking, and negation-aware one-hop entity expansion. Task briefs prioritize standing rules, and delivery review can use session-scoped working memory and detect more shell file edits.
+- Low-authority daily notes carry relative dates and filter scheduled, system, and companion-plugin events. Chinese recall adds native word segmentation, bilingual concept matching, semantic tags, and freshness weighting.
+- DSH companion compatibility carries forward the preview checks for `dsh-bili-whale`, `dsh-dafeiyu`, and `dsh-soul`. Choose one memory plugin per profile when switching between SoloPup and `dsh-fish-memory`, which share the Cordis `memory` slot. [Compatibility matrix and test scope](RELEASE.md)
+
 ## 0.29.0-beta.2
 
 - Synced the GitHub and npm READMEs (`README.md` and `README.en.md`), the DSH companion guide, and the release notes with the features introduced in `0.29.0-beta.1` and the DSH “养大肥鱼” plugin compatibility matrix. The preview uses `@beta` and the stable release remains `0.27.0`.

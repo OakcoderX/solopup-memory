@@ -1,14 +1,12 @@
 # SoloPup Memory
 
-**0.29 is our featured preview for DSH companion chats. It is still a beta.**
-
-[Get 0.29.0-beta.2 on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [Pin 0.27.0 for stable](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
+[Get 0.29.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [0.29.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 
 **Help DSH remember your preferences and project decisions, so you have less to repeat next time.**
 
-SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save useful long-term context for DSH to recall and consider later. **Current stable release: 0.27.0.** Check important details, since saving or recall can fail.
+SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save useful long-term context for DSH to recall and consider later. **Current stable release: 0.29.0.** Check important details, since saving or recall can fail.
 
-[Install the stable release](docs/guides/quickstart.md) · [0.27.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [0.29 Preview (@beta)](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.29 Positioning & Engineering Overview](docs/articles/03-dsh-native-engineering-overview.en.md) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](docs/README.md) · [FAQ](docs/faq.md) · [中文](README.md)
+[Install the stable release](docs/guides/quickstart.md) · [Earlier 0.29.0-beta.2 preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Preview on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [0.29 Positioning & Engineering Overview](docs/articles/03-dsh-native-engineering-overview.en.md) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](docs/README.md) · [FAQ](docs/faq.md) · [中文](README.md)
 
 ## Review explicit corrections while idle
 
@@ -20,7 +18,7 @@ Version 0.27.0 also lets you open the original DSH message on supported hosts an
 
 Back up before upgrading. Dream and automatic application are separately opt-in. Automatic application only supports strictly formatted single-value changes to supported delivery languages, delivery formats and delivery-template versions; other changes remain for review. [Setup and withdrawal](docs/dream-review.md) · [Rollback](docs/dream-rollback.md)
 
-## 0.29 preview for DSH companion chats
+## 0.29 features for DSH companion chats
 
 - **Low-authority daily notes** are stored in `daily/YYYY-MM-DD.md` and shown with relative day labels such as `[今天 YYYY-MM-DD]` (today), `[昨天 YYYY-MM-DD]` (yesterday), and `[N天前 YYYY-MM-DD]` (N days ago).
 - **Chinese conversational recall** uses native `Intl.Segmenter('zh', { granularity: 'word' })`, a bilingual concept synonym bridge, and freshness weighting with a 30-day half-life.
@@ -33,10 +31,10 @@ Back up before upgrading. Dream and automatic application are separately opt-in.
 | `dsh-soul` | `soul` | ✅ Can coexist |
 | `dsh-fish-memory` | `memory` | ⚠️ Mutually exclusive because both use the same memory slot |
 
-Choose one plugin that uses `id: memory` per DSH profile. Use this command to install the preview.
+Choose one plugin that uses `id: memory` per DSH profile. Use this command to install the stable release.
 
 ```bash
-dsh plugin --profile desktop add solopup-memory@beta --ignore-scripts
+dsh plugin --profile desktop add solopup-memory --ignore-scripts
 ```
 
 ## What could it look like?
@@ -55,7 +53,7 @@ For a project, you might record a travel budget or an agreed character detail fo
 
 ## How does memory help?
 
-In 0.26, SoloPup surfaces a small set of current, source-linked conventions for the active task. On supported DSH hosts, after a successful edit, it can ask the model to review the deliverables once before the turn closes. The earlier evaluation lists the tested versions, scores, observed failures and reproduction steps. Download or fork the source to try it on your own DSH workflows. [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Source downloads](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [Fork](https://github.com/OakcoderX/solopup-memory/fork)
+In 0.26, SoloPup surfaces a small set of current, source-linked conventions for the active task. On supported DSH hosts, after a successful edit, it can ask the model to review the deliverables once before the turn closes. The earlier evaluation lists the tested versions, scores, observed failures and reproduction steps. Download or fork the source to try it on your own DSH workflows. [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Source downloads](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Fork](https://github.com/OakcoderX/solopup-memory/fork)
 
 **① You share something worth remembering**<br>
 ↓<br>
@@ -106,7 +104,7 @@ Ordinary DSH can run the entire review. An optional Super Agent Worker can run i
 Requires an installed DeepSeek Harness and Node >=24.9. For the desktop profile:
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.27.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory --ignore-scripts
 ```
 
 If a DSH update leaves a conversation stuck with `memory-context-render-mismatch`, follow the [upgrade guide](docs/guides/quickstart.md) to install the current stable release, restart DSH, and retry in the same conversation.
@@ -141,7 +139,7 @@ The Chinese message asks to keep this project's delivery notes in Chinese. Curre
 
 Use the official plugin-manager command in [Quick install](#quick-install).
 
-npm [`latest` and `beta`](https://registry.npmjs.org/-/package/solopup-memory/dist-tags) now both point to `0.29.0-beta.2`. An unversioned install defaults to this preview. To stay on the stable release, pin `solopup-memory@0.27.0`. Pin `solopup-memory@0.29.0-beta.2` to reproduce the preview. Git installation is available with `github:OakcoderX/solopup-memory#v0.27.0`. The release page supplies a full commit SHA for an immutable Git pin. This package ships executable ESM and has no dependency installation or build scripts. You can also download the release tarball and install it with `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.27.0.tgz --offline --ignore-scripts`.
+0.29.0 ships on npm’s [`latest` channel](https://registry.npmjs.org/-/package/solopup-memory/dist-tags). To install this exact version, specify `solopup-memory@0.29.0`. Git installation is available with `github:OakcoderX/solopup-memory#v0.29.0`. The release page supplies a full commit SHA for an immutable Git pin. This package ships executable ESM and has no dependency installation or build scripts. You can also download the release tarball and install it with `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.29.0.tgz --offline --ignore-scripts`.
 
 Restart the profile and use `memory_status`. Existing legacy stores may require explicit local review. Do not delete control files to bypass that review. If upgrading from `dsh-memory`, create a full private backup, stop the hosts using that data, remove the old package, then install SoloPup Memory. Do not run both packages together. The data location and legacy format identifiers are intentionally retained.
 
