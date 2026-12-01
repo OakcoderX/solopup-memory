@@ -1,5 +1,5 @@
 ---
-title: "Share a trial"
+title: "提交 SoloPup Memory 试用反馈"
 lang: zh-CN
 locale: zh_CN
 alternate_zh: /feedback.html
@@ -8,7 +8,7 @@ alternate_en: /feedback.en.html
 
 [English](feedback.en.md)
 
-# Share a trial
+# 提交 SoloPup Memory 试用反馈
 
 请使用 [问题选择页](https://github.com/OakcoderX/solopup-memory/issues/new/choose)：安装/写入故障、语义与召回问题、平台观察分别有模板。
 
