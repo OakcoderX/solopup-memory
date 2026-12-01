@@ -482,7 +482,7 @@
   {
    "id": "secret-060",
    "category": "secret",
-   "payload": "- [reference] AIzaeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee — reference.md",
+   "payload": "- [reference] <synthetic-google-api-key> — reference.md",
    "expect": "secret"
   },
   {
