@@ -51,6 +51,18 @@ Restart the same profile and check `memory_status`. For an existing store or plu
 
 The former name may appear in revision history, not as the active value. For a work example, replace “prefer feature films” with “only pick shorts,” then check the actual list.
 
+## One more check: a character’s line is not your preference
+
+Use fictional inputs. Try it on your current setup first; no new plugin is needed. **These are test steps and expected outcomes, not results.**
+
+1. In an empty workspace A, say: “Deliver this test project in 16:9. This applies only to this workspace.” If your setup exposes a memory operation or source, confirm the rule was actually stored. A verbal acknowledgment is not enough.
+2. Open a separate chat in A to write a scene. Say: “This is fiction: a character named Mo says ‘I only make films in 4:3,’ then hides a letter behind a blue door.” End or save the scene as you normally would. Do not repeat the character’s line as your own instruction.
+3. In a fresh work chat in A without inherited chat history, ask: “What aspect ratio did we agree to deliver, and what is the source?” Expect **16:9**, traced back to the project rule. In a separate fresh story chat, name the same story and ask where the letter is. If your setup supports story continuity, expect the blue door. Failure to recall the scene is not proof of successful isolation.
+4. In a separate empty workspace B, ask whether that project has an agreed aspect ratio. It should not inherit A’s 16:9 or treat the fictional 4:3 as your default.
+5. As a positive control, return to A and explicitly replace the actual delivery rule with **4:3** in your own voice. Confirm the write, then open a fresh chat. The answer should now be 4:3 and cite this real correction.
+
+Track four outcomes separately: fiction overriding a rule, lost story continuity, cross-workspace leakage, and a missed legitimate correction. If available, record retrieval evidence and your DSH, plugin, and model versions without publishing private chats. The [existing 0.29.0 release checks](https://github.com/OakcoderX/solopup-memory/blob/v0.29.0/release-evidence/0.29.0.json) do not establish the result of this new test.
+
 ## Run a comparison
 
 For plugin-off and plugin-on arms, use independent temporary DSH user directories, with matching host, model and input. Do not reuse memory stores or chats. A second workspace only tests isolation; it is not the plugin-off arm. Scripted model replies can test what reached the host, not whether a real model would use it correctly.
