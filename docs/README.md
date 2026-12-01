@@ -10,6 +10,14 @@ locale: zh_CN
 
 SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。配置的模型服务可能计费。
 
+## 🎉 npm 下载破 5,000 次 / 5,000 npm downloads
+
+[![npm 最近一周下载次数](https://img.shields.io/npm/dw/solopup-memory)](https://www.npmjs.com/package/solopup-memory) [![GitHub Star 数](https://img.shields.io/github/stars/OakcoderX/solopup-memory)](https://github.com/OakcoderX/solopup-memory#readme)
+
+**🎉 npm 下载突破 5,000 次！** 谢谢每一位试用和反馈的朋友。SoloPup Memory 在 2026 年 10 月 30 日至 11 月 29 日（UTC）获得了 [5,141 次 npm 下载](https://api.npmjs.org/downloads/point/2026-10-30:2026-11-29/solopup-memory)。这是下载次数，不是独立用户数。如果它帮到你，欢迎在 [GitHub 点个 Star ⭐](https://github.com/OakcoderX/solopup-memory#readme)，让更多 DSH 用户找到它。
+
+**🎉 5,000 npm downloads and counting!** Thanks to everyone who tried SoloPup Memory and shared feedback. npm recorded [5,141 downloads](https://api.npmjs.org/downloads/point/2026-10-30:2026-11-29/solopup-memory) from October 30 through November 29, 2026 (UTC). Downloads are not unique users. If the plugin helped you, [give it a star on GitHub ⭐](https://github.com/OakcoderX/solopup-memory#readme) so more DSH users can find it.
+
 ## 养大肥鱼先看这里：SoloPup Memory 0.29.0
 
 0.29.0 是当前稳定版。它给 DeepSeek Harness（DSH）原生文字会话分开保存七天小记与长期约定，带原话和更正记录，可过滤已识别的后台通知和外部事件。**同一 profile 里不要与 `dsh-fish-memory` 同时启用；不接管 QQ、B 站或桌宠的记忆。**
