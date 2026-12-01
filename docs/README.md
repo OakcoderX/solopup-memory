@@ -53,7 +53,7 @@ SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。
 
 ## 第一次使用
 
-[全部中文文档与试用案例](https://oakcoderx.github.io/solopup-memory/guides/index.html)
+[全部中文文档与试用案例](https://oakcoderx.github.io/solopup-memory/guides/)
 
 第一次使用可以从快速上手开始，用一个虚构项目试试保存和回忆。想在 DSH 压缩聊天后核对作者原话，可开启做梦复核。长稿可以按采用版本和章节回查。 [交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [做梦设置](dream-review.md) · [0.25 验收](runs/2026-11-14-long-project-beta.md) · [0.24 做梦验收](runs/2026-11-13-dream-review-beta1.md)
 

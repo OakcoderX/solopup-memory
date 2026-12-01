@@ -3,7 +3,7 @@ permalink: /guides/index.en.html
 title: "Documentation"
 lang: en
 locale: en_US
-alternate_zh: /guides/index.html
+alternate_zh: /guides/
 alternate_en: /guides/index.en.html
 ---
 

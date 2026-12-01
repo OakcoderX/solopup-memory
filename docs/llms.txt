@@ -13,7 +13,7 @@ SoloPup keeps current project decisions, original wording, scope, revisions and 
 - [Preview release and archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
 - [Registry tags](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)
 - [English documentation](https://oakcoderx.github.io/solopup-memory/guides/index.en.html)
-- [中文使用文档](https://oakcoderx.github.io/solopup-memory/guides/index.html)
+- [中文使用文档](https://oakcoderx.github.io/solopup-memory/guides/)
 - [DSH quick start (English)](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
 - [DSH 快速上手（中文）](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html)
 - [养鱼三分钟自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)

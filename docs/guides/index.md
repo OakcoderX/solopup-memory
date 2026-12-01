@@ -1,9 +1,9 @@
 ---
-permalink: /guides/index.html
+permalink: /guides/
 title: "使用文档"
 lang: zh-CN
 locale: zh_CN
-alternate_zh: /guides/index.html
+alternate_zh: /guides/
 alternate_en: /guides/index.en.html
 ---
 
