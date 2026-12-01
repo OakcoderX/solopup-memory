@@ -93,13 +93,7 @@ SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。
 
 ## 已收录
 
-<a href="https://agentstackdirectory.com/tools/solopup-memory/" rel="nofollow"><img src="https://agentstackdirectory.com/badge/featured-on-light.svg" alt="SoloPup Memory listed on Agent Stack Directory" width="189"></a>
-<a href="https://aisotools.com/tool/solopup-memory" rel="nofollow"><img src="https://aisotools.com/badges/aiso-featured-basic.svg" alt="SoloPup Memory listed on AISO Tools" width="176"></a>
-<a href="https://promoteindex.com/p/solopup-memory" rel="nofollow"><img src="https://promoteindex.com/api/v1/projects/solopup-memory/badge.svg" alt="SoloPup Memory listed on PromoteIndex" width="176"></a>
-<a href="https://launchfree.io/listings/solopup-memory.html" rel="nofollow"><img src="https://launchfree.io/badge-light.svg" alt="SoloPup Memory listed on The Runway" width="179"></a>
-<a href="https://aiagentideas.ai/tool/solopup-memory/" rel="nofollow"><img src="https://aiagentideas.ai/badge/solopup-memory.svg" alt="SoloPup Memory listed on AI Agent Ideas; badge displays the directory’s own score" width="206"></a>
-<a href="https://postlaunchkit.com/directory/solopup-memory/" rel="nofollow"><img src="https://postlaunchkit.com/static/badge-listed-compact.svg" alt="SoloPup Memory listed on PostLaunchKit" width="176"></a>
-<a href="https://aiagents.org/agents/solopup-memory"><img src="https://aiagents.org/badges/light.svg" alt="SoloPup Memory listed on aiagents.org" width="180"></a>
+{% include directory-badges.html %}
 
 **DSH 生态目录:** [DSH Sea](https://dshsea.com/r/oakcoderx/solopup-memory) · [Awesome DeepSeek Harness Plugins (vvlife)](https://github.com/vvlife/awesome-deepseek-harness-plugins#tools--editor-ux) · [Awesome DeepSeek Harness](https://github.com/awesome-deepseekharness/awesome-deepseek-harness/blob/fdfaf4d8ab50daad27265ce97c4f82c07a08dc79/README.md#L102) · [1024 Store](https://deepseek1024.com/plugins/OakcoderX/solopup-memory) · [Awesome DSH Plugins (billLiao)](https://github.com/billLiao/awesome-dsh-plugin/blob/main/categories/memory.md#L191) · [Awesome DSH (0xsline)](https://github.com/0xsline/awesome-deepseek-harness/blob/main/README.md#L208) · [DSH Community Plugin Directory (lwmxiaobei)](https://github.com/lwmxiaobei/dsh-plugins/blob/main/README.md#L297)
 
