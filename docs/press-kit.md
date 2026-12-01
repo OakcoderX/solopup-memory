@@ -1,6 +1,8 @@
 # SoloPup Memory 媒体资料 / Press kit
 
-**npm 默认 0.29.0-beta.2（预览）；0.27.0 稳定版可固定安装。** [稳定安装](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) · [预览发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 精确预览包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)。需要复现时固定版本，不用浮动标签。
+**当前稳定版：0.29.0。** [快速上手](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html) · [npm 稳定包](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)。0.29.0-beta.2 是历史预览版；复现时固定版本。
+
+**Current stable release: 0.29.0.** See the [Quickstart](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html) for installation. 0.29.0-beta.2 is a historical preview; pin the exact version for reproduction.
 
 **English.** SoloPup Memory is an MIT-licensed text-memory plugin for DeepSeek Harness. It carries confirmed decisions and exceptions into a resumed project and links each decision to its source. Since 0.26, a supported DSH host can prompt one final check of the actual handoff after a file edit.
 
@@ -14,8 +16,8 @@
 | Maintainer | OakcoderX |
 | License | MIT |
 | Package | [npm](https://www.npmjs.com/package/solopup-memory) |
-| Stable release | [0.27.0 release and source](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) |
-| Opt-in preview | [0.29.0-beta.2](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [English companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [中文养鱼指南](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) |
+| Stable release | [0.29.0 release and source](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) |
+| Historical preview | [0.29.0-beta.2](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [English companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [中文养鱼指南](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) |
 | Install | [Stable install, host requirements, and first check](guides/quickstart.md) |
 | Historical evaluation | [Scores, comparison conditions, and failures](runs/2026-11-18-memory-delivery.md) |
 | Source and contributions | [Versioned source downloads](https://github.com/OakcoderX/solopup-memory/releases) · [Fork](https://github.com/OakcoderX/solopup-memory/fork) · [Contributing](../CONTRIBUTING.md) |
@@ -25,4 +27,4 @@ The earlier evaluation gives the tested versions and scope for each score. Dream
 
 欢迎下载对应版本源码或 Fork，用自己的长聊、改稿或代码任务复跑。提交能复现的样例或补丁，一起改进 DSH 的记忆层。 [试用步骤](outreach/tester-invite.md) · [反馈](feedback.md)
 
-[Release evidence](../RELEASE.md) · [English overview](../README.en.md) · [中文说明](../README.md) · [长篇稿件用法](guides/markdown-reference.md) · [Feedback](feedback.md)
+[Release evidence](https://github.com/OakcoderX/solopup-memory/blob/v0.29.0/release-evidence/0.29.0.json) · [English homepage](https://oakcoderx.github.io/solopup-memory/en/) · [中文首页](https://oakcoderx.github.io/solopup-memory/) · [长篇稿件用法](guides/markdown-reference.md) · [Feedback](feedback.md)

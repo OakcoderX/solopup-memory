@@ -39,7 +39,7 @@ In a fictional project, ask DSH to shortlist long films, then explicitly change 
 
 ## What changed in 0.29
 
-- **Short-lived notes stay separate from durable decisions.** Daily workspace notes expire after seven days by default; a temporary observation should not replace a standing instruction.
+- **Short-lived notes stay separate from durable decisions.** By default, notes more than seven local calendar days old are left out of recent context. The plugin attempts to prune old files when it next records an eligible note in that workspace, not on a timer while the workspace is idle.
 - **Recognized background events stay out of those notes.** Scheduled activity and external events are filtered so they don't look like instructions you gave in chat.
 - **Search handles natural wording better.** 0.29 adds native Chinese word segmentation, bilingual concept aliases, and a freshness signal. These help retrieval; they do not guarantee perfect recall.
 

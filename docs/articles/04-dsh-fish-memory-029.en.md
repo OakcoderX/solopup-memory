@@ -15,7 +15,7 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 Your fish can browse on its own. Its scheduled activity should not become something you told it to do. A passing “I’m picking films today” should not replace a project rule you explicitly changed.
 
-Version 0.29 keeps temporary workspace observations separate from durable, source-linked decisions. Daily notes are kept for seven days by default and use relative date labels. Recognized scheduled, synthetic and external-origin events are excluded from those notes. Version 0.29 adds native Chinese word segmentation, concept aliases and gentle freshness ranking. These are retrieval changes, not guarantees of correct recall or model behavior.
+Version 0.29 keeps temporary workspace observations separate from durable, source-linked decisions. Daily notes use relative date labels. By default, notes more than seven local calendar days old are excluded from recent context. The plugin attempts to prune old note files when it next records an eligible note in that workspace, not on an idle timer. Recognized scheduled, synthetic and external-origin events are excluded from those notes. Version 0.29 adds native Chinese word segmentation, concept aliases and gentle freshness ranking. These are retrieval changes, not guarantees of correct recall or model behavior.
 
 ## A three-minute check, before installing anything
 
