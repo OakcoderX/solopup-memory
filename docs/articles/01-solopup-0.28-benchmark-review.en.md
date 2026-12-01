@@ -7,7 +7,7 @@ alternate_zh: /articles/01-solopup-0.28-benchmark-review.html
 alternate_en: /articles/01-solopup-0.28-benchmark-review.en.html
 ---
 
-[中文版](./01-solopup-0.28-benchmark-review.md) · [Docs Home](../README.md)
+[中文版](./01-solopup-0.28-benchmark-review.md) · [Docs Home](https://oakcoderx.github.io/solopup-memory/en/)
 
 # SoloPup Memory 0.28 Engineering Review & Benchmark Report: Architecture, Claude Code Comparison, and an Open Call for Help
 

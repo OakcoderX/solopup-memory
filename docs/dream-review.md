@@ -1,3 +1,13 @@
+---
+title: "闲置记忆复核"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /dream-review.html
+alternate_en: /dream-review.en.html
+---
+
+[English](dream-review.en.md)
+
 # 闲置记忆复核
 
 SoloPup 可以在 DSH 闲置时复核你选定的项目。比如，你先记了“报告交付用纯文本”，后来明确改成 PDF。默认情况下，下一次复核会把两处原话和修改建议放进报告，供你核对。

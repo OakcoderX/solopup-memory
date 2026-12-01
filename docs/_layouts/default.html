@@ -14,13 +14,19 @@
       <nav aria-label="语言"><span aria-current="page">简体中文</span> · <a lang="en" hreflang="en" href="{{ '/en/' | relative_url }}">English</a></nav>
       {% elsif page.home_language == 'en' %}
       <nav aria-label="Language"><a lang="zh-CN" hreflang="zh-CN" href="{{ '/' | relative_url }}">简体中文</a> · <span aria-current="page">English</span></nav>
+      {% elsif page.alternate_zh and page.alternate_en %}
+      {% if page.lang == 'en' %}
+      <nav aria-label="Language"><a href="{{ '/en/' | relative_url }}">Home</a> · <a href="{{ '/guides/index.en.html' | relative_url }}">Docs</a> · <a lang="zh-CN" hreflang="zh-CN" href="{{ page.alternate_zh | relative_url }}">简体中文</a> · <span aria-current="page">English</span></nav>
+      {% else %}
+      <nav aria-label="语言"><a href="{{ '/' | relative_url }}">首页</a> · <a href="{{ '/guides/index.html' | relative_url }}">文档</a> · <span aria-current="page">简体中文</span> · <a lang="en" hreflang="en" href="{{ page.alternate_en | relative_url }}">English</a></nav>
+      {% endif %}
       {% elsif site.title and site.title != page.title and page.url != '/' %}
       {% if page.lang == 'en' %}<a href="{{ '/en/' | relative_url }}">SoloPup Memory</a>{% else %}<a href="{{ '/' | relative_url }}">SoloPup Memory</a>{% endif %}
       {% endif %}
       {{ content }}
       {% if site.github.private != true and site.github.license %}
       <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
-        {% if page.home_language == 'zh' %}本站开源。{% github_edit_link "改进此页" %}。{% else %}This site is open source. {% github_edit_link "Improve this page" %}.{% endif %}
+        {% if page.lang == 'zh-CN' %}本站开源。{% github_edit_link "改进此页" %}。{% else %}This site is open source. {% github_edit_link "Improve this page" %}.{% endif %}
       </div>
       {% endif %}
     </div>

@@ -1,0 +1,103 @@
+<svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif">
+  <title>SoloPup Memory native DSH integration</title>
+  <desc>Six blocks show host lifecycle, traceable sources, lexical recall, lightweight context, idle review and project boundaries. Timings are scoped local measurements; Super Agent is experimental.</desc>
+
+
+  <rect x="0" y="0" width="960" height="600" fill="#FFFFFF"/>
+
+
+  <text x="28" y="40" font-size="20" font-weight="700" fill="#0F172A">SoloPup Memory: A Native DSH Plugin</text>
+  <text x="28" y="64" font-size="13.5" fill="#64748B">Host integration, bounded context and optional idle review</text>
+  <rect x="706" y="20" width="226" height="32" rx="16" fill="#EEF2FF" stroke="#4D6BFE" stroke-width="1.2"/>
+  <text x="819" y="41" text-anchor="middle" font-size="12.3" font-weight="600" fill="#4D6BFE">Node 24 · No npm runtime deps</text>
+
+
+  <rect x="28" y="90" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="42" y="104" width="262" height="34" rx="8" fill="#EEF2FF"/>
+  <text x="54" y="126" font-size="14" font-weight="700" fill="#4D6BFE">1. Native Cordis lifecycle</text>
+  <text x="42" y="160" font-size="13" font-weight="600" fill="#0F172A">Configured in cordis.patch.yml</text>
+  <text x="42" y="184" font-size="12.5" fill="#334155">• Starts and stops with DSH</text>
+  <text x="42" y="206" font-size="12.5" fill="#334155">• No separate daemon or port</text>
+  <text x="42" y="228" font-size="12.5" fill="#334155">• Host access, logs and activation</text>
+  <text x="42" y="250" font-size="12" fill="#64748B">managed-hooks / host-services</text>
+
+
+  <rect x="335" y="90" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="349" y="104" width="262" height="34" rx="8" fill="#EEF2FF"/>
+  <text x="361" y="126" font-size="14" font-weight="700" fill="#4D6BFE">2. Source trace and withdrawal</text>
+  <text x="349" y="160" font-size="13" font-weight="600" fill="#0F172A">sessionQuery / workingDirectory</text>
+  <text x="349" y="184" font-size="12.5" fill="#334155">• SHA-256 source fingerprints</text>
+  <text x="349" y="206" font-size="12.5" fill="#334155">• memory_source retrieves DSH messages</text>
+  <text x="349" y="228" font-size="12.5" fill="#334155">• Revision and scoped withdrawal</text>
+  <text x="349" y="250" font-size="12" fill="#64748B">belief-revision / withdrawal</text>
+
+
+  <rect x="642" y="90" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="656" y="104" width="262" height="34" rx="8" fill="#ECFDF5"/>
+  <text x="668" y="126" font-size="14" font-weight="700" fill="#059669">3. In-memory SQLite FTS5</text>
+  <text x="656" y="160" font-size="12.3" font-weight="600" fill="#0F172A">Local lookup measured at 0.16–0.64 ms</text>
+  <text x="656" y="184" font-size="12.5" fill="#334155">• Node 24 SQLite and Intl.Segmenter</text>
+  <text x="656" y="206" font-size="12.5" fill="#334155">• Markdown and JSONL are durable records</text>
+  <text x="656" y="228" font-size="12.5" fill="#334155">• Chinese segmentation and freshness</text>
+  <text x="656" y="250" font-size="12" fill="#64748B">sqlite-index / query-normalize</text>
+
+
+  <rect x="28" y="282" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="42" y="296" width="262" height="34" rx="8" fill="#FFFBEB"/>
+  <text x="54" y="318" font-size="14" font-weight="700" fill="#D97706">4. Bounded context for Flash</text>
+  <text x="42" y="352" font-size="13" font-weight="600" fill="#0F172A">A short brief and working memory</text>
+  <text x="42" y="376" font-size="12.5" fill="#334155">• Opening brief ≤ 3.6 KB</text>
+  <text x="42" y="398" font-size="12.5" fill="#334155">• memory_working_state scratchpad</text>
+  <text x="42" y="420" font-size="12.5" fill="#334155">• Supported file edits can trigger a check</text>
+  <text x="42" y="442" font-size="12" fill="#64748B">task-brief / working-memory</text>
+
+
+  <rect x="335" y="282" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="349" y="296" width="262" height="34" rx="8" fill="#EEF2FF"/>
+  <text x="361" y="318" font-size="14" font-weight="700" fill="#4D6BFE">5. Optional idle review</text>
+  <text x="349" y="352" font-size="13" font-weight="600" fill="#0F172A">Report-only; auto-apply is opt-in</text>
+  <text x="349" y="376" font-size="12.5" fill="#334155">• Check the source of a correction</text>
+  <text x="349" y="398" font-size="12.5" fill="#334155">• Eligible edits preserve exceptions</text>
+  <text x="349" y="420" font-size="12.5" fill="#334155">• Super Agent worker is experimental</text>
+  <text x="349" y="442" font-size="12" fill="#64748B">dream-runtime / dream-superagent</text>
+
+
+  <rect x="642" y="282" width="290" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="656" y="296" width="262" height="34" rx="8" fill="#ECFDF5"/>
+  <text x="668" y="318" font-size="14" font-weight="700" fill="#059669">6. Project and privacy boundaries</text>
+  <text x="656" y="352" font-size="13" font-weight="600" fill="#0F172A">Separate daily notes from rules</text>
+  <text x="656" y="376" font-size="12.5" fill="#334155">• Secret checks and delimiter escaping</text>
+  <text x="656" y="398" font-size="12.5" fill="#334155">• Recognized companion events skipped</text>
+  <text x="656" y="420" font-size="12.5" fill="#334155">• Project and global scopes kept separate</text>
+  <text x="656" y="442" font-size="12" fill="#64748B">security / daily-notes / scope-policy</text>
+
+
+  <rect x="28" y="476" width="904" height="104" rx="12" fill="#0F172A"/>
+  <text x="48" y="502" font-size="13.5" font-weight="700" fill="#FFFFFF">DSH-native design: deployment and retrieval</text>
+
+
+  <text x="48" y="528" font-size="12.0" fill="#94A3B8">Third-party runtime dependencies</text>
+  <text x="48" y="550" font-size="13.5" font-weight="700" fill="#34D399">0 npm packages</text>
+  <text x="48" y="567" font-size="11.5" fill="#CBD5E1">Other systems vary</text>
+
+  <line x1="258" y1="514" x2="258" y2="568" stroke="#334155" stroke-width="1"/>
+
+
+  <text x="276" y="528" font-size="12" fill="#94A3B8">Local lookup time (test)</text>
+  <text x="276" y="550" font-size="13.5" font-weight="700" fill="#38BDF8">0.16–0.64 ms</text>
+  <text x="276" y="567" font-size="11.5" fill="#CBD5E1">Not end-to-end model latency</text>
+
+  <line x1="504" y1="514" x2="504" y2="568" stroke="#334155" stroke-width="1"/>
+
+
+  <text x="522" y="528" font-size="12" fill="#94A3B8">Deployment and lifecycle</text>
+  <text x="522" y="550" font-size="13.5" font-weight="700" fill="#FFFFFF">Cordis follows DSH</text>
+  <text x="522" y="567" font-size="11.5" fill="#CBD5E1">No separate service for this plugin</text>
+
+  <line x1="726" y1="514" x2="726" y2="568" stroke="#334155" stroke-width="1"/>
+
+
+  <text x="744" y="528" font-size="12" fill="#94A3B8">Source trace and withdrawal</text>
+  <text x="744" y="550" font-size="13.1" font-weight="700" fill="#FBBF24">Linked to DSH messages</text>
+  <text x="744" y="567" font-size="11.5" fill="#CBD5E1">Idle source review is optional</text>
+</svg>

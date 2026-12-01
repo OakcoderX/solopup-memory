@@ -1,4 +1,14 @@
-# 检索表达差异 / Synthetic trial
+---
+title: "检索表达差异"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /examples/lexical-recall.html
+alternate_en: /examples/lexical-recall.en.html
+---
+
+[English](lexical-recall.en.md)
+
+# 检索表达差异
 
 这是虚构、非敏感的试用脚本，不是用户案例、客户证言或本次已运行结果。
 
@@ -7,7 +17,5 @@
 3. 核对：比较召回是否变化；当前词法检索不保证跨语言与同义召回，不编造成功率。
 
 记录版本、实际工具结果、是否为新会话、预期与实际差异。失败也应保留；不要手动改库把失败变成成功。
-
-Suggested manual trial only; not a measured result or testimonial. Check source links, scope, actual write status and fresh-chat recall. Redact personal data before sharing.
 
 [快速上手](../guides/quickstart.md) · [反馈入口](https://github.com/OakcoderX/solopup-memory/issues/new/choose)

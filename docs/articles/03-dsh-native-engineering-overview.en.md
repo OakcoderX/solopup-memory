@@ -11,27 +11,31 @@ alternate_en: /articles/03-dsh-native-engineering-overview.en.html
 
 # SoloPup Memory 0.29: DSH-Native Engineering Positioning & GitHub Comparison
 
-SoloPup Memory (currently `@beta` preview **`0.29.0-beta.2`**) is a native, plain-text memory plugin built specifically for **DeepSeek Harness (DSH)**. Unlike external RAG wrappers or heavy vector-database plugins on GitHub, it ships with **0 third-party npm runtime dependencies**, focusing its engineering budget on **native DSH host integration, auditable memory governance, idle dreaming consolidation, and reproducible verification**.
+The engineering measurements below refer to **`0.29.0-beta.2`**, not a new measurement of [stable 0.29.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0). SoloPup Memory is a native, plain-text memory plugin built specifically for **DeepSeek Harness (DSH)**. Unlike external RAG wrappers or heavy vector-database plugins on GitHub, it ships with **0 third-party npm runtime dependencies**, focusing its engineering budget on **native DSH host integration, auditable memory governance, idle dreaming consolidation, and reproducible verification**.
 
-![SoloPup Memory 0.29 Factual Positioning & Verifiable USP](./assets/solopup-positioning-infographic-zh.svg)
+![SoloPup Memory 0.29 Factual Positioning & Verifiable USP](./assets/solopup-positioning-infographic-en.svg)
 
 ---
 
 ## 1. Why SoloPup Fits DeepSeek Harness (DSH) Natively
 
+![Six integration blocks: host lifecycle, source links, retrieval, brief, idle review and scope](./assets/solopup-dsh-native-fit-en.svg)
+
 | Dimension | SoloPup Memory 0.29 (DSH-Native) | Generic External Memory Plugins (MCP / Vector DB) |
 | :--- | :--- | :--- |
 | **Host Integration** | Native Cordis mount via `cordis.patch.yml`; starts and stops with DSH | Usually requires a separate MCP process, HTTP port, or Docker |
 | **Runtime Dependencies** | **0 third-party npm packages** (pure Node 24 native ESM) | Often pulls dozens of packages (Chroma/Milvus/ONNX/SDKs) |
-| **Retrieval & Chinese Tokenization** | Built-in `node:sqlite` `:memory:` FTS5 + native `Intl.Segmenter('zh')` + 30-day freshness weighting (**0.16–0.64 ms**) | External vector stores or local embedding models (often 50–300 ms+) |
+| **Retrieval & Chinese Tokenization** | Built-in `node:sqlite` `:memory:` FTS5 + native `Intl.Segmenter('zh')` + 30-day freshness weighting (local lookup measured at **0.16–0.64 ms**, not end-to-end latency) | External vector stores or local embedding models (often 50–300 ms+) |
 | **Source Provenance & Withdrawal** | Direct DSH `sessionQuery` / `workingDirectory` linkage, SHA-256 source fingerprints, and exact withdrawal | Mostly stores flat summaries; hard to trace back to exact messages or retract |
 | **Daily Notes & Ecosystem Hygiene** | `daily-notes.mjs` separates low-authority daily observations from `MEMORY.md` and filters `cron`/`schedule`/`notice`/`plugin` noise; coexists with `dsh-soul`, `dsh-dafeiyu`, `dsh-bili-whale` | Prone to mixing scheduled alerts or companion plugin messages into long-term memory |
-| **Lightweight Model Support** | Bounded `<= 3.6 KB` opening brief, `memory_working_state` scratchpad for `deepseek-flash`, and zero-leak delivery review | Easily overwhelmed by noise or stale rules in multi-source tasks |
-| **Dual-Mode Dreaming** | Works in both ordinary DSH and isolated SuperAgent Workers with shared queue and rollback | Typically lacks idle offline review or dual-runtime coordination |
+| **Lightweight Model Support** | Bounded `<= 3.6 KB` opening brief, `memory_working_state` scratchpad for `deepseek-flash`, and a post-edit delivery review on supported hosts | Easily overwhelmed by noise or stale rules in multi-source tasks |
+| **Dual-Mode Dreaming** | Ordinary DSH and experimental isolated Super Agent workers share a queue; full native coverage has not been verified | Typically lacks idle offline review or dual-runtime coordination |
 
 ---
 
 ## 2. Codebase Breakdown & GitHub Comparison (`v0.29.0-beta.2`)
+
+![Runtime and verification code breakdown for 0.29.0-beta.2](./assets/solopup-engineering-scale-en.svg)
 
 Measured directly on the `0.29.0-beta.2` source tree:
 
@@ -45,7 +49,9 @@ Measured directly on the `0.29.0-beta.2` source tree:
    - Offline eval & release gates `eval/` (37 files): `8,616 lines`
    - Packaging probes, soak tests & CI `scripts/` + `ci/` (32 files): `4,494 lines`
 
-### Four Tiers of GitHub AI Memory Projects
+### Four categories of GitHub AI memory projects
+
+These approximate code ranges describe different kinds of software. They are not a matched benchmark or a quality ranking.
 
 | Tier | Examples | Code Scale | Primary Engineering Investment |
 | :--- | :--- | :--- | :--- |

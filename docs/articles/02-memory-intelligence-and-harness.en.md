@@ -7,7 +7,7 @@ alternate_zh: /articles/02-memory-intelligence-and-harness.html
 alternate_en: /articles/02-memory-intelligence-and-harness.en.html
 ---
 
-[中文版](./02-memory-intelligence-and-harness.md) · [Docs Home](../README.md)
+[中文版](./02-memory-intelligence-and-harness.md) · [Docs Home](https://oakcoderx.github.io/solopup-memory/en/)
 
 # What Is Memory? Why Memory and Intelligence Are Two Sides of the Same Coin — Reflections on DSH Memory & Agent Harnesses
 

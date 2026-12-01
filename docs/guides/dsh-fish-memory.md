@@ -1,9 +1,12 @@
 ---
 title: "DSH 养鱼教程：大肥鱼换会话后，怎么检查长期记忆？"
-description: "DeepSeek Harness（DSH）养鱼自测：用虚构称呼验证大肥鱼换会话后能否记住改口、回查原话，并检查记忆是否串到别的项目。"
 lang: zh-CN
 locale: zh_CN
+alternate_zh: /guides/dsh-fish-memory.html
+alternate_en: /guides/dsh-fish-memory.en.html
 ---
+
+[English](dsh-fish-memory.en.md)
 
 # DSH 养鱼教程：大肥鱼换会话后，怎么检查长期记忆？
 

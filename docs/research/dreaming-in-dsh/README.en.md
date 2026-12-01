@@ -1,3 +1,11 @@
+---
+title: "Dreaming in DSH with SoloPup Memory"
+lang: en
+locale: en_US
+alternate_zh: /research/dreaming-in-dsh/
+alternate_en: /research/dreaming-in-dsh/README.en.html
+---
+
 # Dreaming in DSH with SoloPup Memory
 
 November 13, 2026 · SoloPup Memory `0.24.0-beta.2` · [中文](README.md)

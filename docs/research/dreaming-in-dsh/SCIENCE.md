@@ -1,3 +1,11 @@
+---
+title: "SoloPup 做梦实验的完整对照"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /research/dreaming-in-dsh/SCIENCE.html
+alternate_en: /research/dreaming-in-dsh/SCIENCE.en.html
+---
+
 # SoloPup 做梦实验的完整对照
 
 [回到研究报告](README.md) · [English](SCIENCE.en.md)

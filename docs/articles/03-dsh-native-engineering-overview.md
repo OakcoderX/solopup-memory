@@ -11,7 +11,7 @@ alternate_en: /articles/03-dsh-native-engineering-overview.en.html
 
 # SoloPup Memory 0.29：DSH 原生工程定位与 GitHub 横向对比
 
-SoloPup Memory（当前 `@beta` 预览版 **`0.29.0-beta.2`**）是专为 **DeepSeek Harness（DSH）** 打造的原生纯文本记忆插件。与 GitHub 上常见的通用外置 RAG 或重型向量库插件不同，它采用 **0 第三方 npm 运行时依赖** 架构，将工程预算全部投入**宿主原生贴合、可审计记忆治理、离线做梦巩固与全链路可复验测试**。
+本文的工程测量基于历史预览版 **`0.29.0-beta.2`**，不是对[稳定版 0.29.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)的新测量。SoloPup Memory 是专为 **DeepSeek Harness（DSH）** 打造的原生纯文本记忆插件。与 GitHub 上常见的通用外置 RAG 或重型向量库插件不同，它采用 **0 第三方 npm 运行时依赖** 架构，将工程预算全部投入**宿主原生贴合、可审计记忆治理、离线做梦巩固与全链路可复验测试**。
 
 ![SoloPup Memory 0.29 的工程定位与可复验事实](./assets/solopup-positioning-infographic-zh.svg)
 
