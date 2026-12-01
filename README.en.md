@@ -1,12 +1,14 @@
 # SoloPup Memory
 
+[English site](https://oakcoderx.github.io/solopup-memory/en/) · [中文官网](https://oakcoderx.github.io/solopup-memory/)
+
 [Get 0.29.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [0.29.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 
 **Help DSH remember your preferences and project decisions, so you have less to repeat next time.**
 
 SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save useful long-term context for DSH to recall and consider later. **Current stable release: 0.29.0.** Check important details, since saving or recall can fail.
 
-[Install the stable release](docs/guides/quickstart.md) · [Earlier 0.29.0-beta.2 preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Preview on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [0.29 Positioning & Engineering Overview](docs/articles/03-dsh-native-engineering-overview.en.md) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](docs/README.md) · [FAQ](docs/faq.md) · [中文](README.md)
+[Install the stable release](docs/guides/quickstart.md) · [Earlier 0.29.0-beta.2 preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Preview on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [0.29 Positioning & Engineering Overview](docs/articles/03-dsh-native-engineering-overview.en.md) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](https://github.com/OakcoderX/solopup-memory/tree/main/docs/examples) · [FAQ](docs/faq.md) · [中文](README.md)
 
 [![npm downloads in the last week](https://img.shields.io/npm/dw/solopup-memory)](https://www.npmjs.com/package/solopup-memory) [![GitHub stars](https://img.shields.io/github/stars/OakcoderX/solopup-memory)](https://github.com/OakcoderX/solopup-memory#readme)
 

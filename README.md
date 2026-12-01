@@ -1,5 +1,7 @@
 # SoloPup Memory
 
+[中文官网](https://oakcoderx.github.io/solopup-memory/) · [English site](https://oakcoderx.github.io/solopup-memory/en/)
+
 [0.29.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [0.29.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 
 **让 DSH 记住你的工作偏好和项目约定，下次继续时少一些重复交代。**

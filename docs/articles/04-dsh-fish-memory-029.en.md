@@ -7,7 +7,7 @@ alternate_zh: /articles/04-dsh-fish-memory-029.html
 alternate_en: /articles/04-dsh-fish-memory-029.en.html
 ---
 
-[中文](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [Guide home](https://oakcoderx.github.io/solopup-memory/)
+[中文](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [Guide home](https://oakcoderx.github.io/solopup-memory/en/)
 
 # Raising a DSH companion: keep its activity separate from your instructions
 
