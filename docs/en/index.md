@@ -31,25 +31,55 @@ In a fictional project, ask DSH to shortlist long films, then explicitly change 
 
 [Run the companion memory trial](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [See the 0.29.0 desktop test evidence](https://github.com/OakcoderX/solopup-memory/blob/v0.29.0/release-evidence/0.29.0.json)
 
-Version 0.29 separates seven-day notes from standing instructions and filters recognized scheduled and external events. Saving or recalling information can still fail. Verify important decisions and the finished work.
-
 ## 5,000 npm downloads
 
 [![npm downloads in the last week](https://img.shields.io/npm/dw/solopup-memory)](https://www.npmjs.com/package/solopup-memory) [![GitHub stars](https://img.shields.io/github/stars/OakcoderX/solopup-memory)](https://github.com/OakcoderX/solopup-memory#readme)
 
 **🎉 5,000 npm downloads and counting!** Thanks to everyone who tried SoloPup Memory and shared feedback. npm recorded [5,141 downloads](https://api.npmjs.org/downloads/point/2026-10-30:2026-11-29/solopup-memory) from October 30 through November 29, 2026 (UTC). Downloads are not unique users. If the plugin helped you, [give it a star on GitHub ⭐](https://github.com/OakcoderX/solopup-memory#readme) so more DSH users can find it.
 
-## Earlier engineering notes
+## What changed in 0.29
+
+- **Short-lived notes stay separate from durable decisions.** Daily workspace notes expire after seven days by default; a temporary observation should not replace a standing instruction.
+- **Recognized background events stay out of those notes.** Scheduled activity and external events are filtered so they don't look like instructions you gave in chat.
+- **Search handles natural wording better.** 0.29 adds native Chinese word segmentation, bilingual concept aliases, and a freshness signal. These help retrieval; they do not guarantee perfect recall.
+
+### What we actually tested
+
+On native macOS DSH **0.2.2-rc.3**, an isolated desktop profile passed **46/46** withdrawal and workspace-scope checks. Three live DeepSeek Flash companion scenarios passed **3/3** on the exact 0.29.0 archive, using 14 model requests. The separate upgrade and rollback checks used real archives with a deterministic mock provider. The Bilibili and Dafeiyu plugin coexistence checks for startup used an isolated configuration boot, not a live Bilibili session. Full native Super Agent was not retested. [Read the versioned acceptance record](https://github.com/OakcoderX/solopup-memory/blob/v0.29.0/release-evidence/0.29.0.json).
+
+## Try it on your own work
+
+- **Pick up a project in a new chat.** Ask DSH to remember a fictional two-space indentation rule, open a fresh chat in the same workspace, and see whether it can recall the rule. [Fresh-chat check](https://oakcoderx.github.io/solopup-memory/guides/fresh-chat.html) · [Remember explicitly](https://oakcoderx.github.io/solopup-memory/guides/remember.html)
+- **Change your mind without losing the exception.** Replace a delivery decision and check that the new wording is active and the old wording is traceable. [Corrections](https://oakcoderx.github.io/solopup-memory/guides/corrections.html) · [Conditions and exceptions](https://oakcoderx.github.io/solopup-memory/guides/conditions.html) · [Revised decision example](https://oakcoderx.github.io/solopup-memory/examples/revised-decision.html)
+- **Keep two projects apart.** Give two fictional workspaces different conventions, then check that one never answers with the other's rule. [Two-project test](https://oakcoderx.github.io/solopup-memory/examples/two-projects.html) · [Project and global scope](https://oakcoderx.github.io/solopup-memory/guides/scope.html)
+- **Check the work, not just the reply.** A remembered rule and a correct delivered file are separate things. [Check a Markdown draft against its source](https://oakcoderx.github.io/solopup-memory/guides/markdown-reference.html) · [Project style example](https://oakcoderx.github.io/solopup-memory/examples/project-style.html)
+- **Separate facts from guesses.** Check that a user's statement and the assistant's inference don't get treated as the same kind of evidence. [Claims and guesses](https://oakcoderx.github.io/solopup-memory/guides/claims.html) · [Fictional example](https://oakcoderx.github.io/solopup-memory/examples/self-report.html)
+
+## Two experiments behind the design
+
+**Can a remembered instruction make it into a file?** In one earlier DSH comparison, the two small deliveries followed the current instruction **0/2** with the plugin off, **1/2** on 0.25.0-beta.2, and **2/2** on 0.26.0-beta.1. All three groups completed the main task **2/2**. On one FrontierMemory cattrs item, the official strict scoring rule yielded **0/1, 0/1, and 1/1**, with the same verified history preloaded in both enabled groups. An independent Chinese continuation scored **0/4 (timeout), 3/4, and 3/4** respectively; 0.26.0-beta.1 missed the last line of the full file. These are historical results, not a 0.29.0 benchmark. [Protocol and limitations](https://github.com/OakcoderX/solopup-memory/blob/v0.26.0-beta.1/docs/runs/2026-11-18-memory-delivery.md).
+
+**What does an idle review actually change?** In a 0.27.0-beta.2 test, report-only review used **600 background tokens** and kept Chinese as the formal delivery language. Automatic application used **605** and switched formal delivery to English after restart. Both kept internal review notes in Chinese. This was one explicit correction; automatic application is opt-in and narrower than general summarization. [Paired experiment](https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-25-dream-auto.md) · [Settings and withdrawal](https://oakcoderx.github.io/solopup-memory/dream-review.html) · [Interactive demonstration](https://oakcoderx.github.io/solopup-memory/dreaming/)
+
+## Reference and troubleshooting
+
+[Choose an installation method](https://oakcoderx.github.io/solopup-memory/install-options.html) · [Back up your data](https://oakcoderx.github.io/solopup-memory/guides/backup.html) · [Troubleshoot installation or recall](https://oakcoderx.github.io/solopup-memory/guides/troubleshooting.html) · [Privacy and model costs](https://oakcoderx.github.io/solopup-memory/guides/privacy.html) · [Capabilities and limitations](https://oakcoderx.github.io/solopup-memory/guides/limits.html) · [FAQ](https://oakcoderx.github.io/solopup-memory/faq.html) · [Glossary](https://oakcoderx.github.io/solopup-memory/glossary.html) · [Press kit](https://oakcoderx.github.io/solopup-memory/press-kit.html)
+
+Some linked documentation is bilingual. The examples and summaries on this homepage are in English.
+
+## Engineering articles
 
 - [0.28 engineering review and Claude Code comparison](https://oakcoderx.github.io/solopup-memory/articles/01-solopup-0.28-benchmark-review.en.html)
 - [Memory, intelligence, and agent harnesses](https://oakcoderx.github.io/solopup-memory/articles/02-memory-intelligence-and-harness.en.html)
-- [Earlier delivery checks and their limits](https://github.com/OakcoderX/solopup-memory/blob/v0.26.0-beta.1/docs/runs/2026-11-18-memory-delivery.md)
-- [Automatic corrections experiment in 0.27.0-beta.2](https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-25-dream-auto.md)
 
 Help improve DSH memory: [fork the source](https://github.com/OakcoderX/solopup-memory/fork) or [share a fictional reproduction](https://github.com/OakcoderX/solopup-memory/issues/new/choose) with the versions, steps, and observed output. See the [English GitHub README](https://github.com/OakcoderX/solopup-memory/blob/main/README.en.md) for more examples and limitations.
 
 ## Listed on
 
-[DSH Sea](https://dshsea.com/r/oakcoderx/solopup-memory) · [Awesome DeepSeek Harness Plugins](https://github.com/vvlife/awesome-deepseek-harness-plugins#tools--editor-ux) · [Agent Stack Directory](https://agentstackdirectory.com/tools/solopup-memory/) · [AI Central Tools](https://aicentraltools.com/community-tools/solopup-memory/)
+**DSH ecosystem:** [DSH Sea](https://dshsea.com/r/oakcoderx/solopup-memory) · [Awesome DeepSeek Harness Plugins (vvlife)](https://github.com/vvlife/awesome-deepseek-harness-plugins#tools--editor-ux) · [Awesome DeepSeek Harness](https://github.com/awesome-deepseekharness/awesome-deepseek-harness/blob/fdfaf4d8ab50daad27265ce97c4f82c07a08dc79/README.md#L102) · [1024 Store](https://deepseek1024.com/plugins/OakcoderX/solopup-memory) · [Awesome DSH Plugins (billLiao)](https://github.com/billLiao/awesome-dsh-plugin/blob/main/categories/memory.md#L191) · [Awesome DSH (0xsline)](https://github.com/0xsline/awesome-deepseek-harness/blob/main/README.md#L208) · [DSH Community Plugin Directory (lwmxiaobei)](https://github.com/lwmxiaobei/dsh-plugins/blob/main/README.md#L297)
+
+**Other public directories:** [AI Central Tools](https://aicentraltools.com/community-tools/solopup-memory/) · [Indie CN](https://dev.summhub.com/en/p/solopup-memory) · [NavXD](https://navxd.com/navigation/en/tool/solopup-memory/) · [Awesome AI Tools](https://docs.aliammari.dev/en/tools/solopup-memory/) · [Aiziyou](https://aiziyou.ai/tool/solopup-memory/) · [AI Tools Capital](https://aitoolscapital.com/tools/solopup-memory) · [ToolPassed](https://toolpassed.com/tools/solopup-memory/) · [PRKatalog](https://prkatalog.info/sites/solopup-memory)
+
+**Agent and context engineering:** [Awesome Agent Infrastructure](https://github.com/backblaze-labs/awesome-agent-infrastructure/blob/main/README.md#L86) · [Awesome Context Engineering](https://github.com/yzfly/awesome-context-engineering/blob/main/README.md#L458) · [Collective AI Tools](https://github.com/hanishrao/collective-ai-tools/blob/main/README.md) · [Awesome AI Coding Tools](https://github.com/launchapp-dev/awesome-ai-coding-tools#prompt--context-engineering) · [Awesome AI Agents](https://github.com/Jenqyang/Awesome-AI-Agents/blob/main/README.md#L304)
 
 Listings are not endorsements or independent tests. Some still describe an earlier beta; use the stable release above for current installation.
