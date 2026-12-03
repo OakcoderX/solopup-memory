@@ -3,6 +3,7 @@ import { lstatSync, readdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { assertRegularFile, ensureStoreDir, findSecrets, normalizeText, readSafely, sanitizeForInjection, withLock, writeSafely } from './security.mjs'
 import { privateMemory } from './privacy.mjs'
+import { normalizeQuery } from './query-normalize.mjs'
 import { captureSessionEligible } from './capture-inputs.mjs'
 
 export const DEFAULT_DAILY_NOTES = Object.freeze({
@@ -253,4 +254,13 @@ function rollup(storeDir, file, now) {
     while (Buffer.byteLength(JSON.stringify(rows)) > MAX_FILE_BYTES) rows.shift()
     writeSafely(target, JSON.stringify(rows))
   })
+}
+
+export function searchRecentNotes(storeDir, query) {
+  const terms = [...new Set(normalizeQuery(query).clauses.map(term => term.toLowerCase()))]
+  if (!terms.length) return []
+  return [...readRecentDailyNotes(storeDir, {maxDaysInContext:7}).map(day => ({...day,label:'近期随记'})),
+    ...weeklyDays(storeDir,new Date()).slice(0,30).map(day => ({...day,label:'周度摘要'}))]
+    .flatMap(day => day.entries.filter(entry => terms.every(term => entry.text.toLowerCase().includes(term)))
+      .map(entry => ({file:'daily/'+day.date, line:1, text:`[${day.label}] ${day.date} ${entry.text}`}))).slice(0,4)
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, existsSync, statSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { performance } from 'node:perf_hooks'
@@ -553,4 +553,23 @@ test('已落盘数据库未重建直接检索时懒加载 featureCache，且长�
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+ test('disk cache reopens warm and recovers corrupt bytes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'derived-recovery-'))
+  const path = join(dir, 'search.sqlite')
+  try {
+    let index = openDerivedIndex(path)
+    index.sync('stable', [])
+    index.close()
+    index = openDerivedIndex(path)
+    const start = performance.now()
+    assert.deepEqual(index.sync('stable', []), { rebuilt: false })
+    assert.ok(performance.now() - start < 2)
+    index.close()
+    writeFileSync(path, 'invalid sqlite cache')
+    index = openDerivedIndex(path)
+    assert.deepEqual(index.sync('stable', []), { rebuilt: true, count: 0 })
+    index.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })

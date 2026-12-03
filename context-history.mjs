@@ -75,13 +75,18 @@ function ownedSnapshot(message) {
   return { header, memory, daily }
 }
 
-export function reconcileMemoryContext(session, state, currentText, renderDaily = () => '') {
+export function reconcileMemoryContext(session, state, currentText, renderDaily = () => '', pinSessionPrefix = false) {
   if(typeof session?.deriveMessages!=='function')return{replaced:0}
   const visible=session.deriveMessages().map(message=>({message,owned:ownedSnapshot(message)})).filter(row=>row.owned!==undefined)
   if(!visible.length)return{replaced:0}
   const currentDaily = visible.some(row => row.owned.daily) ? renderDaily(session) : ''
   const indexCount = visible.filter(row => row.owned.memory).length
   const dailyCount = visible.filter(row => row.owned.daily).length
+  if (pinSessionPrefix && currentText && indexCount === 1 && dailyCount <= 1 &&
+      visible.every(({owned}) => !owned.memory || owned.memory.text === currentText) &&
+      visible.every(({owned}) => !owned.daily || (owned.daily.text && currentDaily.includes(owned.daily.text)))) {
+    return { replaced: 0 }
+  }
   const stale = visible.filter(({owned}) =>
     (owned.memory && (indexCount > 1 || owned.memory.text !== currentText)) ||
     (owned.daily && (dailyCount > 1 || owned.daily.text !== currentDaily)))
@@ -119,7 +124,7 @@ export function assertCurrentMemoryRequest(messages,currentText, renderDaily = (
   return contexts.filter(context => context.memory).length
 }
 
-export function setupMemoryHistory(ctx,render,onVerifiedRequest,renderDaily) {
+export function setupMemoryHistory(ctx,render,onVerifiedRequest,renderDaily, { pinSessionPrefix = false } = {}) {
   const projections = optionalService(ctx, 'sessionProjections')
   if(typeof projections?.register!=='function')return{available:false,observe:()=>{}}
   const registration=projections.register(memoryContextProjection())
@@ -133,12 +138,12 @@ export function setupMemoryHistory(ctx,render,onVerifiedRequest,renderDaily) {
       ? session=>handle.stateOf(session)
       : typeof projections.stateOf==='function'
         ? session=>projections.stateOf(session,HISTORY_PROJECTION_KEY)
-        : undefined, onVerifiedRequest,renderDaily)
+        : undefined, onVerifiedRequest,renderDaily,pinSessionPrefix)
   }
   return typeof registration?.then==='function'?Promise.resolve(registration).then(ready):ready(registration)
 }
 
-function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily) {
+function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily,pinSessionPrefix) {
   if(!stateOf)fail('memory-context-reader-unavailable')
   const sessions=new Map()
   const cwdFor=(session,fallback)=>typeof ctx.workingDirectory?.get==='function'?ctx.workingDirectory.get(session):fallback
@@ -147,7 +152,7 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily) 
     if(!session)fail('memory-context-session-unavailable')
     const cwd=cwdFor(session)
     sessions.set(session.id,{ref:new WeakRef(session),cwd})
-    reconcileMemoryContext(session,stateOf(session),render(cwd,session),renderDaily)
+    reconcileMemoryContext(session,stateOf(session),render(cwd,session),renderDaily,pinSessionPrefix)
     return next()
   }
   // Run before pre-step consumers (including summarizers), then recheck at
@@ -162,7 +167,12 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily) 
       if(!session)fail('memory-context-session-unavailable')
       let rules
       const text = render(cwdFor(session, stored.cwd), session, currentRules => { rules = currentRules })
-      const copies = assertCurrentMemoryRequest(request.messages, text, () => renderDaily?.(session) ?? '')
+      const copies = assertCurrentMemoryRequest(request.messages, text, () => {
+        const daily = renderDaily?.(session) ?? ''
+        const snapshots = request.messages.map(ownedSnapshot).filter(Boolean)
+        const old = snapshots.find(snapshot => snapshot.daily)?.daily.text
+        return pinSessionPrefix && text && old && snapshots.every(snapshot => !snapshot.memory || snapshot.memory.text === text) && daily.includes(old) ? old : daily
+      })
       if (copies && text && rules && !request.signal?.aborted) {
         const sha256 = createHash('sha256').update(text).digest('hex')
         onVerifiedRequest?.({ session, sha256, rules })

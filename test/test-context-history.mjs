@@ -130,3 +130,13 @@ test('请求边界改写后继续宿主流程，发送前变更则阻断本地�
  handlers.get('session/disposed')(f)
  assert.throws(()=>handlers.get('llm/stream')({sessionId:f.id,messages:f.deriveMessages()},()=>{}),/session-unavailable/)
 })
+
+test('prefix pin retains additive daily changes but reconciles withdrawal and formal changes', () => {
+  const make = () => fixture([context('pin', 'formal', [{name:'memory:daily', text:'old'}])])
+  let f = make()
+  assert.equal(reconcileMemoryContext(f, f.state, 'formal', () => 'old plus new', true).replaced, 0)
+  for (const [formal, daily] of [['changed','old plus new'], ['', 'old'], ['formal','']]) {
+    f = make()
+    assert.equal(reconcileMemoryContext(f, f.state, formal, () => daily, true).replaced, 1)
+  }
+})

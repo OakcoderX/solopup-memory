@@ -1,5 +1,6 @@
 /** One bounded review cue when a normal DSH turn is ready to close. */
 import { randomUUID } from 'node:crypto'
+import { sanitizeForInjection } from './security.mjs'
 import { captureSessionEligible } from './capture-inputs.mjs'
 
 const SOURCE = 'solopup-delivery-review'
@@ -40,8 +41,34 @@ export function installDeliveryReview(ctx, {
   hasWorkingState = () => false,
   hasMarkdownRef = () => true,
   workSummaryFor,
+  contextOrder = 255,
 }) {
   const reviewedTurns = new WeakMap()
+  const closing = new WeakSet()
+  const clear = value => {
+    const session = value?.agent?.session ?? value?.session ?? value
+    if (session && typeof session === 'object') closing.delete(session)
+  }
+  ctx.on?.('turn/end', clear)
+  ctx.on?.('session/disposed', clear)
+  ctx.systemPrompt?.context?.({
+    name: 'memory:closing-checklist', order: contextOrder, required: false, interpolate: false,
+    text(context) {
+      const session = context?.session ?? context?.agent?.session
+      if (!active || !session || !closing.has(session)) return ''
+      const lines = []
+      for (const row of rulesFor(session) ?? []) {
+        if (!row?.id || typeof row.text !== 'string' || row.private || row.withdrawn) continue
+        const text = sanitizeForInjection(row.text).replace(/[<>&]/g, ' ').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()
+        if (!text) continue
+        const next = [...lines, '- ' + text].join('\n')
+        if (Buffer.byteLength(next, 'utf8') > 900) continue
+        lines.push('- ' + text)
+        if (lines.length === 3) break
+      }
+      return lines.join('\n')
+    },
+  })
   let active = true
   ctx.effect?.(() => () => { active = false })
   ctx.on?.('agent/turn-stopping', ({ agent, turn, signal } = {}) => {
@@ -71,6 +98,7 @@ export function installDeliveryReview(ctx, {
       // Steering may synchronously publish events. Reserve first so another
       // stopping callback for the same turn cannot open a second review step.
       reviewedTurns.set(session, turn)
+      closing.add(session)
       agent.steer(reviewMessage({ includeCheckDelivery, editedFiles, externalCalls }))
     } catch {
       // Optional review must never convert a completed turn into an error.

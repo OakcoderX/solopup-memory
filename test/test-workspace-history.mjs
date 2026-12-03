@@ -432,3 +432,10 @@ test('natural Chinese question and trailing-punctuation multi-word query locate 
   const codeExact = await search({ query: 'alpha = beta' })
   assert.equal(codeExact.status, 'no-match')
 })
+
+test('relaxed window joins owner turns while preserving all anchors', async () => {
+  const f = fixture({old:{header:header('old'),events:[message(0,'amber ferry'),message(1,'evening chime')]}})
+  const result = await f.search({query:'amber chime'})
+  assert.equal(result.status,'found')
+  assert.equal(result.sessions[0].sessionId,'old')
+})

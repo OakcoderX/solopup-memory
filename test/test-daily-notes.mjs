@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { apply, storeDirFor, storeRevision, storeSize } from '../index.mjs'
 import { Config, normalizePluginConfig } from '../plugin-config.mjs'
 import { reconcileMemoryContext, assertCurrentMemoryRequest } from '../context-history.mjs'
-import { createDailyNotesTracker, DEFAULT_DAILY_NOTES, pruneExpiredDailyNotes, readRecentDailyNotes, recordDailyNote, renderRecentDailyNotes } from '../daily-notes.mjs'
+import { searchRecentNotes, createDailyNotesTracker, DEFAULT_DAILY_NOTES, pruneExpiredDailyNotes, readRecentDailyNotes, recordDailyNote, renderRecentDailyNotes } from '../daily-notes.mjs'
 
 function workspace(t) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'solopup-daily-')))
@@ -217,4 +217,14 @@ test('retained runtime snapshots drop expired daily context and preserve unrelat
   assert.deepEqual(reconcileMemoryContext(session, { nodes: [{ id: 'old', seq: 1 }] }, ''), { replaced: 1 })
   assert.deepEqual(replacement.source.sections, [sections[1]])
   assert.throws(() => assertCurrentMemoryRequest([message], ''), /stale-request/)
+})
+
+test('recent lexical search labels notes and excludes unmatched entries', t => {
+  const dir = workspace(t)
+  recordDailyNote(dir, 'harbor bell revision')
+  recordDailyNote(dir, 'mountain lighting revision')
+  const hits = searchRecentNotes(dir, 'harbor bell')
+  assert.equal(hits.length, 1)
+  assert.match(hits[0].text, /近期随记/)
+  assert.ok(!hits[0].text.includes('mountain'))
 })

@@ -3,7 +3,7 @@
  * Never a source of truth; Markdown/JSONL files remain canonical.
  */
 
-import { closeSync, constants, fchmodSync, fstatSync, mkdirSync, openSync } from 'node:fs'
+import { closeSync, constants, fchmodSync, fstatSync, mkdirSync, openSync, rmSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DIR_MODE, FILE_MODE, normalizeText } from './security.mjs'
 import { expandConceptSynonyms, extractEntities, normalizeQuery, tokenizeDocument } from './query-normalize.mjs'
@@ -172,6 +172,19 @@ function buildFilterClause({ scope, branch, edition, includeSuperseded }) {
  * @param {string} dbPath - `':memory:'` or a file path under `.cache/`.
  */
 export function openDerivedIndex(dbPath) {
+  let handle
+  try { return initializeDerivedIndex(dbPath, db => { handle = db }) }
+  catch (error) {
+    try { handle?.close() } catch {}
+    const recoverable = [11, 26].includes(error?.errcode) ||
+      /SQLITE_CORRUPT|SQLITE_NOTADB|malformed|not a database|no such column|has no column|no such table/i.test(String(error?.message))
+    if (!dbPath || dbPath === ':memory:' || !recoverable) throw error
+    for (const suffix of ['', '-wal', '-shm']) rmSync(String(dbPath) + suffix, { force: true })
+    return initializeDerivedIndex(dbPath, () => {})
+  }
+}
+
+function initializeDerivedIndex(dbPath, opened) {
   if (!sqliteAvailable()) return null
 
   const targetPath = String(dbPath || ':memory:')
@@ -188,6 +201,7 @@ export function openDerivedIndex(dbPath) {
   }
 
   const db = new DatabaseSync(targetPath)
+  opened(db)
   if (targetPath !== ':memory:') {
     db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;')
   }

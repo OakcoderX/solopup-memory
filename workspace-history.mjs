@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { transcriptSourceContext } from './dream-transcripts.mjs'
-import { normalizeQuery } from './query-normalize.mjs'
+import { normalizeQuery, extractEntities } from './query-normalize.mjs'
 import { foldEnglishInflection, queryTokens } from './retrieval.mjs'
 import { optionalService } from './host-services.mjs'
 import { captureMessage } from './capture-evidence.mjs'
@@ -191,7 +191,30 @@ function inspectConversation(previous, sessionId, cwd, pattern, allowSource, sig
         const hit = speakerPassage(turn, pattern, speakers)
         if (hit && (!best || hit.cost < best.hit.cost)) best = { row, hit }
       }
-      if (!best) return undefined
+      if (!best) {
+        // Conservative fallback: preserve query anchors, and never combine
+        // quoted speakers, roles, or source/working-directory segments.
+        const terms = [...pattern.terms]
+        for (let i = 0; i < messages.length; i++) {
+          const row = messages[i]
+          const window = messages.slice(Math.max(0, i - 3), i + 4).filter(other =>
+            other.segment === row.segment && other.role === row.role &&
+            !Array.from(other.text.matchAll(SPEAKER_TURN)).length)
+          const text = window.map(other => other.text.toLowerCase()).join('\n')
+          const matchedTerms = terms.filter(term => text.includes(term))
+          const anchors = extractEntities(terms.join(' ')).map(item => item.entity.toLowerCase())
+          if (terms.length < 2 || matchedTerms.length < Math.max(2, terms.length - 1) ||
+              !text.includes(terms[0]) || !text.includes(terms.at(-1)) ||
+              !anchors.every(anchor => text.includes(anchor))) continue
+          for (const other of window) {
+            const term = terms.find(term => other.text.toLowerCase().includes(term))
+            if (term) { other.matchAt = other.text.toLowerCase().indexOf(term); other.nearbySpan = term.length }
+          }
+          const excerpts = selectExcerpts(messages)
+          if (excerpts.length) return { relaxed: true, span: window.length, session: { sessionId, excerpts } }
+        }
+        return undefined
+      }
       const { row, hit } = best
       row.matchAt = hit.start
       row.nearbySpan = hit.length
@@ -364,11 +387,11 @@ function verifiedSourceQuotes(previous, sessionId, evidence, allowSource, signal
     const bound = captureMessage(event, nativePointer)
     if (!text || !bound || bound.sourceComplete === false || bound.text !== text ||
         bound.hash !== ref.hash || !text.includes(ref.quote)) return []
-    return [{ seq: event.seq, messageId: ref.messageId, quote: ref.quote, sha256: ref.hash, hostMessageId, cwd }]
+    return [{ seq: event.seq, messageId: ref.messageId, quote: ref.quote, sha256: ref.hash, hostMessageId, cwd, docDate: /(?:日期|date)\s*[:：]\s*(\d{4}-\d{2}-\d{2})/iu.exec(text.slice(0, MAX_OPENING_CHARS))?.[1], occurredAt: new Date(event.time).toISOString() }]
   })
 }
 
-async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allowSource, allowWorkspace, assertCurrent }) {
+async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allowSource, allowWorkspace, assertCurrent, includeDates }) {
   const unavailable = reason => ({ status: 'unavailable', reason })
   if (pointers?.length !== 1 || typeof allowSource !== 'function' ||
       typeof allowWorkspace !== 'function' || typeof assertCurrent !== 'function') {
@@ -431,7 +454,7 @@ async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allow
         rows.every(({ hostMessageId, seq, cwd }) => allowSource({ sessionId, messageId: hostMessageId, seq, cwd }))
     }
     if (!isCurrent()) return unavailable('source-changed')
-    const sources = rows.map(({ seq, messageId, quote, sha256 }) => ({ sessionId, seq, messageId, quote, sha256 }))
+    const sources = rows.map(({ seq, messageId, quote, sha256, occurredAt, docDate }) => ({ sessionId, seq, messageId, quote, sha256, ...(includeDates ? {occurredAt, ...(docDate ? {docDate} : {})} : {}) }))
     return { status: 'verified', sources, ...(stored ? { sourceRevision: stored.revision } : {}), isCurrent }
   } catch {
     signal?.throwIfAborted()
@@ -440,8 +463,8 @@ async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allow
 }
 
 /** Resolve named source pointers. Strict mode checks the full normalized message and quotes. */
-export async function readWorkspaceHistorySources(ctx, { session, pointers = [], signal, allowSource, allowWorkspace, strict = false, assertCurrent } = {}) {
-  if (strict) return readStrictWorkspaceSource(ctx, { session, pointers, signal, allowSource, allowWorkspace, assertCurrent })
+export async function readWorkspaceHistorySources(ctx, { session, pointers = [], signal, allowSource, allowWorkspace, strict = false, assertCurrent, includeDates = false } = {}) {
+  if (strict) return readStrictWorkspaceSource(ctx, { session, pointers, signal, allowSource, allowWorkspace, assertCurrent, includeDates })
   const sessions = []
   const coverage = { scannedSources: 0, skippedSources: 0, skippedReasons: {},
     scanLimitReached: false, resultLimitReached: false, timedOut: false }
@@ -575,6 +598,7 @@ export async function searchWorkspaceHistory(ctx, { session, query, signal, allo
   const sessions = []
   const nearbySessions = []
   const passageSessions = []
+  const relaxedSessions = []
   const coverage = { scannedSources: 0, skippedSources: 0, skippedReasons: {},
     scanLimitReached: false, resultLimitReached: false, timedOut: false }
   const result = status => ({ status, sessions, coverage })
@@ -621,7 +645,8 @@ export async function searchWorkspaceHistory(ctx, { session, query, signal, allo
           if (matched) matched.session.sourceRevision = stored.revision
         }
         coverage.scannedSources++
-        if (matched?.passage) passageSessions.push(matched)
+        if (matched?.relaxed) relaxedSessions.push(matched)
+        else if (matched?.passage) passageSessions.push(matched)
         else if (matched?.span === 0) sessions.push(matched.session)
         else if (matched) nearbySessions.push(matched)
       } catch (error) {
@@ -643,7 +668,7 @@ export async function searchWorkspaceHistory(ctx, { session, query, signal, allo
     return result('unavailable')
   }
   if (!sessions.length) {
-    const fallback = nearbySessions.length ? nearbySessions : passageSessions
+    const fallback = nearbySessions.length ? nearbySessions : passageSessions.length ? passageSessions : relaxedSessions
     fallback.sort((a, b) => a.span - b.span)
     sessions.push(...fallback.slice(0, MAX_RESULTS).map(item => item.session))
     coverage.resultLimitReached = fallback.length > MAX_RESULTS

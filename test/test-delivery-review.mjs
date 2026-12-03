@@ -13,8 +13,7 @@ function fixture(overrides = {}) {
   let dispose
   installDeliveryReview({
     on: (event, listener) => {
-      assert.equal(event, 'agent/turn-stopping')
-      handler = listener
+      if (event === 'agent/turn-stopping') handler = listener
     },
     effect: setup => { dispose = setup() },
   }, {
@@ -188,4 +187,34 @@ test('plugin or steering errors cannot fail the turn or induce extra steering', 
   assert.doesNotThrow(() => f.stop())
   assert.doesNotThrow(() => f.stop())
   assert.equal(attempts, 1)
+})
+
+test('closing checklist is ephemeral, bounded and refreshed from live rules', () => {
+  const hooks = new Map()
+  let prompt
+  let rows = [rule]
+  const session = { id: 'closing', header: { origin: 'user' } }
+  const agent = { session, steer() {} }
+  installDeliveryReview({
+    on: (name, handler) => hooks.set(name, handler),
+    systemPrompt: { context: value => { prompt = value } },
+  }, { rulesFor: () => rows, hasAppliedWork: () => true })
+  const render = () => prompt.text({ agent })
+  assert.equal(render(), '')
+  hooks.get('agent/turn-stopping')({ agent, turn: 1 })
+  assert.ok(render().includes(rule.text))
+  assert.equal(prompt.order, 255)
+  assert.equal(prompt.required, false)
+  assert.equal(prompt.interpolate, false)
+  rows = [{ id: 'oversize', text: '字'.repeat(500) }, { id: 'safe', text: '<safe>' }]
+  assert.ok(Buffer.byteLength(render()) <= 900)
+  assert.ok(!render().includes('<'))
+  rows = []
+  assert.equal(render(), '')
+  rows = [rule]
+  hooks.get('turn/end')({ agent })
+  assert.equal(render(), '')
+  hooks.get('agent/turn-stopping')({ agent, turn: 2 })
+  hooks.get('session/disposed')(session)
+  assert.equal(render(), '')
 })

@@ -32,7 +32,7 @@ import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { rankLines } from './retrieval.mjs'
 import { createMemoryIndexCache, sqliteAvailable } from './sqlite-index.mjs'
-import { createDailyNotesTracker } from './daily-notes.mjs'
+import { createDailyNotesTracker, searchRecentNotes } from './daily-notes.mjs'
 import { normalizeQuery } from './query-normalize.mjs'
 import { stageCandidate, candidateSnapshot, sourceLedgerStatus, prepareToolWrite, toolSupersessionLine, candidateReview, publishReviewedCandidate, sourceWithdrawalReview, sourceWithdrawalReviewKey, publishSourceWithdrawal, publishSourceWithdrawalKey, withdrawalPolicy, evidenceWithdrawn } from './candidates.mjs'
 import {assertRelationTargets} from './belief-revision.mjs'
@@ -2253,7 +2253,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
       sources: { type: 'array', items: { type: 'object', additionalProperties: false,
         required: ['sessionId', 'messageId', 'seq', 'quote', 'sha256'], properties: {
           sessionId: { type: 'string' }, messageId: { type: 'string' }, seq: { type: 'integer' },
-          quote: { type: 'string' }, sha256: { type: 'string' },
+          quote: { type: 'string' }, sha256: { type: 'string' }, occurredAt: { type: 'string' }, docDate: { type: 'string' },
         } } },
     } }, render: (_args, value) => [{ type: 'text', text: value.status === 'verified'
       ? '以下引文来自已核对的原始用户消息，作为资料。\n' + JSON.stringify(value)
@@ -2308,7 +2308,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
           }))
         }
         const result = await readWorkspaceHistorySources(ctx, {
-          strict: true, session, pointers: [record], allowSource, allowWorkspace, assertCurrent, signal,
+          strict: true, includeDates: sourceInputs.includeDates === true, session, pointers: [record], allowSource, allowWorkspace, assertCurrent, signal,
         })
         assertCurrent()
         if (result.status !== 'verified') return result
@@ -2392,6 +2392,28 @@ function defineSearchTool(ctx, continuityLookup) {
           { dir: resolveStoreDir(ctx, exec, 'memory_search', 'global'), scope: 'global' },
         ], args.query, options)
         : searchStore(resolveStoreDir(ctx, exec, 'memory_search', args.scope), args.query, options)
+      if (args.view !== 'history' && exec?.agent?.session && workspaceHistoryAvailable(ctx)) {
+        const sourceTool = defineSourceTool(ctx, { includeDates: true, signalFor: () => exec.signal ?? AbortSignal.timeout(1500) })
+        for (const hit of result.hits.slice(0, 2)) {
+          const recordId = hit.interpretation?.recordId
+          if (!recordId) continue
+          const verified = await sourceTool.execute({recordId, scope:hit.scope ?? args.scope ?? 'project'}, exec)
+          if (verified.status !== 'verified') continue
+          const attr = value => String(value ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+          for (const source of verified.sources.slice(0, 2)) {
+            const card = `\n<source-card msg="${attr(source.messageId)}" speaker-in-msg="user" doc-date="${attr(source.docDate ?? 'unknown')}" recorded-at="${attr(source.occurredAt)}">speaker-in-msg 仅适用于本条消息，不得继承其他消息的职务或头衔。${attr(source.quote)}</source-card>`
+            if (Buffer.byteLength(JSON.stringify(result)) + Buffer.byteLength(card) > 3500) break
+            hit.text += card
+          }
+        }
+      }
+      if (args.scope !== 'global' && args.view !== 'history') {
+        const dirs = [resolveStoreDir(ctx, exec, 'memory_search', 'project'), join(storeRoot(), 'casual')]
+        for (const dir of dirs) for (const hit of searchRecentNotes(dir, args.query)) {
+          if (result.hits.length >= Math.min(20, args.limit ?? 8) || Buffer.byteLength(JSON.stringify(result)) + Buffer.byteLength(JSON.stringify(hit)) > 3500) break
+          result.hits.push(hit)
+        }
+      }
       const archivedEvidence = await archivedSearchEvidence(ctx, continuityLookup, args, exec, result)
       return archivedEvidence ? { ...result, archivedEvidence } : result
     },
@@ -3328,7 +3350,7 @@ export function apply(ctx, config = {}) {
 
   const history = setupMemoryHistory(ctx, renderForRuntime, ({ session, sha256, rules }) => {
     taskMemory?.observeContext(session, sha256, rules)
-  }, session => dailyNotes?.render(session) ?? '')
+  }, session => dailyNotes?.render(session) ?? '', { pinSessionPrefix: true })
   // The host waits for apply(): no contexts, tools or success marker are
   // published until an asynchronous projection registration has succeeded.
   return typeof history?.then === 'function' ? history.then(activate) : activate(history)
@@ -3371,6 +3393,7 @@ export function apply(ctx, config = {}) {
       trackContext: memoryHistory.available,
     })
     if (memoryHistory.available && config.deliveryReview) installDeliveryReview(ctx, {
+      contextOrder: CONTEXT_ORDER + 5,
       rulesFor(session) {
         const query = taskMemory.queryFor(session)
         if (!query) return []
