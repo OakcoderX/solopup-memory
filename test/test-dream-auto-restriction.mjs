@@ -5,14 +5,14 @@ import { buildDreamEvidence } from '../dream-review.mjs'
 import { planDreamCorrection, prepareDreamCorrection } from '../dream-auto-apply.mjs'
 
 const digest = value => createHash('sha256').update(value).digest('hex')
-function plan(old, next, { proposed = next, exceptions = [] } = {}) {
+function plan(old, next, { proposed = next, exceptions = [], oral } = {}) {
   const projectId = digest('project'), storeRevision = digest('revision'), sessionId = 'original'
   const quote = `已确认：${old}`
   const record = { id: digest('record'), scope: 'project', status: 'recorded', summary: old,
     sessionId, createdAt: new Date(1000).toISOString(), meaning: { kind: 'decision', conditions: [], except: exceptions },
     evidence: [{ messageId: 'original-message', quote, hash: digest(quote) }],
     sources: [digest(JSON.stringify([sessionId, 'original-message']))] }
-  const message = `更正「${old}」→「${next}」`
+  const message = oral ?? `更正「${old}」→「${next}」`
   const pointer = { sessionId: 'owner', seq: 4, hash: digest(message) }
   const source = { ...pointer, projectId, role: 'user', sourceComplete: true, messageId: 'owner:4',
     text: message, quote: message, occurredAt: new Date(2000).toISOString(), wholeOwnerMessage: true, liveCursor: 6 }
@@ -65,4 +65,15 @@ test('exact inherited exception may be restated without altering the owner repla
   ]) assert.equal(plan(old, next, { exceptions, proposed }).plan, undefined, proposed)
   assert.equal(plan(old, next, { proposed: observed }).plan, undefined)
   assert.equal(plan(old, next, { exceptions: [...exceptions, { dimension: 'other', value: '其他稿' }], proposed: observed }).plan, undefined)
+})
+
+for (const [old, next, oral] of [
+  ['称呼为小柚', '称呼为小栗', '以后别叫小柚了，改叫小栗'],
+  ['称呼为小柚', '称呼为小栗', '把这里的称呼改成小栗，替换旧称呼'],
+  ['交付说明用中文', '交付说明用英文', '以后改用英文交付，不用中文了'],
+  ['交付说明用中文', '交付说明用英文', '交付说明改用英文，不再用中文'],
+  ['导出格式用DOCX', '导出格式用PDF', '导出格式改用 PDF，不用 DOCX 了'],
+]) test(`oral correction: ${oral}`, () => {
+  assert.ok(plan(old, next, { oral }).plan)
+  for (const marker of ['先试试', '暂定', '假设', '试行', '待确认']) assert.equal(plan(old, next, { oral: marker + oral }).plan, undefined)
 })

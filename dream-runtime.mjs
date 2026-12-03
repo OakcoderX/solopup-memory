@@ -100,7 +100,7 @@ function deadline(signal, timeoutMs) {
 export function createDreamRuntime({ options, queue, readProject, readReplay, publishCorrection, readApplication, previewWithdrawal,
   currentOwnerActivity = projectId => queue.ownerActivity(projectId), housekeepProject, executors, now = Date.now, timers = {} }) {
   const owner = randomUUID()
-  const route = { provider: options.provider, model: options.model }
+  let route = { provider: options.provider, model: options.model }
   const dailyTokens = options.maxDailyTokens ?? 12_000
   let last = 'waiting-for-idle', disposed = false, inFlight, checkingControls
   const controlLifetime = new AbortController()
@@ -397,6 +397,10 @@ export function createDreamRuntime({ options, queue, readProject, readReplay, pu
   }
 
   async function run({ signal }) {
+    if (options.resolveRoute) {
+      route = await options.resolveRoute()
+      if (!route) { last = 'waiting-for-model-route'; return }
+    }
     const limit = deadline(signal, options.timeoutMs)
     try {
       queue.recover()

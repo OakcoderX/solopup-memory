@@ -36,7 +36,7 @@ function dataFingerprint(memoryRoot) {
   const out = []
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name.startsWith('.')) continue
+      if (entry.name.startsWith('.') && !DATA_FILES.test(entry.name)) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) walk(full)
       else if (entry.isFile() && DATA_FILES.test(entry.name)) out.push([full.slice(memoryRoot.length), statSync(full).size, hash(full)])
@@ -121,7 +121,7 @@ function assertStorePermissions(memoryRoot) {
 }
 
 export async function soak({ cycles = 3 } = {}) {
-  const base = realpathSync(mkdtempSync(join(homedir(), '.dsh-soak-')))
+  const base = realpathSync(mkdtempSync(join(process.env.DSH_SOAK_TMPDIR ?? homedir(), '.dsh-soak-')))
   const home = join(base, 'home')
   mkdirSync(home)
   mkdirSync(join(home, 'tmp'))

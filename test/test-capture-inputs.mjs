@@ -147,7 +147,7 @@ function mount(dir,{mutatePrepare,changedEvents=events,cwd='/synthetic/project',
   }
  }
  const before=process.env.DSH_HOME;process.env.DSH_HOME=dir
- try{prepareMountedFixture();apply(ctx,{autoCapture:{everyTurns:1}})}finally{if(before===undefined)delete process.env.DSH_HOME;else process.env.DSH_HOME=before}
+ try{prepareMountedFixture();apply(ctx,{dream:{enabled:false},autoCapture:{everyTurns:1}})}finally{if(before===undefined)delete process.env.DSH_HOME;else process.env.DSH_HOME=before}
  return{handlers,ctx,liveSessions,get calls(){return calls},get streams(){return streams},get disposed(){return disposed}}
 }
 async function withHome(dir,fn){const before=process.env.DSH_HOME;process.env.DSH_HOME=dir;try{return await fn()}finally{if(before===undefined)delete process.env.DSH_HOME;else process.env.DSH_HOME=before}}

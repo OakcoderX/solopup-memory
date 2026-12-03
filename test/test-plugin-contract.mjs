@@ -32,14 +32,14 @@ for (const [key, values] of Object.entries({ enabled: [0, 'false'], everyTurns: 
 }
 test('dream auto-apply defaults off and accepts a boolean project opt-in', () => {
   const dream = { enabled: true, projects: ['/tmp/example'], provider: 'fixture', model: 'fixture' }
-  assert.equal(normalizePluginConfig({}).dream.autoApply, false)
-  assert.equal(normalizePluginConfig({ dream }).dream.autoApply, false)
-  assert.equal(normalizePluginConfig({ dream: { ...dream, autoApply: undefined } }).dream.autoApply, false)
+  assert.equal(normalizePluginConfig({}).dream.autoApply, true)
+  assert.equal(normalizePluginConfig({ dream }).dream.autoApply, true)
+  assert.equal(normalizePluginConfig({ dream: { ...dream, autoApply: undefined } }).dream.autoApply, true)
   assert.deepEqual(normalizePluginConfig({ dream: { ...dream, autoApply: true } }).dream, {
     ...normalizePluginConfig({ dream }).dream,
     autoApply: true,
   })
-  assert.throws(() => normalizePluginConfig({ dream: { ...dream, projects: [], autoApply: true } }), /memory-invalid-config:dream\.projects/)
+  assert.deepEqual(normalizePluginConfig({ dream: { ...dream, projects: [] } }).dream.projects, [])
   for (const autoApply of [null, 1, 'true']) {
     assert.throws(() => normalizePluginConfig({ dream: { ...dream, autoApply } }), /memory-invalid-config:dream\.autoApply/)
   }
@@ -109,7 +109,7 @@ test('plugin disposal prevents pending capture from adopting a valid late candid
   const ctx = { get: name => name === 'llm' ? llm : undefined, systemPrompt: { context() {} }, tools: { register() {} }, workingDirectory: { get: () => cwd },
     effect: callback => disposers.push(callback()), on: (name, fn) => handlers.set(name, fn) }
   try {
-    apply(ctx, { autoCapture: { everyTurns: 1 } })
+    apply(ctx, { dream: { enabled: false }, autoCapture: { everyTurns: 1 } })
     const session = { id: 'dispose-session' }, emit = handlers.get('session/event')
     emit(session, { type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: '合成项目使用低反差画面，其他项目另定。' }] } })
     emit(session, { type: 'step/end' })

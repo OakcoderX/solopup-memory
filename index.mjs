@@ -2037,11 +2037,13 @@ function defineLinksTool(ctx) {
   }
 }
 
+const dreamSessionRoutes = new WeakMap()
+
 function nativeWriteRoute(ctx,exec,config){
   let header
   try{header=exec.agent.session.requestHeader?.()?.config}catch{}
   for(const value of [exec.agent.options,header,config.autoCapture]){
-    if(typeof value?.provider==='string'&&value.provider.trim()&&typeof value?.model==='string'&&value.model.trim())return{provider:value.provider.trim(),model:value.model.trim()}
+    if(typeof value?.provider==='string'&&value.provider.trim()&&typeof value?.model==='string'&&value.model.trim()){ const route = {provider:value.provider.trim(),model:value.model.trim()}; dreamSessionRoutes.set(exec.agent.session, route); return route }
   }
 }
 
@@ -3606,6 +3608,9 @@ function defineDreamReportTool(ctx, sourceInputs, dream) {
 function setupDreamReview(ctx, root, options) {
   if (!options.enabled) return { enabled: false }
   if (typeof ctx.on !== 'function' || typeof ctx.effect !== 'function') return { enabled: false, reason: 'dream-host-lifecycle-unavailable' }
+  const allowlist = [...options.projects]
+  options = { ...options, projects: [...options.projects] }
+  let ownerRoute, ownerSession
   let runtime, queue, controlWatch
   try {
     const resolveProjectId = cwd => resolveDreamProject(root, cwd)?.projectId
@@ -3637,7 +3642,7 @@ function setupDreamReview(ctx, root, options) {
     }
     const trackCorrection = (session, event) => {
       const observed = observeDreamCorrection(session, event)
-      const ownerActivity = options.autoApply === true ? observeDreamOwnerActivity(session, event) : undefined
+      const ownerActivity = observeDreamOwnerActivity(session, event)
       const message = event?.data?.message ?? event?.data
       const ambiguousOwner = options.autoApply === true && !ownerActivity &&
         message?.role === 'user' && message.source?.kind === 'user'
@@ -3645,6 +3650,12 @@ function setupDreamReview(ctx, root, options) {
       try {
         const cwd = ctx.workingDirectory?.get?.(session) ?? session.header.cwd
         const location = resolveDreamProject(root, cwd)
+        if (location && ownerActivity && !allowlist.length && !options.projects.includes(cwd)) options.projects.push(cwd)
+        if (ownerActivity) {
+          ownerSession = session
+          const route = session.requestHeader?.()?.config
+          if (typeof route?.provider === 'string' && typeof route.model === 'string') ownerRoute = { provider: route.provider, model: route.model }
+        }
         if (!location || !options.projects.some(path => {
           try { return resolveProjectId(path) === location.projectId } catch { return false }
         })) return
@@ -3725,6 +3736,7 @@ function setupDreamReview(ctx, root, options) {
       }
       return replay
     }
+    options.resolveRoute = async () => options.projects.length ? await pickRoute(ordinaryLlm.refresh().value, options.provider ? options : dreamSessionRoutes.get(ownerSession) ?? ownerSession?.requestHeader?.()?.config ?? ownerRoute) : undefined
     runtime = createDreamRuntime({ options, queue, readProject: (cwd, consume) => readDreamProject(root, cwd, consume), readReplay,
       publishCorrection: (cwd, plan, assertCurrent) => publishDreamCorrection(root, cwd, plan, assertCurrent),
       readApplication: (cwd, receipt) => readDreamApplication(root, cwd, receipt),
@@ -3740,7 +3752,7 @@ function setupDreamReview(ctx, root, options) {
     })
     controlWatch.on('error', () => controlWatch.close())
     void runtime.checkControls()
-    ctx.effect(() => () => { controlWatch.close(); runtime.dispose(); runtime = undefined })
+    ctx.effect(() => () => { controlWatch.close(); runtime?.dispose(); runtime = undefined })
     return { enabled: true, mode: queue.status().mode,
       openReport: (cwd, runId, signal, preview) => runtime?.openReport(cwd, runId, signal, preview),
       diagnostics() {

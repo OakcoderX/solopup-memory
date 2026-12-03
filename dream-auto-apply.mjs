@@ -37,12 +37,39 @@ function clearDeliveryValue(slot) {
       /^(?:(?:本项目的)?交付模板版本(?:为|用|采用|使用|设为) *|(?:Delivery|Deliverable) template version (?:is|defaults? to|set to) )$/iu.test(prefix))
 }
 
-function explicitCorrection(text) {
+export function oralCorrection(text, before) {
+  if (typeof text !== 'string' || nonFinal.test(text) || privateMemory(text) || findSecrets(text).length ||
+      normalizeText(text).trim() !== text || escapeFraming(text) !== text) return
+  let oldValue, newValue, kind
+  let match = /^(?:以后)?别叫(?:我)?([^，,。\s]{1,12})了[，,]改叫([^，,。\s]{1,12})[。]?$/u.exec(text)
+  if (match) { [, oldValue, newValue] = match; kind = 'name' }
+  match = /^把(?:这里的)?称呼改成([^，,。\s]{1,12})[，,]替换(?:原来的([^，,。\s]{1,12})|旧称呼)[。]?$/u.exec(text)
+  if (match) { newValue = match[1]; oldValue = match[2]; kind = 'name' }
+  match = /^(以后|交付说明|导出格式)改用 *(英文|中文|PDF|DOCX)(?:交付)?[，,](?:不再用|不用) *(英文|中文|PDF|DOCX) *了?[。]?$/u.exec(text)
+  if (match) { newValue = match[2]; oldValue = match[3]; kind = match[1] === '导出格式' ? 'format' : 'language' }
+  if (!kind) return
+  if (before === undefined) return { kind }
+  if (typeof before !== 'string') return
+  const name = /^(?:(?:用户|我的|本项目的)?称呼(?:为|用|是)|叫我)([^，,。\s]{1,12})[。]?$/u.exec(before)
+  if (kind === 'name') {
+    if (!name || oldValue && name[1] !== oldValue) return
+    oldValue = name[1]
+  }
+  if (!oldValue || oldValue === newValue || before.split(oldValue).length !== 2) return
+  const after = before.replace(oldValue, newValue)
+  if (kind !== 'name') {
+    const slot = changedValueSlot(before, after)
+    if (!slot || !clearDeliveryValue(slot)) return
+  }
+  return { before, after }
+}
+
+function explicitCorrection(text, beforeSummary) {
   if (typeof text !== 'string' || text.length > 500 || /[\r\n\u2028\u2029]/u.test(text) || nonFinal.test(text) ||
       normalizeText(text).trim() !== text || escapeFraming(text) !== text || privateMemory(text) || findSecrets(text).length) return
   const match = /^(?:更正)[：:]? *「([^「」]{2,200})」 *(?:→|->) *「([^「」]{2,200})」$/u.exec(text) ??
     /^Correction: *"([^"\n]{2,200})" *-> *"([^"\n]{2,200})"$/iu.exec(text)
-  if (!match) return
+  if (!match) return oralCorrection(text, beforeSummary)
   const [, before, after] = match
   const slot = changedValueSlot(before, after)
   if (before.trim() !== before || after.trim() !== after || !slot || !valuePrefix.test(slot.prefix) ||
@@ -51,6 +78,12 @@ function explicitCorrection(text) {
 }
 
 function changedValueSlot(before, after) {
+  const namePattern = /^(?:(?:用户|我的|本项目的)?称呼(?:为|用|是)|叫我)([^，,。\s]{1,12})(。?)$/u
+  const a = namePattern.exec(before), b = namePattern.exec(after)
+  if (a && b && a[1] !== b[1]) {
+    const prefix = before.slice(0, before.length - a[1].length - a[2].length)
+    if (after === prefix + b[1] + a[2]) return { prefix, suffix: a[2], oldValue: a[1], newValue: b[1] }
+  }
   for (const pattern of scalars) {
     const left = [...before.matchAll(pattern)], right = [...after.matchAll(pattern)]
     for (const old of left) {
@@ -82,7 +115,7 @@ export function planDreamCorrection({ report, input, proof }) {
       source.sessionId !== pointer.sessionId || source.messageId !== `${pointer.sessionId}:${pointer.seq}` ||
       source.text !== source.quote || source.hash !== pointer.hash || source.hash !== hash(source.text) ||
       !(Date.parse(source.occurredAt) > Date.parse(item.recordedAt))) return
-  const correction = explicitCorrection(source.text)
+  const correction = explicitCorrection(source.text, item.summary)
   const sourceId = digest([source.sessionId, source.messageId])
   if (!correction || correction.before !== item.summary ||
       !item.sources.some(entry => entry.kind === 'additional-user-message' && entry.id === sourceId && entry.hash === source.hash) ||

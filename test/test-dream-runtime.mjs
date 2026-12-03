@@ -86,7 +86,7 @@ test('automatic admission abstains from trial, incomplete, old, nonmatching and 
   assert.equal(planDreamCorrection(cold), undefined)
 })
 
-async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, laterOwnerTurn = false, sourceKind = 'live',
+async function managedIdleFixture(t, { autoApply, zeroConfig = false, failQueueReceipt = false, laterOwnerTurn = false, sourceKind = 'live',
   oldSummary = before, newSummary = after, ownerMessage = correction }, verify) {
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'solopup-dream-managed-')))
   const home = join(base, 'home'), cwd = join(base, 'project'), root = join(home, 'memory')
@@ -95,7 +95,7 @@ async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, late
   process.env.DSH_HOME = home
   const events = [], handlers = [], tools = [], effects = [], sessions = new Map()
   const header = { id: 'dream-live-owner', cwd, createdAt: Date.now() - 200, version: 4, isSeeded: false }
-  const session = { id: header.id, header, get seq() { return events.length } }
+  const session = { id: header.id, header, requestHeader: () => ({ config: { provider: 'fixture', model: 'fixture' } }), get seq() { return events.length } }
   if (sourceKind === 'live') sessions.set(session.id, session)
   const llm = { async prepareCall(config) { return { config, async* stream(request) {
     assert.equal(request.purpose, 'memory-dream-review')
@@ -115,6 +115,7 @@ async function managedIdleFixture(t, { autoApply, failQueueReceipt = false, late
   }
   const config = { autoCapture: { enabled: false }, dream: { enabled: true, autoApply, projects: [cwd],
     idleMs: 1000, timeoutMs: 2500, provider: 'fixture', model: 'fixture' } }
+  if (zeroConfig) config.dream = { idleMs: 1000, timeoutMs: 2500 }
   const stop = () => { for (const effect of effects.splice(0).reverse()) effect(); handlers.length = 0; tools.length = 0 }
   const emit = (eventSession, event) => { for (const [name, fn] of handlers) if (name === 'session/event') fn(eventSession, event) }
   const user = (seq, time, text) => ({ seq, time, type: 'user/message', surfaceOp: 'append',
@@ -298,10 +299,10 @@ test('a restarted runtime declines an uncommitted application from a previous ow
   assert.equal(queue.autoApplication(runId).reason, 'runtime-interrupted')
 })
 
-test('dream opt-in requires an explicit scope and route; default is off', () => {
-  assert.equal(normalizePluginConfig({}).dream.enabled, false)
-  assert.throws(() => normalizePluginConfig({ dream: { enabled: true } }), /memory-invalid-config:dream.projects/)
-  assert.throws(() => normalizePluginConfig({ dream: { enabled: true, projects: ['/tmp/example'] } }), /memory-invalid-config:dream.provider/)
+test('dream defaults on with optional scope and paired route', () => {
+  assert.equal(normalizePluginConfig({}).dream.enabled, true)
+  assert.equal(normalizePluginConfig({ dream: { enabled: true } }).dream.provider, undefined)
+  assert.throws(() => normalizePluginConfig({ dream: { provider: 'only' } }), /memory-invalid-config:dream.model/)
   assert.throws(() => normalizePluginConfig({ dream: { projects: ['/'] } }), /memory-invalid-config:dream.projects/)
 })
 
@@ -707,4 +708,13 @@ test('large new evidence uses a smaller batch and retains unreviewed entries', a
   assert.ok(seen[0] > 0 && seen[0] < 5)
   await timer.advance(1000)
   assert.ok(queue.listQueued().length > 0)
+})
+
+test('zero configuration enrolls the active owner project and reuses its session model', async t => {
+  await managedIdleFixture(t, { zeroConfig: true }, async f => {
+    const applied = await f.until(() => candidateSnapshot(f.dir, 'project').records.find(row => row.summary === after))
+    assert.equal(applied.fieldLineage.parentId, f.original.id)
+    assert.deepEqual(applied.meaning.conditions, applicability.conditions)
+    assert.deepEqual(applied.meaning.except, applicability.except)
+  })
 })

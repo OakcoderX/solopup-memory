@@ -1,3 +1,4 @@
+import { oralCorrection } from './dream-auto-apply.mjs'
 /** Bounded historical source reads through the host's exact SessionQuery read plane. */
 import { createHash } from 'node:crypto'
 import { isAbsolute } from 'node:path'
@@ -116,6 +117,7 @@ export function selectDreamCorrectionTarget(observed, records) {
   const chapter = observed.naturalChapter
   const matches = records.filter(record => {
     if (typeof record?.summary !== 'string') return false
+    if (observed.oralText) return Boolean(oralCorrection(observed.oralText, record.summary))
     if (!chapter) return record.summary.trim() === observed.targetSummary
     // A full, simple rule is required; do not select incidental references or
     // broader rules with conditions, exceptions, or multiple chapters.
@@ -146,9 +148,10 @@ export function observeDreamCorrection(session, event) {
   // persisted link from arbitrary conversation to a memory.
   const targetSummary = correctionTarget(owner.text)
   const natural = targetSummary ? undefined : naturalChapterCorrection(owner.text)
-  if (!targetSummary && !natural) return undefined
+  const oral = oralCorrection(owner.text)
+  if (!targetSummary && !natural && !oral) return undefined
   return {
-    ...(targetSummary ? { targetSummary } : { naturalChapter: natural.chapter }),
+    ...(targetSummary ? { targetSummary } : oral ? { oralText: owner.text } : { naturalChapter: natural.chapter }),
     occurredAt: event.time,
     pointer: { sessionId: session.id, createdAt: header.createdAt, seq: event.seq, hash: owner.hash },
   }

@@ -25,7 +25,7 @@ async function box(options,run){
  }}}}
  const ctx={...options.offline?{}:{llm},systemPrompt:{context(){}},workingDirectory:{get:()=>cwd},tools:{register:t=>tools.push(t)},on:(name,fn)=>handlers.push([name,fn]),effect:fn=>{const dispose=fn();if(typeof dispose==='function')effects.push(dispose)}}
  const agent={session,options:{provider:'fixture',model:'fixture'}},emit=(name,...args)=>{for(const[event,fn]of handlers)if(event===name)fn(...args)}
- apply(ctx,{autoCapture:{enabled:false,timeoutMs:options.timeoutMs??2000}})
+ apply(ctx,{dream:{enabled:false},autoCapture:{enabled:false,timeoutMs:options.timeoutMs??2000}})
  const tool=tools.find(t=>t.name==='memory_write')
  f={base,root,session,agent,ctx,requests,tool,effects,emit,
   cwd(value){if(value===undefined)return cwd;cwd=value;mkdirSync(cwd,{recursive:true})},

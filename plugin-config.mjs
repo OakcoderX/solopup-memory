@@ -6,7 +6,7 @@ export { DEFAULT_DAILY_NOTES }
 
 export const DEFAULT_AUTO_CAPTURE = Object.freeze({ enabled: true, everyTurns: 4, maxEntries: 3, maxTokens: 800, maxInputBytes: 24 * 1024, timeoutMs: 25000 })
 export const DEFAULT_DREAM = Object.freeze({
-  enabled: false, autoApply: false, projects: Object.freeze([]), idleMs: 20 * 60_000,
+  enabled: true, autoApply: true, projects: Object.freeze([]), idleMs: 20 * 60_000,
   timeoutMs: 180_000, maxDailyAttempts: 2, maxDailyTokens: 12_000,
 })
 const dailyLimits = { retentionDays: [1, 90], maxDaysInContext: [1, 14], maxEntriesPerDay: [1, 50], maxContextBytes: [200, 4000] }
@@ -56,8 +56,8 @@ function validate(input) {
     typeof path !== 'string' || !isAbsolute(path) || path.length > 4096 || /[\x00-\x1f]/.test(path) || resolve(path) === dirname(resolve(path))
   ) || new Set(projects.map(path => resolve(path))).size !== projects.length) {
     dreamIssue('projects', 'projects must contain at most 16 distinct absolute project directories.')
-  } else if (dream.enabled && !projects.length) dreamIssue('projects', 'Choose at least one project before enabling dream.')
-  const dreamRoute = dream.provider !== undefined || dream.model !== undefined || dream.enabled === true
+  }
+  const dreamRoute = dream.provider !== undefined || dream.model !== undefined
   if (dreamRoute) for (const key of ['provider', 'model']) {
     if (typeof dream[key] !== 'string' || !dream[key].trim() || dream[key].length > 250 || /[\x00-\x1f]/.test(dream[key])) {
       dreamIssue(key, 'provider and model must be supplied together when dream is enabled.')

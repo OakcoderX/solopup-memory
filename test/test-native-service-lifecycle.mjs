@@ -14,7 +14,7 @@ for(const mode of ['stable-owner-fresh-proxies','owner-disappears','owner-replac
  const view=()=>new Proxy(llm,{get:(target,key)=>typeof target[key]==='function'?target[key].bind(target):target[key]})
  const ctx={get:name=>name==='llm'?view():ctx[name],systemPrompt:{context(){}},workingDirectory:{get:()=>base},tools:{register:t=>tools.push(t)},on:(name,fn)=>handlers.push([name,fn]),effect:fn=>{const d=fn();if(typeof d==='function')cleanups.push(d)},inject(names,fn){assert.deepEqual(names,['llm']);activate=()=>{const disposals=[];fn({get:()=>view(),effect:effect=>disposals.push(effect())});drop=()=>disposals.forEach(d=>d?.())};activate()}}
  try{
-  assert.notEqual(ctx.get('llm'),ctx.get('llm'));apply(ctx,{autoCapture:{enabled:false}})
+  assert.notEqual(ctx.get('llm'),ctx.get('llm'));apply(ctx,{dream:{enabled:false},autoCapture:{enabled:false}})
   const session={id:'synthetic-service-proxy-'+mode},agent={session,options:{provider:'fixture',model:'fixture'}},message={id:'owner',role:'user',source:{kind:'user'},content:[{type:'text',text:'Across all projects, future feedback lists two issues then fixes.'}]}
   for(const[name,fn]of handlers)if(name==='agent/pre-step')fn({agent,turn:1,step:1,messages:[message]},()=>{})
   for(const event of [{type:'user/message',seq:10,data:message},{type:'tool/call',seq:11,data:{callId:'save',name:'memory_write',turn:1,step:1}}])for(const[name,fn]of handlers)if(name==='session/event')fn(session,event)
