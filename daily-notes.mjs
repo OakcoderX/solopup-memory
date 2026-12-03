@@ -20,10 +20,11 @@ const calendarDay = now => Date.parse(dateKey(new Date(now))) / DAY_MS
 const SYNTHETIC_ENVELOPE = /^\[\s*(?:cron|schedule(?:d)?|heartbeat|system|plugin|notice)(?![a-z0-9])/iu
 const WAKEUP_MARKER = /^(?:(?:heartbeat[_-](?:ok|wake[_-]?up)|(?:scheduled|cron|system|plugin)[_-]wake[_-]?up)(?![\w-])|heartbeat(?:\s*[:!]|\s*$))/iu
 
-function cleanNote(rawText) {
+export function cleanNote(rawText) {
   if (typeof rawText !== 'string') return ''
   const text = normalizeText(rawText).replace(/\s+/gu, ' ').replace(/[\x00-\x1f\x7f]/g, '').trim()
-  if ([...text].length < 8 || findSecrets(text).length || privateMemory(text)) return ''
+  if ([...text].length < 4 || findSecrets(text).length || privateMemory(text)) return ''
+  if (/^(好的|好|好吧|谢谢|谢了|嗯嗯|嗯|继续|收到|明白|知道了|ok|okay|yes|no|thanks|thank you|continue|got it)$/iu.test(text.replace(/[\p{P}\s]+$/gu, ''))) return ''
   return [...sanitizeForInjection(text)].slice(0, 160).join('').trimEnd()
 }
 
@@ -43,8 +44,9 @@ function entriesFrom(file) {
   return (raw ?? '').split('\n').flatMap(line => {
     const match = ENTRY.exec(line)
     if (!match) return []
-    const text = cleanNote(match[3])
-    return text ? [{ time: `${match[1]}:${match[2]}`, text }] : []
+    const sid = / <!-- sid:([a-f0-9]+) -->$/.exec(match[3])
+    const text = cleanNote(match[3].replace(/ <!-- sid:[a-f0-9]+ -->$/, ''))
+    return text ? [{ time: `${match[1]}:${match[2]}`, text, ...(sid ? { sessionId: Buffer.from(sid[1], 'hex').toString() } : {}) }] : []
   })
 }
 
@@ -61,8 +63,8 @@ export function recordDailyNote(storeDir, rawText, options = {}) {
   return withLock(dir, () => {
     const entries = entriesFrom(file)
     if (entries.some(entry => entry.text === text)) return false
-    entries.push({ time: `${pad(date.getHours())}:${pad(date.getMinutes())}`, text })
-    const lines = entries.slice(-maxEntriesPerDay).map(entry => `- [${entry.time}] ${entry.text}`)
+    entries.push({ time: `${pad(date.getHours())}:${pad(date.getMinutes())}`, text, sessionId: typeof options.sessionId === 'string' ? options.sessionId.slice(0, 200) : undefined })
+    const lines = entries.slice(-maxEntriesPerDay).map(entry => `- [${entry.time}] ${entry.text}${entry.sessionId ? ` <!-- sid:${Buffer.from(entry.sessionId).toString('hex')} -->` : ''}`)
     writeSafely(file, `# ${day}\n\n${lines.join('\n')}\n`)
     return true
   })
@@ -88,6 +90,7 @@ export function pruneExpiredDailyNotes(storeDir, retentionDays = DEFAULT_DAILY_N
     if (age <= retentionDays) continue
     try {
       if (assertRegularFile(file, MAX_FILE_BYTES)) {
+        rollup(storeDir, file, now)
         unlinkSync(file)
         removed += 1
       }
@@ -114,14 +117,14 @@ export function readRecentDailyNotes(storeDir, options = {}) {
   return recent
 }
 
-const NOTICE = '近期工作区观察纪要（自动记录、低权威、到期自动衰减；仅作近期上下文参考，与正式记忆或用户当前明确要求冲突时以正式记忆和当前要求为准）'
-const SHORT_NOTICE = '近期工作区观察（自动记录、低权威、到期衰减。以正式记忆和用户当前要求为准。）'
+const NOTICE = '近期随记与日常动态（供自然接话与近期参考；与正式长期约定或当前要求冲突时，以正式约定和当前要求为准）'
+const SHORT_NOTICE = '近期随记与日常动态（以正式约定和当前要求为准）'
 const FOOTER = '\n</recent-daily-notes>'
 
 export function renderRecentDailyNotes(storeDir, options = {}) {
   const now = options.now ?? new Date()
-  const days = readRecentDailyNotes(storeDir, { ...options, now })
-  if (!days.length) return ''
+  const days = [...(options.pendingDays ?? []), ...readRecentDailyNotes(storeDir, { ...options, now }), ...weeklyDays(storeDir, now)]
+  if (options.enabled === false || !days.length) return ''
   const today = calendarDay(now)
   const headings = days.map(({ date }) => {
     const age = today - Date.parse(date) / DAY_MS
@@ -137,8 +140,8 @@ export function renderRecentDailyNotes(storeDir, options = {}) {
   let hasEntry = false
   for (const [index, { entries }] of days.entries()) {
     let heading = headings[index]
-    for (const { time, text } of entries) {
-      const label = `${heading}- [${time}] `
+    for (const { time, text, sessionId } of entries) {
+      const label = `${heading}- [${time}${sessionId && sessionId !== options.sessionId ? " · 上一会话" : ""}] `
       const room = remaining - Buffer.byteLength(label) - 1
       if (room < 1) return hasEntry ? output.trimEnd() + FOOTER : ''
       let excerpt = '', bytes = 0
@@ -159,10 +162,11 @@ export function renderRecentDailyNotes(storeDir, options = {}) {
   return hasEntry ? output.trimEnd() + FOOTER : ''
 }
 
-export function createDailyNotesTracker({ resolveStoreDir, config }) {
+export function createDailyNotesTracker({ resolveStoreDir, resolveAdditionalStoreDirs = () => [], config }) {
   const options = { ...DEFAULT_DAILY_NOTES, ...config }
   const pending = new WeakMap()
   const completedTurn = new WeakMap()
+  const queued = new Set()
   return {
     observeEvent(session, event) {
       if (!options.enabled || !captureSessionEligible(session)) return
@@ -188,10 +192,17 @@ export function createDailyNotesTracker({ resolveStoreDir, config }) {
           }
           const note = pending.get(session)
           pending.delete(session)
-          if (!note || note.dir !== resolveStoreDir(session) || note.dir !== resolveStoreDir(session, true)) return
+          if (!note || note.dir !== resolveStoreDir(session)) return
           const now = new Date()
-          recordDailyNote(note.dir, note.text, { ...options, now })
-          pruneExpiredDailyNotes(note.dir, options.retentionDays, now)
+          const item = { ...note, now, sessionId: session.id }
+          queued.add(item)
+          setImmediate(() => {
+            try {
+              if (note.dir !== resolveStoreDir(session, true)) return
+              recordDailyNote(note.dir, note.text, { ...options, now, sessionId: session.id })
+              pruneExpiredDailyNotes(note.dir, options.retentionDays, now)
+            } catch {} finally { queued.delete(item) }
+          })
         }
       } catch { /* Observations are optional and must never interrupt a turn. */ }
     },
@@ -199,9 +210,47 @@ export function createDailyNotesTracker({ resolveStoreDir, config }) {
       if (!options.enabled || !captureSessionEligible(session)) return ''
       try {
         const dir = resolveStoreDir(session)
-        return dir ? renderRecentDailyNotes(dir, options) : ''
+        const extra = resolveAdditionalStoreDirs(session)
+        return dir ? renderRecentDailyNotes(dir, { ...options, sessionId: session.id, pendingDays: [...queued].filter(n => (n.dir === dir || extra.includes(n.dir))).reverse().map(n => ({ date: dateKey(n.now), entries: [{ time: `${pad(n.now.getHours())}:${pad(n.now.getMinutes())}`, text: n.text, sessionId: n.sessionId }] })).concat(extra.flatMap(d => [...readRecentDailyNotes(d, options), ...weeklyDays(d, options.now ?? new Date())])) }) : ''
       } catch { return '' }
     },
     disposeSession(session) { pending.delete(session); completedTurn.delete(session) },
   }
+}
+
+function weekKey(date) {
+  const d = new Date(date + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7))
+  const year = d.getUTCFullYear()
+  return `${year}-W${pad(Math.ceil(((d - Date.UTC(year, 0, 1)) / DAY_MS + 1) / 7))}`
+}
+function weeklyDays(storeDir, now) {
+  try {
+    const dir = join(storeDir, 'daily', 'weekly')
+    if (!safeDirectory(storeDir) || !safeDirectory(join(storeDir, 'daily')) || !safeDirectory(dir)) return []
+    return readdirSync(dir).filter(n => /^\d{4}-W\d{2}\.md$/.test(n)).sort().reverse().flatMap(n => {
+      try { return JSON.parse(readSafely(join(dir, n), { maxBytes: MAX_FILE_BYTES }) ?? '[]').filter(r => calendarDay(now) - Date.parse(r.date) / DAY_MS <= 30 && calendarDay(now) >= Date.parse(r.date) / DAY_MS).map(r => ({ date: r.date, entries: r.entries.flatMap(e => /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) && cleanNote(e.text) ? [{ ...e, text: cleanNote(e.text) }] : []) })).filter(r => r.entries.length) } catch { return [] }
+    })
+  } catch { return [] }
+}
+function rollup(storeDir, file, now) {
+  const date = file.split('/').pop().slice(0, 10)
+  const dir = join(storeDir, 'daily', 'weekly')
+  safeDirectory(dir); ensureStoreDir(dir)
+  withLock(dir, () => {
+    for (const name of readdirSync(dir).filter(n => /^\d{4}-W\d{2}\.md$/.test(n))) {
+      const path = join(dir, name)
+      assertRegularFile(path, MAX_FILE_BYTES)
+      const rows = JSON.parse(readSafely(path, { maxBytes: MAX_FILE_BYTES }) ?? '[]').filter(r => calendarDay(now) - Date.parse(r.date) / DAY_MS <= 30)
+      if (!rows.length) unlinkSync(path)
+      else writeSafely(path, JSON.stringify(rows))
+    }
+    if (calendarDay(now) - Date.parse(date) / DAY_MS > 30) return
+    const target = join(dir, weekKey(date) + '.md')
+    assertRegularFile(target, MAX_FILE_BYTES)
+    const rows = JSON.parse(readSafely(target, { maxBytes: MAX_FILE_BYTES }) ?? '[]').filter(r => r.date !== date)
+    rows.push({ date, entries: entriesFrom(file) })
+    while (Buffer.byteLength(JSON.stringify(rows)) > MAX_FILE_BYTES) rows.shift()
+    writeSafely(target, JSON.stringify(rows))
+  })
 }

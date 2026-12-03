@@ -1,3 +1,4 @@
+import { createSessionCardsTracker, renderLastSessionBridge } from './session-cards.mjs'
 import {managedMemoryStatus,managedRead,managedReadMany,managedWrite,managedRevision,rootsFor,requireManagedRoots,isManagedStore,controlRevisionOf,confirmManagedAdoption,managedSourceWithdrawal,installManagedMemoryInternals,ensureManagedProject} from './managed-access.mjs'
 import {startManagedRuntime,runtimeSourceControl,runtimeContextNotice,runtimeTool} from './runtime-startup.mjs'
 import {assertRestorationInactive} from './restoration-lock.mjs'
@@ -57,7 +58,7 @@ import { captureSessionEligible, captureInputDescriptor, enqueueCaptureInput, bi
 import { basename, isAbsolute, join, resolve, relative } from 'node:path'
 import { DEFAULT_AUTO_CAPTURE, normalizePluginConfig } from './plugin-config.mjs'
 import { optionalService } from './host-services.mjs'
-import { projectStoreDir, inspectProjectStore, migrateProjectStore, recoverProjectStore, linkWorktreeProject, unlinkWorktreeProject } from './project-stores.mjs'
+import { classifyCasualWorkspace, projectStoreDir, inspectProjectStore, migrateProjectStore, recoverProjectStore, linkWorktreeProject, unlinkWorktreeProject } from './project-stores.mjs'
 import { watchOptionalService } from './service-readiness.mjs'
 import { createDreamRuntime } from './dream-runtime.mjs'
 import { prepareDreamCorrection, sameDreamValueSlot } from './dream-auto-apply.mjs'
@@ -3303,7 +3304,7 @@ export function apply(ctx, config = {}) {
     ctx.workingDirectory.get(session)
   const canRegisterTools = !health.degrade.some((line) => line.startsWith('tools'))
   const startup=startManagedRuntime(storeRoot())
-  let taskMemory, dailyNotes
+  let taskMemory, dailyNotes, sessionCards
   const renderForRuntime=(cwd,session,observeRules)=>{
     if(startup.state!=='managed')return runtimeContextNotice({state:startup.state,code:startup.code})
     try{
@@ -3334,21 +3335,33 @@ export function apply(ctx, config = {}) {
   if (ctx.fiber?.uid === null) return
   let calls = 0
   const workingMemory = createWorkingMemory()
-  if (startup.state === 'managed' && resolveCwd) {
-    dailyNotes = createDailyNotesTracker({
-      config: config.dailyNotes,
-      resolveStoreDir(session, writing = false) {
-        const cwd = resolveCwd(session)
-        if (typeof cwd !== 'string' || !cwd) return undefined
-        const root = storeRoot()
-        const dir = projectStoreDir(root, findProjectRoot(cwd))
-        return writing ? ensureManagedProject(root, dir) : dir
-      },
-    })
+  if (startup.state === 'managed') {
+    const casual = () => join(storeRoot(), 'casual')
+    const resolveNotes = (session, writing = false) => {
+      const cwd = resolveCwd?.(session)
+      const dir = classifyCasualWorkspace(cwd) === 2 ? casual() : projectStoreDir(storeRoot(), findProjectRoot(cwd))
+      if (dir === casual()) {
+        try { if (!lstatSync(dir).isDirectory()) throw Error('unsafe-casual-directory') } catch (error) { if (error.code !== 'ENOENT') throw error }
+        if (writing) ensureStoreDir(dir)
+        return dir
+      }
+      return writing ? ensureManagedProject(storeRoot(), dir) : dir
+    }
+    dailyNotes = createDailyNotesTracker({ config: config.dailyNotes, resolveStoreDir: resolveNotes, resolveAdditionalStoreDirs: session => classifyCasualWorkspace(resolveCwd?.(session)) === 3 ? [casual()] : [] })
+    sessionCards = createSessionCardsTracker({ resolveStoreDir: resolveNotes, resolveCwd })
     ctx.systemPrompt.context({
       name: 'memory:daily', order: CONTEXT_ORDER + 3, required: false,
-      interpolate: false, text: context => dailyNotes.render(context?.agent?.session),
+      interpolate: false, text: context => {
+        const session = context?.agent?.session
+        if (!captureSessionEligible(session)) return ''
+        return dailyNotes.render(session)
+      },
     })
+    ctx.systemPrompt.context({ name: 'memory:bridge', order: CONTEXT_ORDER + 4, required: false, interpolate: false, text: context => {
+      const session = context?.agent?.session
+      if (!captureSessionEligible(session)) return ''
+      try { return renderLastSessionBridge(resolveNotes(session), session.id, { additionalStores: classifyCasualWorkspace(resolveCwd?.(session)) === 3 ? [casual()] : [] }) } catch { return '' }
+    } })
   }
   if (startup.state === 'managed' && typeof ctx.on === 'function' && (resolveCwd || memoryHistory.available)) {
     taskMemory = trackTaskMemory(ctx, {
@@ -3454,6 +3467,7 @@ export function apply(ctx, config = {}) {
   ctx.on?.('session/event', (session, event) => {
     if (!inputsActive || !captureSessionEligible(session)) return
     dailyNotes?.observeEvent(session, event)
+    sessionCards?.observeEvent(session, event)
     taskMemory?.event(session, event)
     inputTracker.event(session, event)
     observations.event(session, event)
@@ -3466,6 +3480,7 @@ export function apply(ctx, config = {}) {
     taskMemory?.disposeSession(session)
     workingMemory.disposeSession(session)
     dailyNotes?.disposeSession(session)
+    sessionCards?.disposeSession(session)
   })
   ctx.effect?.(() => () => { inputsActive = false;inputLifetime.abort();observations.dispose() })
   const sourceInputs = { llmSnapshot:()=>nativeLlm.refresh(),forExecution(exec) { if (!inputsActive) throw new Error('memory-tool-inputs-disposed'); return inputTracker.forExecution(exec) },forValidation(exec){if(!inputsActive)throw Error('memory-tool-inputs-disposed');return inputTracker.forValidation(exec)},signalFor(exec){let controller=sessionLifetimes.get(exec.agent.session);if(!controller){controller=new AbortController();sessionLifetimes.set(exec.agent.session,controller)}return AbortSignal.any([inputLifetime.signal,controller.signal,...exec.signal?[exec.signal]:[]])},observationForExecution(exec,reference,owner){if(!inputsActive)throw Error('memory-tool-inputs-disposed');return observations.forExecution(exec,reference,owner)},availableForExecution(exec){if(!inputsActive)throw Error('memory-tool-inputs-disposed');inputTracker.forExecution(exec);return observations.availableForExecution(exec)} }

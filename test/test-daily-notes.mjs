@@ -93,7 +93,7 @@ test('secret/private text is rejected and framing is escaped within the UTF-8 ca
   const framed = renderRecentDailyNotes(dir, { now })
   assert.equal(framed.match(/<\/recent-daily-notes>/g).length, 1)
   assert.doesNotMatch(framed, /<system-reminder>/)
-  assert.match(framed, /低权威/)
+  assert.match(framed, /近期随记/)
   recordDailyNote(dir, '观察记录'.repeat(100), { now })
   assert.equal([...readRecentDailyNotes(dir, { now })[0].entries[0].text].length, 160)
   for (const maxContextBytes of [200, 300, 1200]) {
@@ -125,7 +125,7 @@ test('pending observations are session-local and only owner events can become no
   assert.equal(tracker.render(b), '')
 })
 
-test('ecosystem sources, external principals, and synthetic wakeups never become notes', t => {
+test('ecosystem sources, external principals, and synthetic wakeups never become notes', async t => {
   const dir = workspace(t), session = { id: 'owner' }
   const tracker = createDailyNotesTracker({ resolveStoreDir: () => dir })
   const endTurn = () => tracker.observeEvent(session, { type: 'turn/end' })
@@ -158,6 +158,7 @@ test('ecosystem sources, external principals, and synthetic wakeups never become
     content: [{ type: 'text', text: 'Please review the latest draft.' }],
   } } })
   endTurn()
+  await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual(readRecentDailyNotes(dir).flatMap(day => day.entries.map(entry => entry.text)), [
     'Please review the latest draft.',
     'The schedule has changed.',

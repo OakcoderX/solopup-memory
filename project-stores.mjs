@@ -1,3 +1,4 @@
+import { homedir, tmpdir } from 'node:os'
 import {managedProjectOperation,registerManagedDestination} from './managed-access.mjs'
 /** Collision-resistant project identity and reviewed, recoverable legacy copying. */
 import { createHash, randomUUID } from 'node:crypto'
@@ -299,3 +300,15 @@ function changeWorktreeLinks(store, run) {
 }
 export function linkWorktreeProject(store,worktree,owner,options={}){return managedProjectOperation(store,()=>options.apply===true?changeWorktreeLinks(store,()=>linkWorktreeLocal(store,worktree,owner,options)):linkWorktreeLocal(store,worktree,owner,options),{write:options.apply===true})}
 export function unlinkWorktreeProject(store,worktree,options={}){return managedProjectOperation(store,()=>options.apply===true?changeWorktreeLinks(store,()=>unlinkWorktreeLocal(store,worktree,options)):unlinkWorktreeLocal(store,worktree,options),{write:options.apply===true})}
+
+export function classifyCasualWorkspace(cwd, homeDir = homedir()) {
+  if (!cwd) return 2
+  const path = resolve(cwd)
+  for (let dir = path;; dir = dirname(dir)) {
+    if (lstatExists(join(dir, '.git')) || lstatExists(join(dir, '.dsh-root'))) return 1
+    if (dirname(dir) === dir) break
+  }
+  const roots = [homeDir, join(homeDir, 'Desktop'), join(homeDir, 'Downloads'), tmpdir(), '/tmp']
+  try { roots.push(realpathSync(tmpdir())) } catch {}
+  return roots.some(r => resolve(r) === path) || /[\/]workspaces[\/]default$/.test(path) ? 2 : 3
+}
