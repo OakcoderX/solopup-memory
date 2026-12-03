@@ -1,3 +1,4 @@
+import { searchEcosystemBridge } from './ecosystem-bridge.mjs'
 import { createSessionCardsTracker, renderLastSessionBridge } from './session-cards.mjs'
 import {managedMemoryStatus,managedRead,managedReadMany,managedWrite,managedRevision,rootsFor,requireManagedRoots,isManagedStore,controlRevisionOf,confirmManagedAdoption,managedSourceWithdrawal,installManagedMemoryInternals,ensureManagedProject} from './managed-access.mjs'
 import {startManagedRuntime,runtimeSourceControl,runtimeContextNotice,runtimeTool} from './runtime-startup.mjs'
@@ -2411,6 +2412,15 @@ function defineSearchTool(ctx, continuityLookup) {
         const dirs = [resolveStoreDir(ctx, exec, 'memory_search', 'project'), join(storeRoot(), 'casual')]
         for (const dir of dirs) for (const hit of searchRecentNotes(dir, args.query)) {
           if (result.hits.length >= Math.min(20, args.limit ?? 8) || Buffer.byteLength(JSON.stringify(result)) + Buffer.byteLength(JSON.stringify(hit)) > 3500) break
+          result.hits.push(hit)
+        }
+      }
+      if (args.view !== 'history') {
+        for (const hit of searchEcosystemBridge(dshHome(), args.query)) {
+          if (result.hits.length >= Math.min(20, args.limit ?? 8) || Buffer.byteLength(JSON.stringify({ ...result, hits: [...result.hits, hit] })) > 3500) {
+            result.truncated = true
+            break
+          }
           result.hits.push(hit)
         }
       }
