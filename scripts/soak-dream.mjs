@@ -70,7 +70,7 @@ async function seed(base, dual = false) {
   const emit = async (event, ...args) => {
     for (const [name, callback] of handlers) if (event === name) await callback(...args)
   }
-  await apply(ctx, { autoCapture: { enabled: false } })
+  await apply(ctx, { autoCapture: { enabled: false }, dream: { enabled: false } })
   try {
     for (const [id, summary] of [...PROJECT_MEMORIES].slice(0, dual ? 3 : 2)) {
       const session = { id }

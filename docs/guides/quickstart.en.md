@@ -6,11 +6,13 @@ alternate_zh: /guides/quickstart.html
 alternate_en: /guides/quickstart.en.html
 ---
 
+> This checkout documents the 0.30.0 release candidate (not yet published). The 0.29.0 installation links and acceptance records below refer to the previous published release. In 0.30.0, Dream Review and restricted automatic application are enabled by default.
+
 [简体中文](quickstart.md)
 
 # Quick start
 
-**Current stable release: 0.29.0.** The default installation follows [npm latest](https://registry.npmjs.org/-/package/solopup-memory/dist-tags). Use Node 24.9 or newer and DSH 0.2.1-rc.0 or newer, below 0.3.0. The documented local verification was on macOS.
+**Previous published stable release: 0.29.0.** The default installation follows [npm latest](https://registry.npmjs.org/-/package/solopup-memory/dist-tags). Use Node 24.9 or newer and DSH 0.2.1-rc.0 or newer, below 0.3.0. The documented local verification was on macOS.
 
 ```sh
 dsh plugin --profile desktop add solopup-memory --ignore-scripts
@@ -33,4 +35,4 @@ Before updating: exit all DSH hosts and writers using the store. [Back up the st
 
 Choose a project and configured model, leave DSH running, and ask that project’s session to open the latest report. Check its sources before adopting a correction. Ordinary DSH can run review without Super Agent; the latter is experimental.
 
-Dream Review and automatic application are separately opt-in. Back up before enabling `autoApply` for a selected project. Only supported single-value corrections in the required format are eligible; other suggestions stay in the report. [Setup](../dream-review.en.md) · [Rollback](../dream-rollback.en.md) · [Historical direct comparison](../runs/2026-11-25-dream-auto.md)
+In 0.30, Dream Review and restricted automatic application are enabled by default; each can be disabled in configuration. Back up before enabling `autoApply` for a selected project. Only supported single-value corrections in the required format are eligible; other suggestions stay in the report. [Setup](../dream-review.en.md) · [Rollback](../dream-rollback.en.md) · [Historical direct comparison](../runs/2026-11-25-dream-auto.md)

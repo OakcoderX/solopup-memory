@@ -6,6 +6,8 @@ alternate_zh: /install-options.html
 alternate_en: /install-options.en.html
 ---
 
+> 本源码对应尚未发布的 0.30.0 候选版。下方 0.29.0 安装链接与验收记录属于上一已发布版本。0.30.0 默认开启 Dream 复核及受限自动应用。
+
 [English](install-options.en.md)
 
 # 安装方式

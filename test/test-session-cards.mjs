@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, mkdirSync, statSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, rmSync, mkdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyCasualWorkspace } from '../project-stores.mjs'
@@ -33,4 +33,11 @@ test('cards are private bounded and skip current session; refuse symlinks', t =>
  assert.equal(statSync(join(p, '.session-cards.jsonl')).mode & 0o777, 0o600)
  const other = join(p, 'other'); mkdirSync(other); symlinkSync(join(p, '.session-cards.jsonl'), join(other, '.session-cards.jsonl'))
  assert.throws(() => recordSessionCard(other, { sessionId: 'x', topics: ['不要覆盖文件'] }))
+})
+
+test('damaged card rows do not break context or hide valid cards', t => {
+ const p = workspace(t)
+ const row = {sessionId:'old', at:new Date().toISOString(), topics:['继续完成项目交付']}
+ writeFileSync(join(p, '.session-cards.jsonl'), [JSON.stringify(row), 'null', '{', JSON.stringify({...row, topics:42})].join('\n'))
+ assert.match(renderLastSessionBridge(p, 'new'), /继续完成项目交付/)
 })

@@ -6,6 +6,8 @@ alternate_zh: /install-options.html
 alternate_en: /install-options.en.html
 ---
 
+> This checkout documents the 0.30.0 release candidate (not yet published). The 0.29.0 installation links and acceptance records below refer to the previous published release. In 0.30.0, Dream Review and restricted automatic application are enabled by default.
+
 [简体中文](install-options.md)
 
 # Installation choices

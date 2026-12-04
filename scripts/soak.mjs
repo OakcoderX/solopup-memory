@@ -17,7 +17,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -46,11 +46,11 @@ function dataFingerprint(memoryRoot) {
   return JSON.stringify(out.sort())
 }
 
-function packTarball() {
-  const result = spawnSync('npm', ['pack', '--silent'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 })
+function packTarball(destination) {
+  const result = spawnSync('npm', ['pack', '--silent', '--ignore-scripts', '--cache', join(destination, 'npm-cache'), '--pack-destination', destination], { cwd: ROOT, encoding: 'utf8', timeout: 60000 })
   if (result.status !== 0) throw new Error(`npm pack 失败：${result.stderr ?? ''}`)
   const name = result.stdout.trim().split('\n').at(-1)
-  return join(ROOT, name)
+  return join(destination, name)
 }
 
 function install(tgz, home) {
@@ -121,14 +121,14 @@ function assertStorePermissions(memoryRoot) {
 }
 
 export async function soak({ cycles = 3 } = {}) {
-  const base = realpathSync(mkdtempSync(join(process.env.DSH_SOAK_TMPDIR ?? homedir(), '.dsh-soak-')))
+  const base = realpathSync(mkdtempSync(join(process.env.DSH_SOAK_TMPDIR ?? tmpdir(), '.dsh-soak-')))
   const home = join(base, 'home')
   mkdirSync(home)
   mkdirSync(join(home, 'tmp'))
   const memoryRoot = join(home, 'memory')
   const report = { cycles, version: VERSION, startedAt: new Date().toISOString(), loads: [], crash: null, dataStable: null, permissions: null }
   try {
-    const tgz = packTarball()
+    const tgz = packTarball(base)
     const profile = install(tgz, home)
     const baseline = dataFingerprint(memoryRoot)
     for (let index = 0; index < cycles; index += 1) {

@@ -7,7 +7,12 @@ const fileFor = dir => join(dir, '.session-cards.jsonl')
 function read(dir) {
   try {
     if (!lstatSync(dir).isDirectory()) return []
-    return (readSafely(fileFor(dir), { maxBytes: 48000 }) ?? '').split('\n').filter(Boolean).map(s => JSON.parse(s))
+    return (readSafely(fileFor(dir), { maxBytes: 48000 }) ?? '').split('\n').filter(Boolean).flatMap(s => {
+      try {
+        const row = JSON.parse(s)
+        return row && typeof row.sessionId === 'string' && typeof row.at === 'string' && Array.isArray(row.topics) ? [row] : []
+      } catch { return [] }
+    })
   } catch { return [] }
 }
 export function recordSessionCard(dir, card) {

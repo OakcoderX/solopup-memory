@@ -14,7 +14,7 @@ SoloPup can review a selected project when DSH is idle. For example, you origina
 
 ## Enable it in ordinary DSH
 
-Review is off by default. In a DSH host that supports plugin configuration, edit the `memory` entry in the current profile’s `cordis.patch.yml`. Replace the absolute path, provider and model with your own. Keep an existing `autoCapture` setting under the same `config`.
+In 0.30, review and restricted automatic application are enabled by default; set dream.enabled to false to disable review. In a DSH host that supports plugin configuration, edit the `memory` entry in the current profile’s `cordis.patch.yml`. Replace the absolute path, provider and model with your own. Keep an existing `autoCapture` setting under the same `config`.
 
 ```yaml
 - id: memory

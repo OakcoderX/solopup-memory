@@ -1,3 +1,5 @@
+> This checkout documents the 0.30.0 release candidate (not yet published). The 0.29.0 installation links and acceptance records below refer to the previous published release. In 0.30.0, Dream Review and restricted automatic application are enabled by default.
+
 # SoloPup Memory
 
 [English site](https://oakcoderx.github.io/solopup-memory/en/) · [中文官网](https://oakcoderx.github.io/solopup-memory/)
@@ -103,7 +105,7 @@ After a prepare failure, the prototype can retry without project memory. Tools d
 
 ## Review project memory while DSH is idle
 
-Dream Review is opt-in. Suppose you first say “Deliver reports as plain text” and later explicitly switch to PDF. By default, a review puts both statements and a suggested correction in a report. In 0.27.0, you can also opt in to automatic application for selected projects. SoloPup can apply a supported single-value change after checking its source and scope.
+In 0.30, Dream Review and restricted automatic application are enabled by default. Suppose you first say “Deliver reports as plain text” and later explicitly switch to PDF. A review records both statements and a suggested correction in a report. In 0.27.0, you can also opt in to automatic application for selected projects. SoloPup can apply a supported single-value change after checking its source and scope.
 
 For longer projects, write the explicit correction as its own final paragraph. SoloPup can check that original statement after DSH compacts the chat. You can also bind an approved decision to a Markdown draft and heading, then reopen that section in a new chat with the version fingerprint checked. [Reviewing long chats](docs/dream-review.md) · [Opening an approved Markdown draft](docs/guides/markdown-reference.md) · [0.25 host test results](docs/runs/2026-11-14-long-project-beta.md)
 

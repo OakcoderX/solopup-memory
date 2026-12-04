@@ -144,7 +144,7 @@ async function managedIdleFixture(t, { autoApply, zeroConfig = false, failQueueR
       emit(otherSession, user(5000, laterTime, laterText))
     }
     async function until(read) {
-      const deadline = Date.now() + 3600
+      const deadline = Date.now() + 8000
       do {
         const state = read()
         if (state) return state

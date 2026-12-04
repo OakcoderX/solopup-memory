@@ -14,7 +14,7 @@ SoloPup 可以在 DSH 闲置时复核你选定的项目。比如，你先记了�
 
 ## 用普通 DSH 开启
 
-功能默认关闭。使用支持插件配置的 DSH，在当前 profile 的 `cordis.patch.yml` 中配置 `memory` 行。把示例中的绝对路径和模型标识换成自己的项目与已配置模型。已有 `autoCapture` 设置时，一起保留在同一个 `config` 下。
+0.30 默认开启复核和受限自动应用；设置 dream.enabled: false 可关闭。使用支持插件配置的 DSH，在当前 profile 的 `cordis.patch.yml` 中配置 `memory` 行。把示例中的绝对路径和模型标识换成自己的项目与已配置模型。已有 `autoCapture` 设置时，一起保留在同一个 `config` 下。
 
 ```yaml
 - id: memory

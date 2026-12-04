@@ -9,13 +9,15 @@ alternate_zh: /
 alternate_en: /en/
 ---
 
+> This checkout documents the 0.30.0 release candidate (not yet published). The 0.29.0 installation links and acceptance records below refer to the previous published release. In 0.30.0, Dream Review and restricted automatic application are enabled by default.
+
 # SoloPup Memory
 
 **Keep project decisions and preferences across DeepSeek Harness chats without repeating them.** SoloPup Memory is an MIT-licensed plugin for native DeepSeek Harness (DSH) text sessions. It saves useful context with links to your original wording, so you can check what it remembered and why.
 
 ## Install the stable release
 
-**Current stable release: 0.29.0.** Requirements: Node.js 24.9 or newer, and DSH 0.2.1-rc.0 or newer but below 0.3.0. The release was tested in an isolated ordinary DSH profile on macOS.
+**Previous published stable release: 0.29.0.** Requirements: Node.js 24.9 or newer, and DSH 0.2.1-rc.0 or newer but below 0.3.0. The release was tested in an isolated ordinary DSH profile on macOS.
 
 ```sh
 dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts

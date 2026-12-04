@@ -1,3 +1,5 @@
+> 本源码对应尚未发布的 0.30.0 候选版。下方 0.29.0 安装链接与验收记录属于上一已发布版本。0.30.0 默认开启 Dream 复核及受限自动应用。
+
 # SoloPup Memory
 
 [中文官网](https://oakcoderx.github.io/solopup-memory/) · [English site](https://oakcoderx.github.io/solopup-memory/en/)
@@ -91,7 +93,7 @@ dsh plugin --profile desktop add solopup-memory --ignore-scripts
 
 **记住旧约定 → 闲置时回查原话 → 查看报告并确认，或按你开启的设置自动应用 → 新会话可以获得新约定**
 
-普通 DSH 可以独立完成复核。已配置 Super Agent 的用户可切换到实验模式，由隔离的 Worker 负责复核。两种方式共用项目记忆、队列和报告，切换会等当前工作结束。做梦默认关闭。 [开启与切换](docs/dream-review.md) · [0.27 自动应用对照](docs/runs/2026-11-25-dream-auto.md) · [0.24 历史实验](docs/runs/2026-11-13-dream-review-beta1.md)
+普通 DSH 可以独立完成复核。已配置 Super Agent 的用户可切换到实验模式，由隔离的 Worker 负责复核。两种方式共用项目记忆、队列和报告，切换会等当前工作结束。0.30 默认开启做梦及受限自动应用，可在配置中关闭。 [开启与切换](docs/dream-review.md) · [0.27 自动应用对照](docs/runs/2026-11-25-dream-auto.md) · [0.24 历史实验](docs/runs/2026-11-13-dream-review-beta1.md)
 
 ## 记忆如何帮上忙？
 
