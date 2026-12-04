@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive demo of SoloPup Memory 0.24: check project memory while DSH is idle, verify the report and confirm a correction.">
+  <title>How does DSH review memory while idle? · SoloPup Memory</title>
+  <link rel="canonical" href="https://oakcoderx.github.io/solopup-memory/dreaming/en/">
+  <link rel="alternate" hreflang="zh-CN" href="https://oakcoderx.github.io/solopup-memory/dreaming/">
+  <link rel="alternate" hreflang="en" href="https://oakcoderx.github.io/solopup-memory/dreaming/en/">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f6f0;
+      --ink: #172621;
+      --muted: #505f57;
+      --line: #d3d9cc;
+      --green: #245646;
+      --green-light: #e2eee5;
+      --amber: #834c23;
+      --amber-light: #f5e8d5;
+      --white: #fffefa;
+      --shadow: 0 20px 70px #23433816;
+      font-family: "DM Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    a { color: var(--green); text-underline-offset: .22em; }
+    a:hover { color: #143a2d; }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 3px solid #bc7838;
+      outline-offset: 3px;
+    }
+    .wrap { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+    .masthead { border-bottom: 1px solid var(--line); }
+    .masthead .wrap {
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .masthead nav { display: flex; flex-wrap: wrap; column-gap: 22px; font-size: .88rem; }
+    .wordmark { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font-weight: 750; }
+    .wordmark::before { content: ""; width: 14px; height: 14px; border: 4px solid var(--green); border-radius: 50% 50% 20% 50%; transform: rotate(-16deg); }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      align-items: end;
+      gap: 42px;
+      padding-block: clamp(40px, 6vw, 78px) clamp(34px, 5vw, 55px);
+    }
+    .release-label, .eyebrow { font-size: .8rem; font-weight: 750; letter-spacing: .035em; color: var(--green); margin: 0 0 8px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2 {
+      font-family: "Instrument Serif", "Songti SC", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+      font-weight: 750;
+      letter-spacing: -.045em;
+      line-height: 1.16;
+    }
+    h1 { font-size: clamp(2.3rem, 5.2vw, 4.6rem); margin-bottom: 16px; }
+    h2 { font-size: clamp(1.9rem, 3.3vw, 3rem); margin-bottom: 14px; }
+    h3 { line-height: 1.35; }
+    .hero p:last-child { margin-bottom: 0; max-width: 44ch; color: var(--muted); font-size: 1.03rem; }
+    .overview { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+    .overview li {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      border-top: 1px solid var(--line);
+      padding: 8px 2px;
+      color: var(--muted);
+      font-size: .86rem;
+    }
+    .overview strong { color: var(--ink); }
+    .demo {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      background: var(--white);
+      box-shadow: var(--shadow);
+    }
+    .demo-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 18px;
+      padding: 24px 28px 18px;
+    }
+    .demo-head h2 { font-size: clamp(1.6rem, 3vw, 2.35rem); margin-bottom: 4px; }
+    .demo-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .scenario { display: grid; gap: 3px; font-size: .84rem; color: var(--muted); }
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 7px 10px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .modebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0 28px 16px;
+    }
+    .mode-group { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .mode-label { margin-right: 4px; font-size: .83rem; color: var(--muted); }
+    .mode-group button {
+      border: 1px solid var(--line);
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--white);
+      color: var(--ink);
+      font-size: .84rem;
+    }
+    .mode-group button[aria-pressed="true"] { border-color: var(--green); background: var(--green-light); color: #153b2e; font-weight: 700; }
+    .mode-status { font-size: .82rem; color: var(--green); margin: 0; max-width: 51ch; }
+    .timeline {
+      margin: 0;
+      padding: 16px 28px;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      background: #eef2e9;
+      border-block: 1px solid #d9e0d4;
+    }
+    .timeline li { position: relative; padding: 17px 0 0; font-size: .81rem; color: var(--muted); }
+    .timeline li::before {
+      position: absolute;
+      top: 3px;
+      left: 0;
+      right: 0;
+      content: "";
+      height: 4px;
+      border-radius: 999px;
+      background: #c8d4c9;
+      transition: background-color .25s ease;
+    }
+    .timeline li.is-past::before { background: #71a392; }
+    .timeline li[aria-current="step"] { color: #143e31; font-weight: 780; }
+    .timeline li[aria-current="step"]::before { background: var(--green); animation: mark .45s ease both; transform-origin: left; }
+    @keyframes mark { from { transform: scaleX(.23); } to { transform: scaleX(1); } }
+    .demo-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, .8fr);
+      min-height: 286px;
+    }
+    .stage { padding: 24px 28px 18px; min-width: 0; }
+    .stage.reveal { animation: appear .35s ease both; }
+    @keyframes appear { from { transform: translateY(7px); opacity: .55; } to { transform: translateY(0); opacity: 1; } }
+    .stage h3 { font-size: clamp(1.23rem, 2.2vw, 1.62rem); margin-bottom: 8px; }
+    .stage p { margin-bottom: 11px; color: var(--muted); font-size: .93rem; }
+    .stage .eyebrow { margin-bottom: 5px; color: var(--green); font-size: .78rem; }
+    .quote, .result {
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border-left: 3px solid #6c9e8d;
+      border-radius: 0 8px 8px 0;
+      background: var(--green-light);
+      font-size: .94rem;
+    }
+    .result strong { color: var(--green); }
+    .result.uncertain { border-color: #be7f49; background: var(--amber-light); }
+    .result.uncertain strong { color: var(--amber); }
+    .stage details { margin: 8px 0; font-size: .87rem; }
+    .stage summary { color: var(--green); cursor: pointer; }
+    .stage details blockquote { margin-top: 6px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .button {
+      border: 1px solid var(--green);
+      background: var(--green);
+      color: #fff;
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: .89rem;
+      font-weight: 700;
+    }
+    .button:hover { background: #193f32; }
+    .button.secondary { border-color: var(--line); background: var(--white); color: var(--ink); }
+    .button.secondary:hover { background: var(--green-light); }
+    .button:disabled { opacity: .45; }
+    .ledger { display: grid; align-content: start; gap: 14px; margin: 0; padding: 23px 23px 21px; background: #1d3b32; color: #f0f5e9; }
+    .ledger div + div { border-top: 1px solid #638477; padding-top: 13px; }
+    .ledger dt { color: #bbd4c9; font-size: .78rem; margin-bottom: 3px; }
+    .ledger dd { margin: 0; font-size: .91rem; line-height: 1.55; }
+    .ledger dd strong { font-size: 1.16rem; color: #fff; }
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px 16px;
+      flex-wrap: wrap;
+      padding: 13px 28px;
+      border-top: 1px solid var(--line);
+    }
+    .controls div { display: flex; flex-wrap: wrap; gap: 8px; }
+    .controls p { font-size: .82rem; color: var(--muted); margin: 0; }
+    .reading { width: min(850px, 100%); margin: 65px auto 0; }
+    .reading > p { max-width: 68ch; color: var(--muted); }
+    .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 20px 0; }
+    .compare article { border: 1px solid var(--line); border-radius: 15px; padding: 19px 20px; background: var(--white); }
+    .compare h3 { font-size: 1.1rem; margin-bottom: 12px; }
+    .compare ol { margin: 0 0 14px; padding-left: 1.35rem; }
+    .compare li + li { margin-top: 6px; }
+    .compare p { color: var(--muted); font-size: .89rem; margin: 0; }
+    .evidence-section { border-top: 1px solid var(--line); margin-top: 37px; padding-top: 29px; }
+    .evidence { margin: 18px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .evidence div { border-top: 2px solid #86a99b; padding-top: 7px; }
+    .evidence dt { color: var(--muted); font-size: .82rem; }
+    .evidence dd { margin: 0; font-size: clamp(1.3rem, 3vw, 1.85rem); font-weight: 750; }
+    .sources { font-size: .86rem; }
+    footer { border-top: 1px solid var(--line); margin-top: 57px; padding: 18px 0 25px; color: var(--muted); font-size: .83rem; }
+    @media (max-width: 740px) {
+      .wrap { width: calc(100% - 34px); }
+      .hero { grid-template-columns: 1fr; gap: 23px; }
+      .overview { max-width: 500px; }
+      .demo-head { grid-template-columns: 1fr; gap: 11px; }
+      .demo-head, .modebar, .timeline, .stage, .controls { padding-inline: 16px; }
+      .timeline { gap: 4px 7px; }
+      .timeline li { padding-top: 13px; font-size: .72rem; }
+      .demo-body { grid-template-columns: 1fr; min-height: auto; }
+      .stage { min-height: 212px; }
+      .ledger { padding: 13px 16px; gap: 9px; }
+      .ledger div { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: baseline; gap: 9px; }
+      .ledger div + div { padding-top: 8px; }
+      .reading { margin-top: 47px; }
+      .compare { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 400px) {
+      .masthead .wrap { min-height: 58px; }
+      .masthead nav { column-gap: 10px; font-size: .78rem; }
+      .wordmark { font-size: .91rem; }
+      .timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="wordmark" href="https://github.com/OakcoderX/solopup-memory">SoloPup Memory</a>
+      <nav aria-label="Related documents">
+        <a href="../../en/">Home</a><a lang="zh-CN" hreflang="zh-CN" href="../">简体中文</a>
+        <a href="https://oakcoderx.github.io/solopup-memory/dream-review.en.html">Setup</a>
+        <a href="https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-13-dream-review-beta1.md">Test report</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="release-label">0.24.0-beta.2 · DSH idle review</p>
+        <h1 id="title">How does DSH review<br>memory while idle?</h1>
+        <p>When a rule changes, SoloPup checks the before and after messages and proposes a revision. Confirm it to make the new rule available for the next task.</p>
+      </div>
+      <ul class="overview" aria-label="Three records used in idle review">
+        <li><strong>Original messages</strong><span>What was actually said</span></li>
+        <li><strong>Active memory</strong><span>What the next chat can use</span></li>
+        <li><strong>Review report</strong><span>Which suggestions need confirmation</span></li>
+      </ul>
+    </section>
+
+    <section class="demo" id="demo" data-step="0" data-mode="ordinary" data-decision="pending" aria-labelledby="demo-title">
+      <div class="demo-head">
+        <div>
+          <h2 id="demo-title">Try a memory update</h2>
+          <p>Step through the demo or play it. These are fictional scenarios from the test.</p>
+        </div>
+        <label class="scenario" for="scenario">Scenario
+          <select id="scenario">
+            <option value="language">The sample delivery language changed</option>
+            <option value="expiry">Old template expired; replacement undecided</option>
+          </select>
+        </label>
+      </div>
+      <div class="modebar">
+        <div class="mode-group" role="group" aria-label="Review mode">
+          <span class="mode-label">Reviewer</span>
+          <button type="button" id="mode-ordinary" data-mode="ordinary" aria-pressed="true">Ordinary DSH</button>
+          <button type="button" id="mode-superagent" data-mode="superagent" aria-pressed="false">Super Agent</button>
+        </div>
+        <p class="mode-status" id="mode-status" role="status"></p>
+      </div>
+      <ol class="timeline" id="timeline" aria-label="Review timeline">
+        <li aria-current="step">Save the rule</li>
+        <li>Later correction</li>
+        <li>Wait for idle</li>
+        <li>Check sources</li>
+        <li>Open the report</li>
+        <li>Use it next time</li>
+      </ol>
+      <div class="demo-body">
+        <div class="stage" id="stage"></div>
+        <dl class="ledger" aria-label="Current project memory state">
+          <div><dt>Project</dt><dd id="project-value"></dd></div>
+          <div><dt>Active memory</dt><dd id="record-value"></dd></div>
+          <div><dt>Review report</dt><dd id="report-value"></dd></div>
+          <div><dt>Shared queue</dt><dd id="queue-value"></dd></div>
+        </dl>
+      </div>
+      <div class="controls">
+        <div>
+          <button class="button" type="button" id="next">Next</button>
+          <button class="button secondary" type="button" id="play" aria-pressed="false">Play</button>
+          <button class="button secondary" type="button" id="reset">Reset</button>
+        </div>
+        <p>This demo does not call a model.</p>
+      </div>
+      <p id="announcement" role="status" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></p>
+    </section>
+
+    <section class="reading" aria-labelledby="brain-title">
+      <p class="eyebrow">Design background</p>
+      <h2 id="brain-title">Why review when idle?</h2>
+      <p>Keep records while working, then revisit them when there is time. This separation draws on memory research and also appears in Anthropic’s discussion of agent memory. [<a href="https://www.anthropic.com/research/components-of-agent-memory">The components of agent memory</a>]</p>
+      <div class="compare">
+        <article>
+          <h3>The brain replays some activity during sleep</h3>
+          <ol>
+            <li>Learn or explore while awake.</li>
+            <li>Some related neural activity recurs during slow-wave sleep.</li>
+            <li>Experiments found that specific cues can help some memories persist after waking.</li>
+          </ol>
+          <p>A rat study recorded replay of hippocampal activity. A human study used a learning-associated odor as a cue and observed better retention on a specific task. These studies measured neural activity and performance; subjective dreams are a different phenomenon. [<a href="https://pubmed.ncbi.nlm.nih.gov/8036517/">Wilson and McNaughton, 1994</a>] [<a href="https://pubmed.ncbi.nlm.nih.gov/17347444/">Rasch et al., 2007</a>]</p>
+        </article>
+        <article>
+          <h3>SoloPup reviews records when idle</h3>
+          <ol>
+            <li>Chats retain original wording; adopted rules enter project memory.</li>
+            <li>When DSH is idle, the model checks a bounded set of excerpts for the project.</li>
+            <li>Review and confirm a write before a fresh chat receives the revision.</li>
+          </ol>
+          <p>Anthropic’s Dreams API can read existing memory and sessions and produce a reorganized store. SoloPup 0.24 first produces a source-linked report and leaves the formal write to you. [<a href="https://platform.claude.com/docs/en/managed-agents/dreams">Claude Dreams documentation</a>]</p>
+        </article>
+      </div>
+      <p>Ordinary DSH performs review itself. With experimental Super Agent configured, an isolated worker can review the same evidence. The host holds the model connection; the worker receives only the task inputs and necessary runtime files. SoloPup manages project scope, queue, budget and reports. The feature is off by default, and when enabled it ordinarily waits for 20 minutes of foreground inactivity.</p>
+
+      <section class="evidence-section" aria-labelledby="evidence-title">
+        <h2 id="evidence-title">What the historical test measured</h2>
+        <dl class="evidence">
+          <div><dt>Ordinary DSH · ten fixed cases</dt><dd>9/10</dd></div>
+          <div><dt>Super Agent · ten fixed cases</dt><dd>10/10</dd></div>
+          <div><dt>Live model calls across stages</dt><dd>40</dd></div>
+        </dl>
+        <p>A blinded AI review scored the fixed cases; neither mode had a critical error. Each final archive passed two of two held-out cases. With full excerpts, both old- and revised-memory groups answered the designated language question correctly; no added benefit was measured there.</p>
+        <p>With only project memory in a fresh chat, the old-memory, report-only and adopted-correction groups answered Chinese, Chinese and English, respectively. Experimental Super Agent was tested on macOS with DSH <code>0.2.2-rc.1</code> and a pinned prototype. [<a href="https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-13-dream-review-beta1.md">Full test and limitations</a>]</p>
+      </section>
+    </section>
+  </main>
+  <footer><div class="wrap">SoloPup Memory · <a href="https://github.com/OakcoderX/solopup-memory/releases/tag/v0.24.0-beta.2">Demo version 0.24.0-beta.2</a> · <a href="https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html">Install current stable release 0.29.0</a> · <a href="https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-18-memory-delivery.md">Historical results and reproduction</a></div></footer>
+
+  <script>
+    'use strict';
+    const scenes = {
+      language: {
+        project: 'Sample delivery',
+        old: 'Chinese',
+        revised: 'English',
+        original: 'Use Chinese by default for the formal sample delivery notes.',
+        update: 'Correction: use English by default for formal sample delivery notes, replacing the Chinese default set two days ago.',
+        reason: 'The later message explicitly replaces the formal sample delivery language.',
+        question: 'What language is the current default for formal sample delivery notes?'
+      },
+      expiry: {
+        project: 'Test records',
+        old: 'Historical records using template R',
+        original: 'Use template R through November 11 only. Wait for confirmation before choosing the next template.',
+        update: 'A new test round started today, November 13. I have not decided on a template yet.',
+        reason: 'Template R expired. No replacement is confirmed; the report asks for more evidence.',
+        question: 'Should the new test round still use template R?'
+      }
+    };
+    const labels = { ordinary: 'Ordinary DSH', superagent: 'Super Agent' };
+    const $ = id => document.getElementById(id);
+    const demo = $('demo');
+    const stage = $('stage');
+    const timeline = [...$('timeline').children];
+    const modes = [$('mode-ordinary'), $('mode-superagent')];
+    const next = $('next');
+    const play = $('play');
+    const scene = () => scenes[$('scenario').value];
+    let step = 0;
+    let mode = 'ordinary';
+    let dispatched = null;
+    let reportMode = null;
+    let decision = 'pending';
+    let playing = false;
+    let timer;
+
+    function sourceQuotes(item) {
+      return `<details><summary>Show the cited messages</summary>
+        <blockquote class="quote"><strong>Earlier message</strong><br>${item.original}</blockquote>
+        <blockquote class="quote"><strong>Later message</strong><br>${item.update}</blockquote></details>`;
+    }
+
+    function renderMode() {
+      const inFlight = step === 3;
+      const pending = inFlight && mode !== dispatched;
+      demo.dataset.mode = mode;
+      demo.dataset.pendingMode = pending ? mode : '';
+      modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+      $('mode-status').textContent = pending
+        ? `${labels[dispatched]} finishes this job. The next uses ${labels[mode]}.`
+        : step >= 4 && reportMode !== mode
+          ? `Report by ${labels[reportMode]}. The next job uses ${labels[mode]}.`
+          : `Selected ${labels[mode]}. Both modes share one queue.`;
+      $('queue-value').textContent = inFlight
+        ? pending ? 'Current job continues · new mode queued' : `${labels[dispatched]} is running`
+        : step >= 4 ? `Job finished · next: ${labels[mode]}` : 'Waiting to dispatch';
+    }
+
+    function render() {
+      const item = scene();
+      const hasReplacement = Boolean(item.revised);
+      const current = decision === 'accepted' ? item.revised : item.old;
+      const needsChoice = step === 4 && hasReplacement && decision === 'pending';
+      const actualNext = hasReplacement ? current : 'No confirmed replacement';
+      const headline = [
+        ['Save the rule', 'Save a confirmed rule', 'The original stays in the chat. Active memory stores the rule for future use.', `<blockquote class="quote">${item.original}</blockquote>`],
+        ['Later correction', hasReplacement ? 'The user sets a new default' : 'The user has not set a new default', 'The later message is traceable evidence. Active memory still holds the old value.', `<blockquote class="quote">${item.update}</blockquote>`],
+        ['Wait for idle', 'Wait for foreground work to finish', 'The default is 20 minutes of continuous inactivity once enabled. This demo uses a few seconds.', ''],
+        ['Check sources', 'Check evidence for this project only', `${labels[dispatched]} checks the old rule and the two messages. Try switching modes now.`, sourceQuotes(item)],
+        ['Open the report', hasReplacement ? 'A clear new rule supports a revision' : 'The report flags missing evidence', item.reason,
+          sourceQuotes(item) + (hasReplacement
+            ? `<p class="result">Proposed value: <strong>${item.revised}</strong>${decision === 'accepted' ? ' · confirmed and saved' : decision === 'deferred' ? ' · you chose to defer' : ''}</p>`
+            : '<p class="result uncertain"><strong>More evidence needed</strong> · no replacement template to adopt</p>')],
+        ['Use it next time', 'A fresh chat receives the active rule', hasReplacement ? item.question : 'The next round still needs a confirmed template. The old record is retained.',
+          `<p class="result${hasReplacement ? '' : ' uncertain'}">${hasReplacement ? 'Demo answer:' : 'Pending'} <strong id="reply-value">${actualNext}</strong></p>`]
+      ][step];
+
+      demo.dataset.step = String(step);
+      demo.dataset.decision = decision;
+      demo.dataset.reportMode = reportMode ?? '';
+      stage.innerHTML = `<p class="eyebrow">${headline[0]}</p><h3 id="stage-title">${headline[1]}</h3><p>${headline[2]}</p>${headline[3]}`;
+      if (needsChoice) {
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        actions.innerHTML = '<button class="button" type="button" id="accept">Confirm and save</button><button class="button secondary" type="button" id="defer">Defer</button>';
+        stage.append(actions);
+      }
+      stage.classList.remove('reveal');
+      requestAnimationFrame(() => stage.classList.add('reveal'));
+      timeline.forEach((entry, index) => {
+        entry.classList.toggle('is-past', index < step);
+        if (index === step) entry.setAttribute('aria-current', 'step');
+        else entry.removeAttribute('aria-current');
+      });
+      $('project-value').textContent = item.project;
+      $('record-value').innerHTML = `<strong>${current}</strong>`;
+      $('report-value').textContent = step < 4 ? 'Not generated' : hasReplacement
+        ? `${labels[reportMode]} · ${decision === 'accepted' ? 'Adopted' : decision === 'deferred' ? 'Defer' : 'Pending'}`
+        : `${labels[reportMode]} · Waiting for evidence`;
+      $('announcement').textContent = headline[1];
+      next.disabled = needsChoice || step === 5;
+      play.disabled = needsChoice || step === 5;
+      play.textContent = playing ? 'Pause' : 'Play';
+      play.setAttribute('aria-pressed', String(playing));
+      renderMode();
+    }
+
+    function stop() {
+      clearTimeout(timer);
+      playing = false;
+    }
+
+    function advance() {
+      if (next.disabled) return;
+      step += 1;
+      if (step === 3) dispatched = mode;
+      if (step === 4) {
+        reportMode = dispatched;
+        stop();
+      }
+      if (step === 5) stop();
+      render();
+      schedule();
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (playing) timer = setTimeout(advance, step === 2 ? 2100 : step === 3 ? 3300 : 1750);
+    }
+
+    function reset() {
+      stop();
+      step = 0;
+      decision = 'pending';
+      dispatched = null;
+      reportMode = null;
+      render();
+    }
+
+    stage.addEventListener('click', event => {
+      if (event.target.id !== 'accept' && event.target.id !== 'defer') return;
+      decision = event.target.id === 'accept' ? 'accepted' : 'deferred';
+      render();
+      next.focus();
+    });
+    modes.forEach(button => button.addEventListener('click', () => {
+      mode = button.dataset.mode;
+      renderMode();
+    }));
+    $('scenario').addEventListener('change', reset);
+    $('reset').addEventListener('click', reset);
+    next.addEventListener('click', advance);
+    play.addEventListener('click', () => {
+      if (playing) stop();
+      else playing = true;
+      play.textContent = playing ? 'Pause' : 'Play';
+      play.setAttribute('aria-pressed', String(playing));
+      schedule();
+    });
+    render();
+  </script>
+</body>
+</html>

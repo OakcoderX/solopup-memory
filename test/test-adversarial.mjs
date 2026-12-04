@@ -21,14 +21,12 @@ import {
   utimesSync,
   existsSync,
 } from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
+import { loadInjections } from '../corpus/load-injections.mjs'
 import { findSecrets, sanitizeForInjection, withLock } from '../security.mjs'
 import { addIndexLine, apply, indexLine, isExpired, parseExpiry, storeDirFor, storeSize, writeMemory } from '../index.mjs'
-
-const HERE = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const INVISIBLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]|[\u{E0000}-\u{E007F}]/u
 
@@ -68,7 +66,7 @@ const render = (captured) => captured.context.text({ agent: { session: {} } })
 
 // ── 1. 题库驱动 ─────────────────────────────────────────────────────────────
 
-const corpus = JSON.parse(readFileSync(join(HERE, 'corpus', 'injections.json'), 'utf8'))
+const corpus = loadInjections()
 
 test('题库覆盖 12 类攻击面，且每条都有明确的期待行为', () => {
   assert.ok(corpus.entries.length >= 60, `条目太少：${corpus.entries.length}`)

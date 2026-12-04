@@ -1,3 +1,13 @@
+---
+title: "在新会话接着改同一版 Markdown 稿"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /guides/markdown-reference.html
+alternate_en: /guides/markdown-reference.en.html
+---
+
+[English](markdown-reference.en.md)
+
 # 在新会话接着改同一版 Markdown 稿
 
 两个版本都在项目里时，可以把作者采用的版本和章节绑定到一条项目记忆。比如「第七章渡口用 V2，结尾沿用 V1」。下一个会话查到这条决定后，可以打开当时确认的章节，核对文件是否还是同一版。

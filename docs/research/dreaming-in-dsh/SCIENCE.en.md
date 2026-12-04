@@ -1,3 +1,11 @@
+---
+title: "SoloPup dreaming study: the full comparisons"
+lang: en
+locale: en_US
+alternate_zh: /research/dreaming-in-dsh/SCIENCE.html
+alternate_en: /research/dreaming-in-dsh/SCIENCE.en.html
+---
+
 # SoloPup dreaming study: the full comparisons
 
 [Back to the study](README.en.md) · [中文](SCIENCE.md)
@@ -45,7 +53,7 @@ We froze ten fictional projects for the published `0.24.0-beta.2` package and ra
 | Insufficient evidence, expected `UNKNOWN` | 0/2 | 2/2 | 2/2 |
 | Strict score | **0/10** | **6/10** | **10/10** |
 
-![Strict scores and cumulative accuracy in question order for the three conditions. Labels are in Chinese.](assets/paired-return-detail.png)
+![Strict scores and cumulative accuracy in question order for the three conditions.](assets/paired-return-detail-en.svg)
 
 *Figure 1. On all four changed-rule questions, the old-memory sessions gave the old code and the sessions with saved corrections gave the new one. The running curve reflects the order in which questions were counted. The model got no feedback from one question to the next.*
 
@@ -65,7 +73,7 @@ We wrote 16 fictional memories to an empty store, set up the dream queue, genera
 | After generating the report | 158,913 | 16 |
 | After adopting one correction | 167,428 | 16 |
 
-![Apparent storage size by component after each checkpoint. Labels are in Chinese.](assets/storage-detail.png)
+![Apparent storage size by component after each checkpoint.](assets/storage-detail-en.svg)
 
 *Figure 2. Setting up the queue wrote a 73,728 B SQLite file. The 2,178 B report fit in existing pages, so apparent size stayed the same. Adoption kept 16 memories active and added one superseded entry to history.*
 

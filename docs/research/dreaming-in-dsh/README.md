@@ -1,3 +1,12 @@
+---
+permalink: /research/dreaming-in-dsh/
+title: "让 Super Agent 用上新约定：SoloPup 做梦实验"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /research/dreaming-in-dsh/
+alternate_en: /research/dreaming-in-dsh/README.en.html
+---
+
 # 让 Super Agent 用上新约定：SoloPup 做梦实验
 
 2026 年 11 月 13 日 · SoloPup Memory `0.24.0-beta.2` · [English](README.en.md)

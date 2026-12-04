@@ -1,3 +1,13 @@
+---
+title: "0.27 做梦队列回退与返回"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /dream-rollback.html
+alternate_en: /dream-rollback.en.html
+---
+
+[English](dream-rollback.en.md)
+
 # 0.27 做梦队列回退与返回
 
 0.27 的做梦队列为 v5，0.26 的队列只接受 v4。不要让 0.26 打开 v5，也不要删除队列来绕过错误：队列包含报告、每日预算、未确认的请求和应用回执。常规 memory 快照只覆盖 data、control 和 binding，**不包含整个 `memory.dream` 目录**。

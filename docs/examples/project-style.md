@@ -1,4 +1,14 @@
-# 项目风格 / Synthetic trial
+---
+title: "项目风格"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /examples/project-style.html
+alternate_en: /examples/project-style.en.html
+---
+
+[English](project-style.en.md)
+
+# 项目风格
 
 这是虚构、非敏感的试用脚本，不是用户案例、客户证言或本次已运行结果。
 
@@ -7,7 +17,5 @@
 3. 核对：检查两条约定的归属、原话和实际召回；不能只看当前会话是否答对。
 
 记录版本、实际工具结果、是否为新会话、预期与实际差异。失败也应保留；不要手动改库把失败变成成功。
-
-Suggested manual trial only; not a measured result or testimonial. Check source links, scope, actual write status and fresh-chat recall. Redact personal data before sharing.
 
 [快速上手](../guides/quickstart.md) · [反馈入口](https://github.com/OakcoderX/solopup-memory/issues/new/choose)

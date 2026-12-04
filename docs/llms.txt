@@ -1,14 +1,21 @@
 # SoloPup Memory
 
-> MIT-licensed source-linked project memory for native DeepSeek Harness (DSH) text chats. The 0.29.0-beta.2 companion release is a preview and is the npm default. Pin 0.27.0 for the stable release. Registry tags can change; verify them on npm.
+> MIT-licensed source-linked project memory for native DeepSeek Harness (DSH) text chats. The current stable release is 0.29.0. The earlier 0.29.0-beta.2 is a preview. Registry tags can change; verify them on npm.
 
-SoloPup keeps current project decisions, original wording, scope, revisions and exceptions. The 0.29 preview separates seven-day workspace notes from durable decisions, skips recognized background or external events, and improves lexical recall with native Chinese segmentation. It is not a desktop pet, does not merge QQ/Bilibili memory, and cannot share a DSH profile with dsh-fish-memory. Correct retrieval does not guarantee a correct saved file.
+SoloPup keeps current project decisions, original wording, scope, revisions and exceptions. The 0.29 release separates seven-day workspace notes from durable decisions, skips recognized background or external events, and improves lexical recall with native Chinese segmentation. It is not a desktop pet, does not merge QQ/Bilibili memory, and cannot share a DSH profile with dsh-fish-memory. Correct retrieval does not guarantee a correct saved file.
 
 ## Start here
+- [English homepage](https://oakcoderx.github.io/solopup-memory/en/)
+- [简体中文首页](https://oakcoderx.github.io/solopup-memory/)
+- [Package, exact stable version](https://www.npmjs.com/package/solopup-memory/v/0.29.0)
+- [Stable release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 - [Package, exact preview](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)
 - [Preview release and archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
 - [Registry tags](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)
-- [DSH quick start](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html)
+- [English documentation](https://oakcoderx.github.io/solopup-memory/guides/index.en.html)
+- [中文使用文档](https://oakcoderx.github.io/solopup-memory/guides/)
+- [DSH quick start (English)](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
+- [DSH 快速上手（中文）](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html)
 - [养鱼三分钟自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
 - [Three-minute companion trial](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html)
 - [0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)

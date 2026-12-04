@@ -1,25 +1,35 @@
-# Installation choices / 安装方式
+---
+title: "安装方式"
+lang: zh-CN
+locale: zh_CN
+alternate_zh: /install-options.html
+alternate_en: /install-options.en.html
+---
 
-桌面用户优先打开[稳定版安装指南](guides/quickstart.md)。指南提供当前 0.27.0 发布包、校验文件和安装命令。 The guide links to the current stable archive and explains how to verify it before installation.
+[English](install-options.en.md)
+
+# 安装方式
+
+## 稳定版
+
+桌面用户先读[快速上手](guides/quickstart.md)。默认安装使用 npm 的 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)，目前是稳定版 `0.29.0`。如果需要复现评测，或安装器在发版当天解析到旧包，请用下面的固定版本命令。
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.27.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
 ```
 
-npm [`latest` and `beta`](https://registry.npmjs.org/-/package/solopup-memory/dist-tags) now both point to `0.29.0-beta.2`. An unversioned install defaults to this preview. To stay on the stable release, pin `solopup-memory@0.27.0`. A DSH installer using pnpm 11 can still resolve an older version on release day. Verify and use the [0.27.0 GitHub release archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0) for an exact installation. Pin an exact version when reproducing results.
+离线安装请从 [0.29.0 GitHub Release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) 下载发布包和 `SHA256SUMS`，按快速上手校验后再装。
 
-**0.29.0-beta.2 预览 / opt-in preview:** [release archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm exact version](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2). Use the pinned command to reproduce an issue. Pin `0.27.0` if you prefer stable. Do not enable `dsh-fish-memory` alongside SoloPup in the same profile.
+## 固定预览版
+
+仅在复现预览版问题时使用 `0.29.0-beta.2`。 [发行附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [npm 固定版本](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2).
 
 ```sh
 dsh plugin --profile desktop add solopup-memory@0.29.0-beta.2 --ignore-scripts
 ```
 
-Custom plugin markets users can add `https://raw.githubusercontent.com/OakcoderX/solopup-memory/main/market/index.json` in Discover → Add index source after enabling the experimental feature. This is a self-hosted source, not an official endorsement.
+## DSH 发现页
 
-在「发现」选择 SoloPup Memory 卡片，进入「版本」列表手动选 `0.29.0-beta.2`。只要列表中有与当前宿主兼容的稳定版，卡片的「安装」按钮仍会推荐稳定版；它不受 npm `latest` 的切换影响。
+启用实验性自定义市场后，可在「发现」→「添加索引源」加入[项目自建索引](https://raw.githubusercontent.com/OakcoderX/solopup-memory/main/market/index.json)。它不是 DSH 官方背书。这个索引已列出 `0.29.0` 和 `0.29.0-beta.2`；在插件卡片的「版本」列表核对并选择所需版本。第三方市场有各自的更新周期，不随 npm 标签自动更新。
 
-Open the SoloPup Memory card in Discover and explicitly pick `0.29.0-beta.2` under **Versions**. The card still recommends a compatible stable release when one is available, regardless of the npm `latest` tag.
-
-重启同一 profile 并核对 memory_status。卸载保留数据；从旧名 dsh-memory 迁移时先完整备份、关闭宿主、移除旧包，避免两个插件同时启用。
-
-[Quick start](guides/quickstart.md) · [Compatibility](../COMPATIBILITY.md) · [Optional idle review](dream-review.md) · [Test results and limits](runs/2026-11-13-dream-review-beta1.md)
+重启同一 profile，用 `memory_status` 核对已加载版本。旧版升级或从旧名 `dsh-memory` 迁移前请按[快速上手](guides/quickstart.md)备份；不要在同一 profile 同时启用 `dsh-fish-memory` 和 SoloPup Memory，它们使用同一个记忆槽位。
