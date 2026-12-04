@@ -2411,8 +2411,11 @@ function defineSearchTool(ctx, continuityLookup) {
       }
       if (args.scope !== 'global' && args.view !== 'history') {
         const dirs = [resolveStoreDir(ctx, exec, 'memory_search', 'project'), join(storeRoot(), 'casual')]
-        const notes = withObservationRevocations(storeRoot(), revoked =>
-          dirs.flatMap(dir => searchRecentNotes(dir, args.query, { revoked })))
+        let notes = []
+        try {
+          notes = withObservationRevocations(storeRoot(), revoked =>
+            dirs.flatMap(dir => searchRecentNotes(dir, args.query, { revoked })))
+        } catch { /* Optional notes are unsafe to expose without current withdrawal policy. */ }
         for (const hit of notes) {
           if (result.hits.length >= Math.min(20, args.limit ?? 8) || Buffer.byteLength(JSON.stringify(result)) + Buffer.byteLength(JSON.stringify(hit)) > 3500) break
           result.hits.push(hit)
