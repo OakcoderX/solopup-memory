@@ -20,17 +20,48 @@ Every tag must exactly match the package version. A beta goes to `beta`, a relea
 stable version goes to `latest`. The npm environment must allow the intended
 release tag. Release candidates do not alter the default market entry.
 
-Before pushing a stable tag, dry-run this workflow on the staging branch.
-Download the tested archive, then test those exact compressed bytes on the
-supported desktop DSH with a real model. Identical files can produce a
-different archive SHA-256 under another Node or gzip build.
-Commit the sanitized receipt at `release-evidence/<version>.json`. It must
-identify the version, archive SHA-256, host, model and number of model calls,
-and confirm upgrade, rollback, current rule and exception, withdrawal and
-workspace scope, and positive and negative delivery checks. This receipt is
-kept outside the npm archive so adding it cannot change the tested bytes.
-The workflow refuses to publish a stable archive with a missing or mismatched
-receipt.
+## Real-model signoff for stable releases
+
+1. Dry-run **Publish SoloPup Memory** on the staged release branch. Download
+   and unzip the `tested-npm-release` artifact. Use its tarball, manifest and
+   checksums together. Repacking the same files with a different Node, npm or
+   gzip can change the archive SHA-256.
+2. Use a normal macOS GUI login with the intended DSH Desktop version. Start an
+   isolated desktop instance with a separate `DSH_HOME` and Electron user-data
+   directory. Initialize that instance first and confirm the chosen live model
+   can answer a synthetic prompt. If opening the desktop or contacting the
+   model fails, record the environment failure and stop before tagging.
+3. With the isolated instance closed, install the artifact's tarball into its
+   `desktop` profile. Reopen it, verify the loaded version in `memory_status`
+   and compare the pinned install source with `SHA256SUMS`. Use only synthetic
+   workspaces and records for the checks below. Save minimal evidence from
+   the actual tool calls, model responses and delivery files.
+
+| Receipt key | Pass condition |
+| --- | --- |
+| `upgrade_readback` | Create a synthetic rule on the published stable version, install the candidate, restart Desktop and recover the rule. |
+| `rollback_readback` | Reinstall the published stable version in the isolated profile, restart and recover the stored rule. Restore the candidate for the remaining cases. |
+| `fresh_rule_and_exception` | Record a default and a named exception in one workspace. In fresh sessions, the live model recalls and applies each to the right task. |
+| `withdrawal_and_scope` | A second workspace cannot retrieve the first workspace's project rule. After withdrawing its source, a fresh session in the first workspace no longer retrieves it. |
+| `delivery_positive_and_negative` | A file written by the live model follows the applicable rule and shows the expected review trace. A read-only control turn leaves files untouched and does not trigger delivery review. |
+
+The desktop operator records a sanitized `release-evidence/<version>.json`
+with `passed`, `pluginVersion`, `archiveSha256`, `hostVersion`,
+`frontend: "native-macos-dsh"`, `liveModel: true`, `model`, `modelCalls`,
+`workflowRunUrl` (the GitHub dry run), and the five booleans under `checks`.
+Count only actual model calls in the isolated desktop run. All checks must
+pass. Record failed or blocked attempts as diagnostic evidence outside the
+passing receipt. SDK and mock runs remain useful smoke tests.
+
+Validate the receipt against the extracted CI artifact before committing it:
+
+```sh
+node ci/release.mjs verify-desktop /path/to/extracted-artifact "release-evidence/$version.json"
+```
+
+The receipt ships as a GitHub release asset and stays outside the npm archive.
+The workflow checks it against the bytes it will publish. If the archive hash
+changes, repeat desktop acceptance on the new artifact before tagging.
 
 The pipeline runs source tests on Linux and macOS, tests the actual packed
 archive, and runs the DSH long-history probe against those exact archive bytes.

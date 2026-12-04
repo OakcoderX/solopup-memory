@@ -31,7 +31,9 @@ export function checkLongHistory(receipt, manifest) {
 export function checkDesktopAcceptance(receipt,manifest){
   const required=['upgrade_readback','rollback_readback','fresh_rule_and_exception','withdrawal_and_scope','delivery_positive_and_negative']
   if(receipt?.passed!==true||receipt.pluginVersion!==manifest.version||receipt.archiveSha256!==manifest.sha256||
-     typeof receipt.hostVersion!=='string'||!receipt.hostVersion||typeof receipt.model!=='string'||!receipt.model||
+     receipt.frontend!=='native-macos-dsh'||receipt.liveModel!==true||
+     typeof receipt.hostVersion!=='string'||!receipt.hostVersion.trim()||typeof receipt.model!=='string'||!receipt.model.trim()||
+     !/^https:\/\/github\.com\/OakcoderX\/solopup-memory\/actions\/runs\/\d+$/.test(receipt.workflowRunUrl??'')||
      !Number.isInteger(receipt.modelCalls)||receipt.modelCalls<1||required.some(check=>receipt.checks?.[check]!==true)){
     throw Error('matching real desktop acceptance receipt is required for stable publication')
   }
@@ -40,11 +42,19 @@ export function maySubmit(event,attempt,confirmedUnsubmitted=false){
   return event==='push'&&Number(attempt)===1||event==='workflow_dispatch'&&confirmedUnsubmitted
 }
 function output(name,value){if(process.env.GITHUB_OUTPUT)writeFileSync(process.env.GITHUB_OUTPUT,`${name}=${value}\n`,{flag:'a'})}
-function loadArtifact(){
-  const m=json('release/manifest.json'),id=releaseIdentity(m.version,m.tag)
+function loadArtifact(directory='release'){
+  const m=json(join(directory,'manifest.json')),id=releaseIdentity(m.version,m.tag,m.repository)
   if(m.filename!==id.filename||m.channel!==id.channel)throw Error('unexpected archive identity')
-  const bytes=readFileSync(join('release',m.filename));checkDigest(bytes,m)
+  const bytes=readFileSync(join(directory,m.filename));checkDigest(bytes,m)
   return {m,bytes}
+}
+function verifyDesktop(){
+  const [directory,receiptPath,...extra]=process.argv.slice(3)
+  if(!directory||!receiptPath||extra.length)throw Error('usage: node ci/release.mjs verify-desktop ARTIFACT_DIR RECEIPT_JSON')
+  const {m}=loadArtifact(directory)
+  if(m.channel!=='latest')throw Error('desktop release acceptance requires a stable archive')
+  checkDesktopAcceptance(json(receiptPath),m)
+  console.log(`Verified desktop receipt for ${m.version} (${m.sha256})`)
 }
 async function prepare(){
   const p=json('package.json'),dry=process.env.RELEASE_DRY_RUN==='true'
@@ -184,6 +194,8 @@ async function finalize(){
   if(run('git',['rev-parse','HEAD']).trim()!==run('git',['rev-parse','origin/main']).trim())run('git',['push','origin','HEAD:main'],{stdio:'inherit'})
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
-  const command=process.argv[2];if(!['prepare','publish','finalize'].includes(command))throw Error('expected prepare, publish, or finalize')
-  await ({prepare,publish,finalize}[command])()
+  const command=process.argv[2]
+  const commands={prepare,publish,finalize,'verify-desktop':verifyDesktop}
+  if(!Object.hasOwn(commands,command))throw Error('expected prepare, publish, finalize, or verify-desktop')
+  await commands[command]()
 }

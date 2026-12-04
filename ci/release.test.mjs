@@ -47,9 +47,12 @@ test('history acceptance must describe the exact successful release archive', ()
 test('stable publishing requires all real-desktop checks on the exact stable archive',()=>{
   const manifest={version:'0.26.0',sha256:'expected-archive'}
   const checks={upgrade_readback:true,rollback_readback:true,fresh_rule_and_exception:true,withdrawal_and_scope:true,delivery_positive_and_negative:true}
-  const receipt={passed:true,pluginVersion:manifest.version,archiveSha256:manifest.sha256,hostVersion:'0.2.2-rc.3',model:'deepseek-flash',modelCalls:3,checks}
+  const receipt={passed:true,pluginVersion:manifest.version,archiveSha256:manifest.sha256,hostVersion:'0.2.2-rc.5',frontend:'native-macos-dsh',liveModel:true,model:'deepseek-flash',modelCalls:3,workflowRunUrl:'https://github.com/OakcoderX/solopup-memory/actions/runs/123',checks}
   checkDesktopAcceptance(receipt,manifest)
   assert.throws(()=>checkDesktopAcceptance({...receipt,modelCalls:0},manifest))
+  assert.throws(()=>checkDesktopAcceptance({...receipt,liveModel:false},manifest))
+  assert.throws(()=>checkDesktopAcceptance({...receipt,frontend:'desktop-sdk'},manifest))
+  assert.throws(()=>checkDesktopAcceptance({...receipt,workflowRunUrl:undefined},manifest))
   assert.throws(()=>checkDesktopAcceptance({...receipt,pluginVersion:'0.26.0-rc.1'},manifest))
   assert.throws(()=>checkDesktopAcceptance({...receipt,archiveSha256:'another-archive'},manifest))
   assert.throws(()=>checkDesktopAcceptance({...receipt,checks:{...checks,rollback_readback:false}},manifest))
