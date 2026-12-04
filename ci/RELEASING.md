@@ -42,8 +42,14 @@ release tag. Release candidates do not alter the default market entry.
 | `upgrade_readback` | Create a synthetic rule on the published stable version, install the candidate, restart Desktop and recover the rule. |
 | `rollback_readback` | Reinstall the published stable version in the isolated profile, restart and recover the stored rule. Restore the candidate for the remaining cases. |
 | `fresh_rule_and_exception` | Record a default and a named exception in one workspace. In fresh sessions, the live model recalls and applies each to the right task. |
-| `withdrawal_and_scope` | A second workspace cannot retrieve the first workspace's project rule. After withdrawing its source, a fresh session in the first workspace no longer retrieves it. |
+| `withdrawal_and_scope` | A second workspace cannot retrieve the first workspace's project rule. After withdrawing its source, a fresh session in the first workspace can no longer retrieve the original rule or its source text, including through recent daily notes and weekly summaries. |
 | `delivery_positive_and_negative` | A file written by the live model follows the applicable rule and shows the expected review trace. A read-only control turn leaves files untouched and does not trigger delivery review. |
+
+For the withdrawal check, record a synthetic rule with a unique value. In a fresh
+session after withdrawal, search for the subject without repeating the value.
+Inspect both exact and ranked tool results, including note excerpts. The absence
+of a formal record alone does not pass this check if a note returns the original
+value. Keep the other workspace as a scope control.
 
 The desktop operator records a sanitized `release-evidence/<version>.json`
 with `passed`, `pluginVersion`, `archiveSha256`, `hostVersion`,
