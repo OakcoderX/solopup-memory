@@ -1,89 +1,55 @@
-# 在 DSH Go（手机端）上使用 SoloPup Memory / Using SoloPup Memory on DSH Go
+# 在 DSH Go 上试用 SoloPup Memory 0.30.0 / Testing SoloPup Memory 0.30.0 on DSH Go
 
-**本文是专门面向 [DSH Go](https://github.com/ccch1mneyyy/dsh-Go)（DeepSeek Harness 手机端）用户的说明与反馈征集页。**
+[中文版](#中文版) · [English](#english)
 
-> **诚实说明现状**：作者手头目前没有安卓真机，SoloPup Memory 对 DSH Go 的兼容性核对目前基于**静态代码审计**与 **macOS 原生 DSH `0.2.2-rc.3` 实测**，尚未在安卓真机环境跑过完整端到端验收。非常欢迎正在用 DSH Go 的朋友帮我们实测并提反馈，一起把手机端体验打磨好。
+## 中文版
 
----
+[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) 是开源 DSH 文字会话记忆插件。想知道换窗口后鱼还认不认得你后来改过的约定？用下面的虚构案例就能测。**DSH Go 市场 [PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277) 尚待收录，不用等市场上线才测试。**
 
-## 一、两种运行模式的兼容性说明
+### A. 手机连电脑或服务器（远程模式）
 
-### 1. 远程伴侣模式（Remote Companion，SSH / P2P 连电脑或服务器）
-
-- **兼容性：100% 原生兼容。**
-- 在这种模式下，SoloPup Memory 实际运行在你电脑或服务器上的 DSH 中，手机端只负责交互展示。所有记忆存储、自动做梦、跨会话检索与只读桥都与桌面端完全一致。
-
-### 2. 安卓本地模式（Local：内置 PRoot Ubuntu 24.04 + Node 24+）
-
-从代码静态核对来看，SoloPup Memory 的架构与手机本地 PRoot 环境契合度很高：
-
-- **0 第三方 npm 依赖，纯 ESM**：无 `postinstall` 脚本、无原生 `.node` 二进制，不需要 ARM64 交叉编译或 `node-gyp`。
-- **内置能力全由 Node 24 原生提供**：`node:sqlite`（FTS5 检索）和 `Intl.Segmenter('zh')`（中文口语分词）均为 Node 内置，不依赖外部二进制。
-- **PRoot 权限收紧安全降级**：`chmodSync(0700/0600)` 失败时会自动安全忽略，不会因为虚拟文件系统挂载属性阻断记忆读写。
-- **保持无感记忆**：不额外注册手机端面板，不打扰日常对话界面。
-
-为什么 0.30.0 尤其适合手机端和“养大肥鱼”？
-
-- **随手开窗闲聊不丢上下文**：三层工作区路由会把桌面/下载/默认目录等随手开窗自动归入 `casual/`，换个位置也能接上日常碎片。
-- **4 字短句即可入日记**：去掉无意义水词（如“好的”“嗯嗯”），用自然陪伴语气组织，超过 7 天的日记自动归档为周报（`daily/weekly/YYYY-Wxx.md`）。
-- **零配置默认开启自动做梦**：默认不用配项目列表和模型路由，空闲时自动整理并在有原话依据时执行窄范围单值口语更正。
-- **只读“串门抄笔记”与“记忆镜像”**：只读参考 `whale-diary.md`（严格排除 `whale-diary-private.md`）与受支持的 `dsh-fish-memory` 文件，不改动原插件任何文件。
-
-> **已知需真机确认的 3 个边界**：
-> 1. **内置版本下限**：需 DSH Go 本地环境满足 `Node >= 24.9` 且内置 DSH 在 `>= 0.2.1-rc.0 < 0.3.0`。
-> 2. **PRoot 文件系统与 WAL 锁**：写锁（`O_EXCL`）和 SQLite WAL 派生缓存在常规 PRoot 目录下应可工作；0.30 已内置损坏检测与自动降级重建。若遇 `unsafe-file`、`EPERM` 或 `memory-lock-busy`，请反馈路径环境。
-> 3. **手机切后台休眠**：App 切后台时空闲定时器会随系统冻结而顺延（队列与日记已即时落盘，不丢数据，回到前台继续消化）。
-
----
-
-## 二、如何在 DSH Go 安装
-
-1. **通过 DSH Go 内置市场安装**：在 DSH Go 市场中搜索 **SoloPup Memory**，或打开分享链接 `https://go.dshtui.com/p/solopup-memory` 一键安装。
-2. **命令行安装（Remote 或本地终端）**：
+插件装在手机连接的 **DSH 主机**，不是装到手机上。用独立测试 profile，在目标主机运行：
 
 ```sh
-dsh plugin --profile desktop add solopup-memory --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 ```
 
-（请把 `desktop` 替换为你实际使用的 profile 名称；同一 profile 中请勿与 `dsh-fish-memory` 同时启用，两者共用 `id: memory` 槽位。）
+把 `desktop` 换成手机实际连接的测试 profile；重启该 profile，用 `memory_status` 确认加载了 0.30.0。新旧会话应位于同一主机、同一 profile 和同一项目目录。插件不跨主机同步，也不接管 DSH Go 的伙伴小屋。
 
-安装后重启对应 profile，在对话或工具检查中运行 `memory_status`，确认已加载版本为 `0.30.0`。
+**已实测的范围**：正式版通过 [macOS 原生 DSH 0.2.2-rc.5 + DeepSeek V4.1 Flash 验收](https://github.com/OakcoderX/solopup-memory/blob/v0.30.0/release-evidence/0.30.0.json)。这不等于已验证 DSH Go 手机远程链路，请报告实机结果。
 
----
+### B. Android 本机引擎（招测）
 
-## 三、最希望社区帮忙实测的 5 件事
+如果能隔离日常记忆，又看得到 DSH Go 的本地 `.tgz` 导入入口，可以按 [招测帖 #12](https://github.com/OakcoderX/solopup-memory/issues/12) 试导入 [正式插件包 solopup-memory-0.30.0.tgz](https://github.com/OakcoderX/solopup-memory/releases/download/v0.30.0/solopup-memory-0.30.0.tgz)。不要选 GitHub 自动生成的 Source code 压缩包。0.30.0 无第三方 npm 运行时依赖，但仍需要 Node.js ≥24.9，以及 DSH ≥0.2.1-rc.0 且 <0.3.0。**Android 本机的导入、运行及后台行为尚未完成真机验收。**
 
-如果你愿意帮我们测一测安卓本地模式，重点看这 5 项就够了：
+同一 profile 不要同时启用另一个占用 `memory` 槽位的插件（例如 `dsh-fish-memory`）。若无法隔离，请用 A；不必重置引擎或替换日常记忆。
 
-1. **安装加载与版本下限**：`memory_status` 是否正常返回 `0.30.0`？内置 Node 与 DSH 版本是多少？
-2. **随手开窗闲聊与跨会话召回**：在默认目录/随手开窗发一条 4 字以上的短偏好或日常（例如“记住我最近在追某部番”），再新开一个会话问 AI，看能否自然带出记忆。
-3. **PRoot 连续读写与 SQLite WAL**：连续对话、口语改口、触发 `memory_search` 时，有没有出现 `EPERM`、`unsafe-file`、`memory-lock-busy` 或 SQLite 报错？
-4. **切后台与自动做梦**：手机切到后台再切回来后，日记、会话交接卡和做梦整理是否正常推进，有没有明显卡顿或异常耗电？
-5. **养大肥鱼共存与只读桥**：与 `dsh-soul`、`dsh-dafeiyu`、`dsh-bili-whale` 同时启用是否正常？读取 `whale-diary.md` 或镜像 `dsh-fish-memory` 是否只读无副作用？
+### 三分钟测试
 
----
+用空白项目，把代号从「纸鲸」明确改成「蓝纸鲸」；等写入确认后，新开会话，检查是否能答出新值并指出原话。换到另一个空白项目，确认不会把「蓝纸鲸」当成那里的约定。请在 [#12](https://github.com/OakcoderX/solopup-memory/issues/12) 标注 A 或 B、版本，以及**导入／加载、写入、召回、出处、隔离**哪些通过、失败或未测。助手只说「记住了」不算写入确认；不用上传真实聊天、记忆库、路径、账号或密钥。
 
-## 四、如何提交反馈（可复制模板）
+## English
 
-请前往 [SoloPup Memory Issues 页面](https://github.com/OakcoderX/solopup-memory/issues/new/choose)（选择 **Platform / 平台观察** 或 **Bug Report**），直接复制以下模板填写即可：
+[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) is an open-source text memory plugin for DSH. Can a new chat recall a corrected project rule and point to the source? You can try the fictional test below. **[DSH Go Market PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277) is still pending. You do not need to wait for the listing to test.**
 
-```text
-- 机型与安卓版本：
-- DSH Go 版本：
-- 运行模式（Local 本地 / Remote 远程）：
-- 内置 Node 与 DSH 版本（如知道）：
-- memory_status 输出或报错信息：
-- 实测场景与结果（切勿上传真实隐私记忆库）：
+### A. Remote mode
+
+Install the plugin on the **DSH host** your phone connects to, not on the phone. Use an isolated test profile:
+
+```sh
+dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 ```
 
-> **隐私提醒**：提交反馈时请使用虚构或脱敏后的测试短句，不要把包含个人隐私、路径账号或私人日记的原文件直接作为附件上传。
+Replace `desktop` with the test profile your phone actually connects to. Restart it and check that `memory_status` reports 0.30.0. Use the same host, profile, and project directory across chats. The plugin neither syncs across hosts nor takes over the DSH Go companion room.
 
----
+The [0.30.0 release acceptance test](https://github.com/OakcoderX/solopup-memory/blob/v0.30.0/release-evidence/0.30.0.json) passed on native macOS DSH 0.2.2-rc.5 with DeepSeek V4.1 Flash. It did not cover the phone-to-host path.
 
-## English Summary
+### B. Android local engine
 
-**SoloPup Memory `0.30.0` & DSH Go (`ccch1mneyyy/dsh-Go`) Compatibility Notes**
+If you can isolate your everyday memory and your app offers local `.tgz` import, follow [test issue #12](https://github.com/OakcoderX/solopup-memory/issues/12) and use the [exact 0.30.0 release bundle](https://github.com/OakcoderX/solopup-memory/releases/download/v0.30.0/solopup-memory-0.30.0.tgz), not a GitHub-generated source archive. There are no third-party npm runtime dependencies, but you still need Node.js ≥24.9 and DSH ≥0.2.1-rc.0 and <0.3.0. **Local Android import, runtime behavior, and background behavior have not completed device acceptance testing.**
 
-- **Remote Companion mode**: 100% compatible (the plugin runs on your desktop/server DSH host).
-- **Android Local mode (PRoot Ubuntu 24.04 + Node 24+)**: Statically verified compatible (zero third-party npm dependencies, pure ESM, no native `.node` addons, built-in `node:sqlite` & `Intl.Segmenter('zh')`, non-blocking `chmodSync` fallback, and invisible headless operation with no extra mobile UI clutter).
-- **Call for Android testers**: Because the maintainer currently does not have an Android device on hand, real-device PRoot verification is still open. Please share your test observations (version check, casual cross-session recall, SQLite WAL / file lock behavior, background resume, and companion plugin coexistence) via [GitHub Issues](https://github.com/OakcoderX/solopup-memory/issues/new/choose).
+Do not enable another plugin that uses the `memory` slot (such as `dsh-fish-memory`) in the same profile. If you cannot isolate the test, use A instead of resetting the engine or replacing everyday memory.
+
+### Three-minute test
+
+In a blank project, record “paper whale” as the codename, correct it to “blue paper whale,” and confirm the write. In a new chat, check whether it recalls the correction and cites the original wording. A different blank project should not inherit the codename. Tell us in [#12](https://github.com/OakcoderX/solopup-memory/issues/12) whether you used A or B, your versions, and which of **import/load, write, recall, source, and isolation** passed, failed, or were not tested. An assistant saying it remembered something does not confirm a write. Please do not share personal chats, stored memories, paths, accounts, or secrets.
