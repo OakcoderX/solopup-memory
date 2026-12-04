@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { lstatSync } from 'node:fs'
-import { cleanNote } from './daily-notes.mjs'
+import { cleanNote, observationRoots, observationVisible } from './daily-notes.mjs'
 import { assertRegularFile, readSafely, writeSafely, withLock, ensureStoreDir, escapeFraming } from './security.mjs'
 import { captureSessionEligible } from './capture-inputs.mjs'
 const fileFor = dir => join(dir, '.session-cards.jsonl')
@@ -20,14 +20,21 @@ export function recordSessionCard(dir, card) {
   ensureStoreDir(dir)
   return withLock(dir, () => {
     assertRegularFile(fileFor(dir), 48000)
-    const topics = (card.topics ?? []).map(cleanNote).filter(Boolean).slice(-2).map(t => [...t].slice(0, 100).join(''))
+    const topics = (card.topics ?? []).map((topic, index) => ({
+      text: cleanNote(topic), sources: card.topicSources?.[index] ?? [],
+    })).filter(topic => topic.text).slice(-2)
     if (!topics.length) return
-    const row = { sessionId: String(card.sessionId).slice(0, 200), at: card.at ?? new Date().toISOString(), cwd: cleanNote(card.cwd) || '', topics, files: (card.files ?? []).map(cleanNote).filter(Boolean).slice(-8), hasOpenQuestion: !!card.hasOpenQuestion }
+    const row = { sessionId: String(card.sessionId).slice(0, 200), at: card.at ?? new Date().toISOString(), cwd: cleanNote(card.cwd) || '',
+      topics: topics.map(topic => [...topic.text].slice(0, 100).join('')), topicSources: topics.map(topic => topic.sources),
+      files: (card.files ?? []).map(cleanNote).filter(Boolean).slice(-8), hasOpenQuestion: !!card.hasOpenQuestion }
     writeSafely(fileFor(dir), [...read(dir).filter(r => r.sessionId !== row.sessionId), row].slice(-10).map(r => JSON.stringify(r)).join('\n') + '\n')
   })
 }
 export function renderLastSessionBridge(dir, currentSessionId, options = {}) {
-  const card = [dir, ...(options.additionalStores ?? [])].flatMap(read).filter(c => c.sessionId !== currentSessionId && Number.isFinite(Date.parse(c.at))).sort((a,b) => Date.parse(b.at)-Date.parse(a.at))[0]
+  const card = [dir, ...(options.additionalStores ?? [])].flatMap(read)
+    .filter(c => c.sessionId !== currentSessionId && Number.isFinite(Date.parse(c.at)))
+    .map(c => ({ ...c, topics: c.topics.filter((_, index) => observationVisible(c.topicSources?.[index], options.revoked)) }))
+    .filter(c => c.topics.length).sort((a,b) => Date.parse(b.at)-Date.parse(a.at))[0]
   if (!card) return ''
   const minutes = Math.max(0, Math.floor(((options.now ?? Date.now()) - Date.parse(card.at)) / 60000))
   const relative = minutes < 1 ? '刚刚' : minutes < 60 ? `${minutes}分钟前` : minutes < 1440 ? `${Math.floor(minutes/60)}小时前` : minutes < 2880 ? '昨天' : `${Math.floor(minutes/1440)}天前`
@@ -58,7 +65,10 @@ export function createSessionCardsTracker({ resolveStoreDir, resolveCwd }) {
         if (!text) return
         const dir = resolveStoreDir(session)
         const old = states.get(session)
-        states.set(session, { dir, sessionId: session.id, cwd: resolveCwd?.(session), topics: [...(old?.dir === dir ? old.topics : []), text].slice(-2), files: raw.match(/(?:\/|\.\/)[\w./-]+/g) ?? [], hasOpenQuestion: /[?？]$|怎么|如何|是否|为什么/.test(text) })
+        states.set(session, { dir, sessionId: session.id, cwd: resolveCwd?.(session),
+          topics: [...(old?.dir === dir ? old.topics : []), text].slice(-2),
+          topicSources: [...(old?.dir === dir ? old.topicSources : []), observationRoots(session, event, m)].slice(-2),
+          files: raw.match(/(?:\/|\.\/)[\w./-]+/g) ?? [], hasOpenQuestion: /[?？]$|怎么|如何|是否|为什么/.test(text) })
       } else if (event?.type === 'turn/end') save(session)
     },
     disposeSession(session) { save(session); states.delete(session) },

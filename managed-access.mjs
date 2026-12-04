@@ -106,6 +106,13 @@ export function managedCandidateView(dir,value){
 }
 export function requireManagedRoots(dir,sources){const info=locate(dir);if(!info||info.raw)return;const policy=frames.get(info.path)?.policy;if(!policy)fail('source-check-outside-ownership');if(!sources?.length)fail('write-needs-source');if(sources.some(root=>policy.revoked.includes(root)))fail('write-source-revoked')}
 export function controlRevisionOf(dir){return frames.get(resolve(dir))?.policy.revision}
+export function withObservationRevocations(root, read) {
+  return managedRead(root, () => {
+    const policy = frames.get(resolve(root))?.policy
+    if (!policy) fail('observation-read-needs-managed-store')
+    return read(new Set(policy.revoked))
+  })
+}
 export function confirmManagedAdoption(dir,id){
  const info=locate(dir);if(!info||info.raw)return
  const h=internal(info.root),policy=frames.get(info.path)?.policy,row=stateFor(info).stores.find(store=>store.name===info.name),proof=local(info.root,()=>h.reviewCandidate(info.path,row,id))

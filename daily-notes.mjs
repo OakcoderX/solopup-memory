@@ -5,6 +5,7 @@ import { assertRegularFile, ensureStoreDir, findSecrets, normalizeText, readSafe
 import { privateMemory } from './privacy.mjs'
 import { normalizeQuery } from './query-normalize.mjs'
 import { captureSessionEligible } from './capture-inputs.mjs'
+import { rootsFor } from './managed-access.mjs'
 
 export const DEFAULT_DAILY_NOTES = Object.freeze({
   enabled: true, retentionDays: 7, maxDaysInContext: 3, maxEntriesPerDay: 20, maxContextBytes: 1200,
@@ -12,6 +13,7 @@ export const DEFAULT_DAILY_NOTES = Object.freeze({
 
 const NOTE_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/
 const ENTRY = /^- \[([01]\d|2[0-3]):([0-5]\d)\] (.+)$/u
+const NOTE_SOURCE = / <!-- src:([a-f0-9]{64}(?:,[a-f0-9]{64})?) -->$/
 const DAY_MS = 86_400_000
 const MAX_FILE_BYTES = 48 * 1024
 const pad = number => String(number).padStart(2, '0')
@@ -40,14 +42,29 @@ function safeDirectory(dir) {
   }
 }
 
+export function observationRoots(session, event, message) {
+  if (!Number.isSafeInteger(event.seq) || event.seq < 0) return []
+  return rootsFor(session.id, [{ messageId: `${session.id}:${event.seq}` }, { messageId: message?.id }])
+}
+
+export function observationVisible(sources, revoked) {
+  // Entries written by older versions cannot be matched to a withdrawn message.
+  return !revoked?.size || (Array.isArray(sources) && sources.length > 0 &&
+    sources.every(source => /^[a-f0-9]{64}$/.test(source) && !revoked.has(source)))
+}
+
 function entriesFrom(file) {
   const raw = readSafely(file, { maxBytes: MAX_FILE_BYTES })
   return (raw ?? '').split('\n').flatMap(line => {
     const match = ENTRY.exec(line)
     if (!match) return []
-    const sid = / <!-- sid:([a-f0-9]+) -->$/.exec(match[3])
-    const text = cleanNote(match[3].replace(/ <!-- sid:[a-f0-9]+ -->$/, ''))
-    return text ? [{ time: `${match[1]}:${match[2]}`, text, ...(sid ? { sessionId: Buffer.from(sid[1], 'hex').toString() } : {}) }] : []
+    const source = NOTE_SOURCE.exec(match[3])
+    const body = match[3].replace(NOTE_SOURCE, '')
+    const sid = / <!-- sid:([a-f0-9]+) -->$/.exec(body)
+    const text = cleanNote(body.replace(/ <!-- sid:[a-f0-9]+ -->$/, ''))
+    return text ? [{ time: `${match[1]}:${match[2]}`, text,
+      ...(sid ? { sessionId: Buffer.from(sid[1], 'hex').toString() } : {}),
+      ...(source ? { sources: source[1].split(',') } : {}) }] : []
   })
 }
 
@@ -63,9 +80,15 @@ export function recordDailyNote(storeDir, rawText, options = {}) {
   ensureStoreDir(dir)
   return withLock(dir, () => {
     const entries = entriesFrom(file)
-    if (entries.some(entry => entry.text === text)) return false
-    entries.push({ time: `${pad(date.getHours())}:${pad(date.getMinutes())}`, text, sessionId: typeof options.sessionId === 'string' ? options.sessionId.slice(0, 200) : undefined })
-    const lines = entries.slice(-maxEntriesPerDay).map(entry => `- [${entry.time}] ${entry.text}${entry.sessionId ? ` <!-- sid:${Buffer.from(entry.sessionId).toString('hex')} -->` : ''}`)
+    const sources = options.sources ?? []
+    const sourceKey = sources.join(',')
+    if (entries.some(entry => entry.text === text && (!sourceKey || entry.sources?.join(',') === sourceKey))) return false
+    entries.push({ time: `${pad(date.getHours())}:${pad(date.getMinutes())}`, text, sources, sessionId: typeof options.sessionId === 'string' ? options.sessionId.slice(0, 200) : undefined })
+    const lines = entries.slice(-maxEntriesPerDay).map(entry => {
+      const session = entry.sessionId ? ` <!-- sid:${Buffer.from(entry.sessionId).toString('hex')} -->` : ''
+      const source = entry.sources?.length ? ` <!-- src:${entry.sources.join(',')} -->` : ''
+      return `- [${entry.time}] ${entry.text}${session}${source}`
+    })
     writeSafely(file, `# ${day}\n\n${lines.join('\n')}\n`)
     return true
   })
@@ -110,7 +133,8 @@ export function readRecentDailyNotes(storeDir, options = {}) {
       if (recent.length >= maxDaysInContext) break
       if (age < 0 || age > retentionDays) continue
       try {
-        const entries = entriesFrom(file).slice(-maxEntriesPerDay).reverse()
+        const entries = entriesFrom(file).filter(entry => observationVisible(entry.sources, options.revoked))
+          .slice(-maxEntriesPerDay).reverse()
         if (entries.length) recent.push({ date, entries })
       } catch { /* An unsafe or unavailable file does not consume a day slot. */ }
     }
@@ -125,6 +149,8 @@ const FOOTER = '\n</recent-daily-notes>'
 export function renderRecentDailyNotes(storeDir, options = {}) {
   const now = options.now ?? new Date()
   const days = [...(options.pendingDays ?? []), ...readRecentDailyNotes(storeDir, { ...options, now }), ...weeklyDays(storeDir, now)]
+    .map(day => ({ ...day, entries: day.entries.filter(entry => observationVisible(entry.sources, options.revoked)) }))
+    .filter(day => day.entries.length)
   if (options.enabled === false || !days.length) return ''
   const today = calendarDay(now)
   const headings = days.map(({ date }) => {
@@ -184,7 +210,7 @@ export function createDailyNotesTracker({ resolveStoreDir, resolveAdditionalStor
           pending.delete(session)
           const text = cleanNote(rawText)
           const dir = text && resolveStoreDir(session)
-          if (dir) pending.set(session, { dir, text })
+          if (dir) pending.set(session, { dir, text, sources: observationRoots(session, event, message) })
         } else if (event?.type === 'turn/end') {
           const turn = event.data?.turn
           if (Number.isSafeInteger(turn)) {
@@ -200,19 +226,24 @@ export function createDailyNotesTracker({ resolveStoreDir, resolveAdditionalStor
           setImmediate(() => {
             try {
               if (note.dir !== resolveStoreDir(session, true)) return
-              recordDailyNote(note.dir, note.text, { ...options, now, sessionId: session.id })
+              recordDailyNote(note.dir, note.text, { ...options, now, sessionId: session.id, sources: note.sources })
               pruneExpiredDailyNotes(note.dir, options.retentionDays, now)
             } catch {} finally { queued.delete(item) }
           })
         }
       } catch { /* Observations are optional and must never interrupt a turn. */ }
     },
-    render(session) {
+    render(session, revoked) {
       if (!options.enabled || !captureSessionEligible(session)) return ''
       try {
         const dir = resolveStoreDir(session)
         const extra = resolveAdditionalStoreDirs(session)
-        return dir ? renderRecentDailyNotes(dir, { ...options, sessionId: session.id, pendingDays: [...queued].filter(n => (n.dir === dir || extra.includes(n.dir))).reverse().map(n => ({ date: dateKey(n.now), entries: [{ time: `${pad(n.now.getHours())}:${pad(n.now.getMinutes())}`, text: n.text, sessionId: n.sessionId }] })).concat(extra.flatMap(d => [...readRecentDailyNotes(d, options), ...weeklyDays(d, options.now ?? new Date())])) }) : ''
+        const pendingDays = [...queued].filter(n => n.dir === dir || extra.includes(n.dir)).reverse().map(n => ({
+          date: dateKey(n.now),
+          entries: [{ time: `${pad(n.now.getHours())}:${pad(n.now.getMinutes())}`, text: n.text, sessionId: n.sessionId, sources: n.sources }],
+        }))
+        pendingDays.push(...extra.flatMap(d => [...readRecentDailyNotes(d, { ...options, revoked }), ...weeklyDays(d, options.now ?? new Date())]))
+        return dir ? renderRecentDailyNotes(dir, { ...options, sessionId: session.id, pendingDays, revoked }) : ''
       } catch { return '' }
     },
     disposeSession(session) { pending.delete(session); completedTurn.delete(session) },
@@ -256,11 +287,11 @@ function rollup(storeDir, file, now) {
   })
 }
 
-export function searchRecentNotes(storeDir, query) {
+export function searchRecentNotes(storeDir, query, { revoked, now = new Date() } = {}) {
   const terms = [...new Set(normalizeQuery(query).clauses.map(term => term.toLowerCase()))]
   if (!terms.length) return []
-  return [...readRecentDailyNotes(storeDir, {maxDaysInContext:7}).map(day => ({...day,label:'近期随记'})),
-    ...weeklyDays(storeDir,new Date()).slice(0,30).map(day => ({...day,label:'周度摘要'}))]
-    .flatMap(day => day.entries.filter(entry => terms.every(term => entry.text.toLowerCase().includes(term)))
+  return [...readRecentDailyNotes(storeDir, {maxDaysInContext:7, revoked, now}).map(day => ({...day,label:'近期随记'})),
+    ...weeklyDays(storeDir,now).slice(0,30).map(day => ({...day,label:'周度摘要'}))]
+    .flatMap(day => day.entries.filter(entry => observationVisible(entry.sources, revoked) && terms.every(term => entry.text.toLowerCase().includes(term)))
       .map(entry => ({file:'daily/'+day.date, line:1, text:`[${day.label}] ${day.date} ${entry.text}`}))).slice(0,4)
 }

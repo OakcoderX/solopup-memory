@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { apply, storeDirFor, storeRevision, storeSize } from '../index.mjs'
+import { apply, storeDirFor, storeRevision, storeSize, withdrawManagedSource } from '../index.mjs'
+import { withObservationRevocations } from '../managed-access.mjs'
 import { Config, normalizePluginConfig } from '../plugin-config.mjs'
 import { reconcileMemoryContext, assertCurrentMemoryRequest } from '../context-history.mjs'
 import { searchRecentNotes, createDailyNotesTracker, DEFAULT_DAILY_NOTES, pruneExpiredDailyNotes, readRecentDailyNotes, recordDailyNote, renderRecentDailyNotes } from '../daily-notes.mjs'
@@ -166,7 +167,7 @@ test('ecosystem sources, external principals, and synthetic wakeups never become
   ])
 })
 
-test('managed apply renders completed observations through memory:daily without formal writes or LLM calls', t => {
+test('managed observations respect source withdrawal in search and context', async t => {
   const root = workspace(t), old = process.env.DSH_HOME
   process.env.DSH_HOME = root
   t.after(() => { if (old === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = old })
@@ -193,7 +194,8 @@ test('managed apply renders completed observations through memory:daily without 
   assert.equal(daily.text(context), '')
   assert.equal(existsSync(join(dir, 'daily')), false)
   const revision = storeRevision(dir), size = storeSize(dir)
-  emit(owner('Reviewed the current workspace schedule.'))
+  const observation = { ...owner('Reviewed the current workspace schedule.'), seq: 8 }
+  emit(observation)
   assert.equal(daily.text(context), '')
   emit({ type: 'turn/end' })
   assert.match(daily.text(context), /Reviewed the current workspace schedule/)
@@ -203,6 +205,36 @@ test('managed apply renders completed observations through memory:daily without 
   assert.equal(storeSize(dir), size)
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'memory', '.loaded.json'))).dailyNotes, DEFAULT_DAILY_NOTES)
   assert.equal(modelCalls, 0)
+
+  await new Promise(resolve => setImmediate(resolve))
+  emit({ ...owner('Independently reviewed the stage layout.'), seq: 12 })
+  emit({ type: 'turn/end' })
+  await new Promise(resolve => setImmediate(resolve))
+  recordDailyNote(dir, 'Older workspace schedule note without source information.')
+  const freshContext = { agent: { session: { id: 'new-owner' } } }
+  const bridge = prompts.get('memory:bridge')
+  assert.match(bridge.text(freshContext), /workspace schedule/)
+  const results = options => withObservationRevocations(join(root, 'memory'), revoked =>
+    searchRecentNotes(dir, 'workspace schedule', { ...options, revoked }))
+  assert.equal(results().length, 2)
+
+  const eightDaysLater = new Date(Date.now() + 8 * 86_400_000)
+  assert.equal(pruneExpiredDailyNotes(dir, 7, eightDaysLater), 1)
+  assert.equal(results({ now: eightDaysLater }).length, 2)
+  assert.match(results({ now: eightDaysLater })[0].text, /周度摘要/)
+
+  const source = [dir, session.id, `${session.id}:8`]
+  const preview = withdrawManagedSource(...source)
+  const result = withdrawManagedSource(...source, { apply: true, controlReview: preview.controlReview })
+  assert.equal(result.cleanupComplete, true)
+  assert.deepEqual(results({ now: eightDaysLater }), [])
+  emit(observation)
+  emit({ type: 'turn/end' })
+  assert.doesNotMatch(daily.text(freshContext), /workspace schedule/)
+  assert.doesNotMatch(bridge.text(freshContext), /workspace schedule/)
+  assert.match(bridge.text(freshContext), /stage layout/)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(results(), [])
 })
 
 test('retained runtime snapshots drop expired daily context and preserve unrelated sections', () => {

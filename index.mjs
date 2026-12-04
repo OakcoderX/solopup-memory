@@ -1,6 +1,7 @@
 import { searchEcosystemBridge } from './ecosystem-bridge.mjs'
 import { createSessionCardsTracker, renderLastSessionBridge } from './session-cards.mjs'
 import {managedMemoryStatus,managedRead,managedReadMany,managedWrite,managedRevision,rootsFor,requireManagedRoots,isManagedStore,controlRevisionOf,confirmManagedAdoption,managedSourceWithdrawal,installManagedMemoryInternals,ensureManagedProject} from './managed-access.mjs'
+import { withObservationRevocations } from './managed-access.mjs'
 import {startManagedRuntime,runtimeSourceControl,runtimeContextNotice,runtimeTool} from './runtime-startup.mjs'
 import {assertRestorationInactive} from './restoration-lock.mjs'
 export {initializeManagedMemory,managedMemoryStatus} from './managed-access.mjs'
@@ -2410,7 +2411,9 @@ function defineSearchTool(ctx, continuityLookup) {
       }
       if (args.scope !== 'global' && args.view !== 'history') {
         const dirs = [resolveStoreDir(ctx, exec, 'memory_search', 'project'), join(storeRoot(), 'casual')]
-        for (const dir of dirs) for (const hit of searchRecentNotes(dir, args.query)) {
+        const notes = withObservationRevocations(storeRoot(), revoked =>
+          dirs.flatMap(dir => searchRecentNotes(dir, args.query, { revoked })))
+        for (const hit of notes) {
           if (result.hits.length >= Math.min(20, args.limit ?? 8) || Buffer.byteLength(JSON.stringify(result)) + Buffer.byteLength(JSON.stringify(hit)) > 3500) break
           result.hits.push(hit)
         }
@@ -3339,6 +3342,11 @@ export function apply(ctx, config = {}) {
   const canRegisterTools = !health.degrade.some((line) => line.startsWith('tools'))
   const startup=startManagedRuntime(storeRoot())
   let taskMemory, dailyNotes, sessionCards
+  const renderDaily = session => {
+    if (!dailyNotes || !captureSessionEligible(session)) return ''
+    try { return withObservationRevocations(storeRoot(), revoked => dailyNotes.render(session, revoked)) }
+    catch { return '' }
+  }
   const renderForRuntime=(cwd,session,observeRules)=>{
     if(startup.state!=='managed')return runtimeContextNotice({state:startup.state,code:startup.code})
     try{
@@ -3360,7 +3368,7 @@ export function apply(ctx, config = {}) {
 
   const history = setupMemoryHistory(ctx, renderForRuntime, ({ session, sha256, rules }) => {
     taskMemory?.observeContext(session, sha256, rules)
-  }, session => dailyNotes?.render(session) ?? '', { pinSessionPrefix: true })
+  }, renderDaily, { pinSessionPrefix: true })
   // The host waits for apply(): no contexts, tools or success marker are
   // published until an asynchronous projection registration has succeeded.
   return typeof history?.then === 'function' ? history.then(activate) : activate(history)
@@ -3385,16 +3393,16 @@ export function apply(ctx, config = {}) {
     sessionCards = createSessionCardsTracker({ resolveStoreDir: resolveNotes, resolveCwd })
     ctx.systemPrompt.context({
       name: 'memory:daily', order: CONTEXT_ORDER + 3, required: false,
-      interpolate: false, text: context => {
-        const session = context?.agent?.session
-        if (!captureSessionEligible(session)) return ''
-        return dailyNotes.render(session)
-      },
+      interpolate: false, text: context => renderDaily(context?.agent?.session),
     })
     ctx.systemPrompt.context({ name: 'memory:bridge', order: CONTEXT_ORDER + 4, required: false, interpolate: false, text: context => {
       const session = context?.agent?.session
       if (!captureSessionEligible(session)) return ''
-      try { return renderLastSessionBridge(resolveNotes(session), session.id, { additionalStores: classifyCasualWorkspace(resolveCwd?.(session)) === 3 ? [casual()] : [] }) } catch { return '' }
+      try {
+        return withObservationRevocations(storeRoot(), revoked => renderLastSessionBridge(resolveNotes(session), session.id, {
+          revoked, additionalStores: classifyCasualWorkspace(resolveCwd?.(session)) === 3 ? [casual()] : [],
+        }))
+      } catch { return '' }
     } })
   }
   if (startup.state === 'managed' && typeof ctx.on === 'function' && (resolveCwd || memoryHistory.available)) {
