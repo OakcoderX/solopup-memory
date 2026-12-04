@@ -2,6 +2,8 @@
 
 ## 0.30.0
 
+- Source withdrawal also filters daily notes, weekly rollups, and handover hints from managed retrieval and automatic context. Existing observations without message provenance are hidden after a withdrawal. Raw notes may remain on disk until normal retention cleanup.
+
 - Zero-config casual continuity uses three-tier workspace routing: marked projects stay isolated, default/casual locations share `casual/`, and other workspaces can also read casual notes. Daily notes accept meaningful text from four characters, filter filler replies, and use a natural companion tone. Notes older than the default seven-day retention roll into `daily/weekly/YYYY-Wxx.md`; zero-LLM session handover cards supply `memory:bridge` context.
 - Dream and automatic application are now enabled by default. With no project list, Dream enrolls active owner workspaces; without a configured model route, it reuses the host's active route. Narrow, unambiguous oral single-value corrections are supported, with source checks and existing conditions and exceptions preserved.
 - Cross-session harness and efficiency work for `4.1flash` adds anchor-preserving relaxed history search, a persistent WAL-backed derived SQLite FTS5 cache with automatic corruption rebuild, and federated `memory_search` across memory, history, and daily/weekly notes. Verified source quotes carry per-message `<source-card>` envelopes; an ephemeral tail `memory:closing-checklist` supports delivery review, and conservative prefix pinning preserves eligible unchanged context for KV-cache reuse.

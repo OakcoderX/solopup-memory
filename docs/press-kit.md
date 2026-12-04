@@ -10,7 +10,7 @@ alternate_en: /press-kit.en.html
 
 # SoloPup Memory 媒体资料
 
-**当前稳定版：0.29.0。** [快速上手](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html) · [npm 稳定包](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)。0.29.0-beta.2 是历史预览版；复现时固定版本。
+**当前稳定版：0.30.0。** [快速上手](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html) · [npm 稳定包](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)。0.29.0-beta.2 是历史预览版；复现时固定版本。
 
 **中文。** SoloPup Memory 是给 DeepSeek Harness 用的开源文字记忆插件。换会话继续项目时，可以核对已确认的决定、例外、原话和改动。自 0.26 起支持在兼容的 DSH 中编辑文件后做一次交付复核。
 
@@ -22,7 +22,7 @@ alternate_en: /press-kit.en.html
 | --- | --- |
 | 维护者与授权 | OakcoderX · MIT |
 | 安装 | [快速上手](guides/quickstart.md) · [npm](https://www.npmjs.com/package/solopup-memory) |
-| 发行与证据 | [0.29.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [桌面验收](https://github.com/OakcoderX/solopup-memory/blob/v0.29.0/release-evidence/0.29.0.json) |
+| 发行与证据 | [0.30.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [桌面验收](https://github.com/OakcoderX/solopup-memory/blob/v0.30.0/release-evidence/0.30.0.json) |
 | 社区与美术 | [Fork](https://github.com/OakcoderX/solopup-memory/fork) · [贡献说明](../CONTRIBUTING.md) · [项目图标 SVG](https://raw.githubusercontent.com/OakcoderX/solopup-memory/v0.26.0/icon.svg) |
 
-做梦复核默认关闭，Super Agent 仍属实验。配置的模型服务可能产生费用。[隐私与费用](guides/privacy.md) · [反馈](feedback.md)
+0.30.0 默认开启做梦复核，Super Agent 仍属实验。配置的模型服务可能产生费用。[隐私与费用](guides/privacy.md) · [反馈](feedback.md)

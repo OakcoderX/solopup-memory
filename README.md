@@ -1,10 +1,9 @@
-> 本源码对应尚未发布的 0.30.0 候选版。下方 0.29.0 安装链接与验收记录属于上一已发布版本。0.30.0 默认开启 Dream 复核及受限自动应用。
 
 # SoloPup Memory
 
 [中文官网](https://oakcoderx.github.io/solopup-memory/) · [English site](https://oakcoderx.github.io/solopup-memory/en/)
 
-[0.29.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [DSH Go 手机端说明与反馈](docs/guides/dsh-go.md) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [0.29.0 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+[0.30.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [DSH Go 手机端说明与反馈](docs/guides/dsh-go.md) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [0.30.0 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)
 
 **让 DSH 记住你的工作偏好和项目约定，下次继续时少一些重复交代。**
 
@@ -231,10 +230,10 @@ node /absolute/path/to/solopup-memory/scripts/superagent-worktree.mjs --owner /a
 使用上方[先试起来](#先试起来)的 DeepSeek Harness 官方插件管理器命令安装。代码为可直接执行的 ESM，无安装时构建脚本，也不需要 npm 账户。
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 ```
 
-0.29.0 通过 npm 的 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)发行。需要固定此版本时，指定 `solopup-memory@0.29.0`。Git 安装可用 `dsh plugin --profile desktop add github:OakcoderX/solopup-memory#v0.29.0 --ignore-scripts`，需要不可变 Git 来源时，用发行页的完整提交 SHA 替换标签。也可下载 `.tgz` 后运行 `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.29.0.tgz --offline --ignore-scripts`。 [发行页与校验值](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+0.30.0 通过 npm 的 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)发行。需要固定此版本时，指定 `solopup-memory@0.30.0`。Git 安装可用 `dsh plugin --profile desktop add github:OakcoderX/solopup-memory#v0.30.0 --ignore-scripts`，需要不可变 Git 来源时，用发行页的完整提交 SHA 替换标签。也可下载 `.tgz` 后运行 `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.30.0.tgz --offline --ignore-scripts`。 [发行页与校验值](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)
 
 已安装旧名 `dsh-memory` 时，先完成完整备份、关闭使用该库的宿主，用官方管理器移除旧包，再安装新包；不要同时启用两个记忆插件。新名字继续使用原记忆库和控制格式。
 
@@ -274,7 +273,7 @@ node /absolute/plugin/scripts/backup.mjs restore --root /absolute/memory --snaps
 
 - 模型可能漏记、误判或错误概括。重要决定应查原话与来源；程序格式检查不等于语义正确。
 - 当前检索使用中英文词元及精确匹配，没有向量检索，不保证跨语言或同义表达的召回。
-- 撤回覆盖受管库内已追踪的来源及相关投影；不承诺清除原始对话、远端服务、外部备份和未知副本。
+- 撤回后，检索和新会话上下文会隐藏该来源对应的随记、周度摘要和接续提示。发生过撤回的安装也会隐藏无法核对来源的旧随记和接续提示。磁盘上的原始随记、对话、远端历史和备份有各自的保留策略，可通过直接文件访问看到仍留存的内容。
 - 未决的远端请求不会自动重发。调用次数、执行完成和真实计费分别记录。
 - 当前验证环境为 macOS、DSH 宿主 Node 24；其他平台的验证状态以发行验收清单为准。
 

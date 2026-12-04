@@ -6,7 +6,6 @@ alternate_zh: /install-options.html
 alternate_en: /install-options.en.html
 ---
 
-> This checkout documents the 0.30.0 release candidate (not yet published). The 0.29.0 installation links and acceptance records below refer to the previous published release. In 0.30.0, Dream Review and restricted automatic application are enabled by default.
 
 [简体中文](install-options.md)
 
@@ -14,13 +13,13 @@ alternate_en: /install-options.en.html
 
 ## Stable
 
-Start with the [Quick start](guides/quickstart.en.md). The default installation uses npm’s [latest tag](https://registry.npmjs.org/-/package/solopup-memory/dist-tags), currently stable `0.29.0`. Pin it for reproducibility or if the installer resolves an older version:
+Start with the [Quick start](guides/quickstart.en.md). The default installation uses npm’s [latest tag](https://registry.npmjs.org/-/package/solopup-memory/dist-tags), currently stable `0.30.0`. Pin it for reproducibility or if the installer resolves an older version:
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 ```
 
-For offline installation, download the archive and `SHA256SUMS` from the [0.29.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) and follow the quick-start verification steps.
+For offline installation, download the archive and `SHA256SUMS` from the [0.30.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) and follow the quick-start verification steps.
 
 ## Pinned preview
 

@@ -9,7 +9,6 @@ alternate_zh: /
 alternate_en: /en/
 ---
 
-> 本源码对应尚未发布的 0.30.0 候选版。下方 0.29.0 安装链接与验收记录属于上一已发布版本。0.30.0 默认开启 Dream 复核及受限自动应用。
 
 # SoloPup Memory：DSH 记忆插件
 
@@ -23,9 +22,9 @@ SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。
 
 ## 养大肥鱼与手机端先看这里：SoloPup Memory 0.30.0
 
-0.30.0 候选版主打零配置无感长记忆。它为 DeepSeek Harness（DSH）提供三层随手闲聊路由、4 字起记日记与周报归档、默认开启的无感自动做梦、面向 `4.1flash` 的跨会话检索，以及只读生态桥（“串门抄笔记 / 记忆镜像”）。**同一 profile 里不要与 `dsh-fish-memory` 同时启用。**
+0.30.0 主打零配置无感长记忆。它为 DeepSeek Harness（DSH）提供三层随手闲聊路由、4 字起记日记与周报归档、默认开启的无感自动做梦、面向 `4.1flash` 的跨会话检索，以及只读生态桥（“串门抄笔记 / 记忆镜像”）。**同一 profile 里不要与 `dsh-fish-memory` 同时启用。**
 
-**稳定版安装：0.29.0。** [快速上手](guides/quickstart.md) · [DSH Go 手机端说明与反馈](guides/dsh-go.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.29.0)。复现时请固定版本。
+**稳定版安装：0.30.0。** [快速上手](guides/quickstart.md) · [DSH Go 手机端说明与反馈](guides/dsh-go.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.30.0)。复现时请固定版本。
 
 - **养鱼小记不是长期约定**：[读文章](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [养鱼自测](guides/dsh-fish-memory.md)
 - **DSH 原生工程全景**：[读文章](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)
@@ -107,4 +106,4 @@ SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。
 
 **Agent 与上下文工程目录:** [Awesome Agent Infrastructure](https://github.com/backblaze-labs/awesome-agent-infrastructure/blob/main/README.md#L86) · [Awesome Context Engineering](https://github.com/yzfly/awesome-context-engineering/blob/main/README.md#L458) · [Collective AI Tools](https://github.com/hanishrao/collective-ai-tools/blob/main/README.md#L553) · [Awesome AI Coding Tools](https://github.com/launchapp-dev/awesome-ai-coding-tools#prompt--context-engineering) · [Awesome AI Agents](https://github.com/Jenqyang/Awesome-AI-Agents/blob/main/README.md#L304)
 
-这些是收录记录，不代表认证、独立测试或推荐。徽章里显示的分数或票数是目录自己的指标，不是产品实测。部分条目仍描述早期公测版；安装请以[当前快速上手](guides/quickstart.md)和 [0.29.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)为准。
+这些是收录记录，不代表认证、独立测试或推荐。徽章里显示的分数或票数是目录自己的指标，不是产品实测。部分条目仍描述早期公测版；安装请以[当前快速上手](guides/quickstart.md)和 [0.30.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)为准。

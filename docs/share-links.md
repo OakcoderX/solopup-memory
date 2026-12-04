@@ -17,7 +17,7 @@ alternate_en: /share-links.en.html
 - [历史做梦演示](https://oakcoderx.github.io/solopup-memory/dreaming/)
 - [项目边界](https://oakcoderx.github.io/solopup-memory/examples/two-projects.html)
 - [隐私与费用](https://oakcoderx.github.io/solopup-memory/guides/privacy.html)
-- [稳定版 0.29.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+- [稳定版 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)
 - [固定历史预览版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
 - [反馈](https://github.com/OakcoderX/solopup-memory/issues/new/choose) · [Fork 项目](https://github.com/OakcoderX/solopup-memory/fork)
 - [压缩、来源与反馈工程说明](https://github.com/OakcoderX/solopup-memory/blob/main/docs/outreach/engineering-note.md) · [历史交付得分与复现](https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-18-memory-delivery.md)

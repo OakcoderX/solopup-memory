@@ -9,7 +9,6 @@ alternate_zh: /
 alternate_en: /en/
 ---
 
-> This checkout documents the 0.30.0 release candidate (not yet published). The 0.29.0 installation links and acceptance records below refer to the previous published release. In 0.30.0, Dream Review and restricted automatic application are enabled by default.
 
 # SoloPup Memory
 
@@ -17,15 +16,15 @@ alternate_en: /en/
 
 ## Install the stable release
 
-**Previous published stable release: 0.29.0.** Requirements: Node.js 24.9 or newer, and DSH 0.2.1-rc.0 or newer but below 0.3.0. The release was tested in an isolated ordinary DSH profile on macOS.
+**Current stable release: 0.30.0.** Requirements: Node.js 24.9 or newer, and DSH 0.2.1-rc.0 or newer but below 0.3.0. The release was tested in an isolated ordinary DSH profile on macOS.
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 ```
 
 Restart the same profile and check the loaded version with `memory_status`. Back up your memory store before upgrading. Keep only one plugin in the profile's memory slot: do not enable `dsh-fish-memory` alongside SoloPup Memory. This plugin does not take over QQ, Bilibili, or desktop pet memory. Configured model APIs may charge.
 
-[Get it on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [Release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Full install guide](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
+[Get it on npm](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [Release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [Full install guide](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
 
 ## Try it in three minutes
 

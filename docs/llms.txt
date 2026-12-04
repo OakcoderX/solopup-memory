@@ -1,14 +1,14 @@
 # SoloPup Memory
 
-> MIT-licensed source-linked project memory for native DeepSeek Harness (DSH) text chats. The current stable release is 0.29.0. The earlier 0.29.0-beta.2 is a preview. Registry tags can change; verify them on npm.
+> MIT-licensed source-linked project memory for native DeepSeek Harness (DSH) text chats. The current stable release is 0.30.0. The earlier 0.29.0-beta.2 is a preview. Registry tags can change; verify them on npm.
 
 SoloPup keeps current project decisions, original wording, scope, revisions and exceptions. The 0.29 release separates seven-day workspace notes from durable decisions, skips recognized background or external events, and improves lexical recall with native Chinese segmentation. It is not a desktop pet, does not merge QQ/Bilibili memory, and cannot share a DSH profile with dsh-fish-memory. Correct retrieval does not guarantee a correct saved file.
 
 ## Start here
 - [English homepage](https://oakcoderx.github.io/solopup-memory/en/)
 - [简体中文首页](https://oakcoderx.github.io/solopup-memory/)
-- [Package, exact stable version](https://www.npmjs.com/package/solopup-memory/v/0.29.0)
-- [Stable release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+- [Package, exact stable version](https://www.npmjs.com/package/solopup-memory/v/0.30.0)
+- [Stable release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)
 - [Package, exact preview](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)
 - [Preview release and archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
 - [Registry tags](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)

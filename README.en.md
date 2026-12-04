@@ -1,10 +1,9 @@
-> This checkout documents the 0.30.0 release candidate (not yet published). The 0.29.0 installation links and acceptance records below refer to the previous published release. In 0.30.0, Dream Review and restricted automatic application are enabled by default.
 
 # SoloPup Memory
 
 [English site](https://oakcoderx.github.io/solopup-memory/en/) · [中文官网](https://oakcoderx.github.io/solopup-memory/)
 
-[Get 0.29.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [DSH Go mobile guide & feedback](docs/guides/dsh-go.md) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [0.29.0 release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+[Get 0.30.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [DSH Go mobile guide & feedback](docs/guides/dsh-go.md) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [0.30.0 release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)
 
 **Help DSH remember your preferences and project decisions, so you have less to repeat next time.**
 
@@ -149,17 +148,17 @@ The Chinese message asks to keep this project's delivery notes in Chinese. Curre
 - Review native writes and automatic capture before making new records effective.
 - Keep corrections and historical values separate from current rules.
 - Represent preferences, decisions, claims, beliefs, values, references and episodes without treating memory as proof or permission to act.
-- Coordinate source withdrawal across managed stores and preserve withdrawal barriers during a reviewed restore.
+- Coordinate source withdrawal across managed stores and preserve withdrawal barriers during a reviewed restore. Search and new chat context also hide withdrawn daily notes, weekly rollups, and handover topics. After a withdrawal, older observations without message provenance are hidden too. Retained on-disk observations may still be visible through direct file access.
 
 ## Install in DSH
 
 Use the official plugin-manager command in [Quick install](#quick-install).
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 ```
 
-0.29.0 ships on npm’s [`latest` channel](https://registry.npmjs.org/-/package/solopup-memory/dist-tags). To install this exact version, specify `solopup-memory@0.29.0`. Git installation is available with `github:OakcoderX/solopup-memory#v0.29.0`. The release page supplies a full commit SHA for an immutable Git pin. This package ships executable ESM and has no dependency installation or build scripts. You can also download the release tarball and install it with `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.29.0.tgz --offline --ignore-scripts`.
+0.30.0 ships on npm’s [`latest` channel](https://registry.npmjs.org/-/package/solopup-memory/dist-tags). To install this exact version, specify `solopup-memory@0.30.0`. Git installation is available with `github:OakcoderX/solopup-memory#v0.30.0`. The release page supplies a full commit SHA for an immutable Git pin. This package ships executable ESM and has no dependency installation or build scripts. You can also download the release tarball and install it with `dsh plugin --profile desktop add /absolute/path/to/solopup-memory-0.30.0.tgz --offline --ignore-scripts`.
 
 Restart the profile and use `memory_status`. Existing legacy stores may require explicit local review. Do not delete control files to bypass that review. If upgrading from `dsh-memory`, create a full private backup, stop the hosts using that data, remove the old package, then install SoloPup Memory. Do not run both packages together. The data location and legacy format identifiers are intentionally retained.
 
