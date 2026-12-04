@@ -10,13 +10,13 @@ locale: zh_CN
 
 SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。配置的模型服务可能计费。
 
-## 养大肥鱼先看这里：SoloPup Memory 0.29.0
+## 养大肥鱼与手机端先看这里：SoloPup Memory 0.30.0
 
-0.29.0 是当前稳定版。它给 DeepSeek Harness（DSH）原生文字会话分开保存七天小记与长期约定，带原话和更正记录，可过滤已识别的后台通知和外部事件。**同一 profile 里不要与 `dsh-fish-memory` 同时启用；不接管 QQ、B 站或桌宠的记忆。**
+0.30.0 是当前稳定版（零配置无感长记忆）。它为 DeepSeek Harness（DSH）提供三层随手闲聊路由、4 字起记日记与周报归档、默认开启的无感自动做梦、面向 `4.1flash` 的跨会话检索，以及只读生态桥（“串门抄笔记 / 记忆镜像”）。**同一 profile 里不要与 `dsh-fish-memory` 同时启用。**
 
-**当前稳定版：0.29.0。** [快速上手](guides/quickstart.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.29.0)。复现时请固定版本。
+**当前稳定版：0.30.0。** [快速上手](guides/quickstart.md) · [DSH Go 手机端说明与反馈](guides/dsh-go.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.30.0)。复现时请固定版本。
 
-**Current stable release: 0.29.0.** [Quickstart](guides/quickstart.md) · [GitHub release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0). Pin the version when reproducing a result.
+**Current stable release: 0.30.0.** [Quickstart](guides/quickstart.md) · [DSH Go mobile guide & feedback](guides/dsh-go.md) · [GitHub release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.30.0). Pin the version when reproducing a result.
 
 - **养鱼小记不是长期约定 / Daily notes are not standing instructions**：[中文版](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [English](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [养鱼自测](guides/dsh-fish-memory.md)
 - **DSH 原生工程全景 / DSH-native engineering overview**：[中文版](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [English](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html)
@@ -55,6 +55,7 @@ Opt in to automatic corrections for selected projects. SoloPup checks the origin
 下列案例提供操作步骤。历史离线样例的实际结果见其记录。 [离线来源回查记录](runs/2026-11-07-source-recall.md)
 
 - [快速上手 / Quick start](guides/quickstart.md)
+- [DSH Go 手机端说明与反馈 / DSH Go mobile guide](guides/dsh-go.md)
 - [DSH 养鱼教程：大肥鱼换会话如何保留长期记忆](guides/dsh-fish-memory.md)
 - [适合谁 / Who it is for](guides/who-its-for.md)
 - [明确记住 / Explicit remember](guides/remember.md)

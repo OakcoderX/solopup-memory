@@ -1,22 +1,22 @@
 # SoloPup Memory
 
-[0.29.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [0.29.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+[0.30.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [DSH Go 手机端说明与反馈](docs/guides/dsh-go.md) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [0.30.0 发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)
 
 **让 DSH 记住你的工作偏好和项目约定，下次继续时少一些重复交代。**
 
-SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值得长期保留的信息，帮助 DSH 在后续工作中找回并参考。**当前稳定版为 0.29.0。** 记忆可能保存或召回失败，重要内容请核对。
+SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值得长期保留的信息，帮助 DSH 在后续工作中找回并参考。**当前稳定版为 0.30.0。** 记忆可能保存或召回失败，重要内容请核对。
 
-[安装稳定版](docs/guides/quickstart.md) · [历史预览版 0.29.0-beta.2](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [预览版 npm 包](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [0.29 定位与工程全景](docs/articles/03-dsh-native-engineering-overview.md) · [0.28 工程复盘与对比](docs/articles/01-solopup-0.28-benchmark-review.md) · [什么是记忆与 Harness](docs/articles/02-memory-intelligence-and-harness.md) · [历史评测](docs/runs/2026-11-18-memory-delivery.md) · [历史 12 题逐题成绩](docs/runs/2026-11-20-frontiermemory-text.md) · [做梦交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [0.24 做梦历史实验](docs/research/dreaming-in-dsh/README.md) · [更多示意案例](docs/README.md) · [常见问题](docs/faq.md) · [English](README.en.md)
+[安装稳定版](docs/guides/quickstart.md) · [DSH Go 手机端说明与反馈](docs/guides/dsh-go.md) · [历史预览版 0.29.0-beta.2](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.29 定位与工程全景](docs/articles/03-dsh-native-engineering-overview.md) · [0.28 工程复盘与对比](docs/articles/01-solopup-0.28-benchmark-review.md) · [什么是记忆与 Harness](docs/articles/02-memory-intelligence-and-harness.md) · [历史评测](docs/runs/2026-11-18-memory-delivery.md) · [历史 12 题逐题成绩](docs/runs/2026-11-20-frontiermemory-text.md) · [做梦交互演示](https://oakcoderx.github.io/solopup-memory/dreaming/) · [0.24 做梦历史实验](docs/research/dreaming-in-dsh/README.md) · [更多示意案例](docs/README.md) · [常见问题](docs/faq.md) · [English](README.en.md)
 
-## 闲置时复核明确更正
+## 闲置时复核明确更正（0.30 默认开启无感做梦）
 
-**项目约定改了，下次打开 DSH 就能用。** 为选定项目开启自动应用（`dream.autoApply`）后，SoloPup 会在闲置时核对本次运行收到的明确更正。能对上原话和唯一一条现行约定时，它会更新受支持的一个值，保留原有条件和例外。做梦报告会列出改了什么、依据哪条消息。自动应用默认关闭，试行或证据不足的更正留待复核。 [设置、查看回执与撤回](docs/dream-review.md)
+**项目约定改了，下次打开 DSH 就能用。** 从 0.30.0 开始，做梦与自动应用（`dream.autoApply`）默认开启，未指定项目列表时自动纳入活跃工作区，未配置模型路由时复用宿主当前模型。SoloPup 会在闲置时核对本次运行收到的明确更正（含窄范围、无歧义的口语单值更正）。能对上原话和唯一一条现行约定时，它会更新受支持的一个值，保留原有条件和例外。做梦报告会列出改了什么、依据哪条消息；不需要时也可随时关闭或撤回。[设置、查看回执与撤回](docs/dream-review.md)
 
 同一台 Mac 上用 DSH 和 DeepSeek Flash 跑了一次对照。后台**只出报告花了 600 token**，重启后新会话仍回答「正式交付用中文」。**自动应用花了 605 token**，重启后回答「正式交付用英文」。内部审片批注用中文的例外在两组都保留。这个结果来自 0.27.0-beta.2 的普通 DSH 单个语言更正案例，不代表本安装包的验收结果。 [实测设置、前后台用量与结果](docs/runs/2026-11-25-dream-auto.md) · [0.27.0 桌面验收回执](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json)
 
 0.27.0 也能在受支持的宿主上打开记忆对应的 DSH 原消息，查看本轮实际保存了什么、模型请求里带了什么、交付文件核对到了哪一版。 [0.27.0 完整更新](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
 
-升级前请先备份。做梦与自动应用均需主动开启；自动应用只支持严格格式的交付语言、交付格式和交付模板版本的单值更正。其他情况留待复核。[设置与撤回](docs/dream-review.md) · [跨版本回退](docs/dream-rollback.md)
+升级前请先备份。虽然 0.30 默认开启无感做梦与窄范围口语单值更正，仍支持随时停用或按回执撤回，其他复杂变更留待复核。[设置与撤回](docs/dream-review.md) · [跨版本回退](docs/dream-rollback.md)
 
 ## DSH 养鱼：换个会话，大肥鱼还记得你刚改的称呼吗？
 
@@ -28,7 +28,15 @@ SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值
 
 [完整养鱼教程：改称呼与新会话自测](docs/guides/dsh-fish-memory.md) · [开始安装和核对版本](docs/guides/quickstart.md) · [如何验证跨会话记忆](docs/guides/fresh-chat.md)
 
-### 0.29 新增能力
+### 0.30 新增能力（零配置无感长记忆）
+
+- **三层工作区路由与随手闲聊**：标记项目保持隔离；桌面/下载/默认目录等随手开窗共享 `casual/`；4 个有效字符即可记入日记，过滤水词并使用自然陪伴语气；超过 7 天自动归档周报（`daily/weekly/YYYY-Wxx.md`）；零 LLM 会话交接卡提供 `memory:bridge` 衔接。
+- **默认开启自动做梦与口语单值更正**：零配置自动纳入活跃工作区并复用宿主模型路由，支持窄范围无歧义口语单值更正并保留例外与原话来源。
+- **面向 `4.1flash` 的跨会话 Harness**：保留锚点的宽松历史检索、持久化 WAL SQLite FTS5 派生缓存（损坏自动重建）、聚合 `memory_search`、`<source-card>` 原话信封、`memory:closing-checklist` 尾注及保守前缀固定（KV-cache 复用）。
+- **只读生态桥**：只读参考 `whale-diary.md`（排除 `whale-diary-private.md`）与受支持的 `dsh-fish-memory` 文件（“串门抄笔记 / 记忆镜像”），绝不改动原文件。
+- **DSH Go 手机端说明**：远程模式 100% 兼容，安卓本地 PRoot 架构静态通过，欢迎真机实测与反馈 → [查看 DSH Go 说明与反馈模板](docs/guides/dsh-go.md)。
+
+### 0.29 能力基础
 
 - **低权威日常观察纪要**写入 `daily/YYYY-MM-DD.md`，召回时标注 `[今天 YYYY-MM-DD]`、`[昨天 YYYY-MM-DD]` 或 `[N天前 YYYY-MM-DD]`。
 - **中文口语召回**使用原生 `Intl.Segmenter('zh', { granularity: 'word' })` 做词级切分，结合中英双语概念同义词桥接与 30 天半衰期的新鲜度加权。

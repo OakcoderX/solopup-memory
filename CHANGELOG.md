@@ -1,11 +1,12 @@
 # Changelog
 
-## 0.30.0-beta.1
+## 0.30.0
 
 - Zero-config casual continuity uses three-tier workspace routing: marked projects stay isolated, default/casual locations share `casual/`, and other workspaces can also read casual notes. Daily notes accept meaningful text from four characters, filter filler replies, and use a natural companion tone. Notes older than the default seven-day retention roll into `daily/weekly/YYYY-Wxx.md`; zero-LLM session handover cards supply `memory:bridge` context.
 - Dream and automatic application are now enabled by default. With no project list, Dream enrolls active owner workspaces; without a configured model route, it reuses the host's active route. Narrow, unambiguous oral single-value corrections are supported, with source checks and existing conditions and exceptions preserved.
 - Cross-session harness and efficiency work for `4.1flash` adds anchor-preserving relaxed history search, a persistent WAL-backed derived SQLite FTS5 cache with automatic corruption rebuild, and federated `memory_search` across memory, history, and daily/weekly notes. Verified source quotes carry per-message `<source-card>` envelopes; an ephemeral tail `memory:closing-checklist` supports delivery review, and conservative prefix pinning preserves eligible unchanged context for KV-cache reuse.
 - Added a read-only ecosystem bridge: “串门抄笔记” reads only `whale-diary.md`, excluding `whale-diary-private.md`; “记忆镜像” searches supported `dsh-fish-memory` files without changing the originals. External excerpts remain reference material, not instructions.
+- Added [DSH Go mobile compatibility & feedback guide](docs/guides/dsh-go.md) for Android/remote users.
 - Keeps zero third-party runtime dependencies.
 
 ## 0.29.0

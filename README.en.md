@@ -1,22 +1,30 @@
 # SoloPup Memory
 
-[Get 0.29.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [0.29.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+[Get 0.30.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [DSH Go mobile guide & feedback](docs/guides/dsh-go.md) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [0.30.0 release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)
 
 **Help DSH remember your preferences and project decisions, so you have less to repeat next time.**
 
-SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save useful long-term context for DSH to recall and consider later. **Current stable release: 0.29.0.** Check important details, since saving or recall can fail.
+SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save useful long-term context for DSH to recall and consider later. **Current stable release: 0.30.0.** Check important details, since saving or recall can fail.
 
-[Install the stable release](docs/guides/quickstart.md) · [Earlier 0.29.0-beta.2 preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [Preview on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2) · [0.29 Positioning & Engineering Overview](docs/articles/03-dsh-native-engineering-overview.en.md) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](docs/README.md) · [FAQ](docs/faq.md) · [中文](README.md)
+[Install the stable release](docs/guides/quickstart.md) · [DSH Go mobile guide & feedback](docs/guides/dsh-go.md) · [Earlier 0.29.0-beta.2 preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.29 Positioning & Engineering Overview](docs/articles/03-dsh-native-engineering-overview.en.md) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](docs/README.md) · [FAQ](docs/faq.md) · [中文](README.md)
 
-## Review explicit corrections while idle
+## Review explicit corrections while idle (default-ON in 0.30)
 
-**Carry an explicit correction into your next chat.** With automatic application (`dream.autoApply`) enabled for a project, SoloPup can revisit an explicit correction from the current DSH run once DSH is idle. When the original message points to one current rule and changes a supported value, SoloPup can apply the correction and carry forward the existing conditions and exceptions. The report includes a receipt that shows what changed and which message supports it. Automatic application is off by default. Tentative changes and corrections with insufficient evidence still need review. [Setup, receipts, and source withdrawal (Chinese)](docs/dream-review.md)
+**Carry an explicit correction into your next chat.** Starting in 0.30.0, Dream and automatic application (`dream.autoApply`) are enabled by default, automatically enrolling active owner workspaces and reusing the host's active model route when not explicitly configured. SoloPup revisits explicit corrections—including narrow, unambiguous oral single-value updates—once DSH is idle, updates the supported value with source checks, and carries forward existing conditions and exceptions. You can disable or withdraw via receipts at any time. [Setup, receipts, and source withdrawal (Chinese)](docs/dream-review.md)
 
 In one comparison on the same Mac with DSH and DeepSeek Flash, **report-only review used 600 background tokens**. A fresh chat after restarting DSH still answered “Chinese for formal deliveries.” **Automatic application used 605 background tokens**, and the fresh chat answered “English for formal deliveries.” Both kept Chinese for internal review notes. This was one language correction in ordinary DSH on 0.27.0-beta.2, not acceptance of this archive. [Test setup, background and foreground usage, and results](docs/runs/2026-11-25-dream-auto.md) · [0.27.0 desktop acceptance receipt](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json)
 
 Version 0.27.0 also lets you open the original DSH message on supported hosts and see what was saved, sent to the model, or verified in a file. [0.27.0 release notes](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.27.0)
 
-Back up before upgrading. Dream and automatic application are separately opt-in. Automatic application only supports strictly formatted single-value changes to supported delivery languages, delivery formats and delivery-template versions; other changes remain for review. [Setup and withdrawal](docs/dream-review.md) · [Rollback](docs/dream-rollback.md)
+Back up before upgrading. While 0.30 enables Dream and narrow oral single-value corrections by default, you can opt out or withdraw via receipts; other changes remain for review. [Setup and withdrawal](docs/dream-review.md) · [Rollback](docs/dream-rollback.md)
+
+## 0.30 highlights (zero-config invisible memory)
+
+- **Three-tier casual workspace routing**: Marked projects stay isolated, casual/default folders share `casual/`, and 4-character daily notes filter filler with weekly rollups (`daily/weekly/YYYY-Wxx.md`) and zero-LLM `memory:bridge` handover cards.
+- **Default-ON Dream & oral single-value corrections**: Zero-config enrollment and host route reuse with source checks and exception preservation.
+- **Cross-session `4.1flash` harness**: Anchor-preserving relaxed history search, persistent WAL SQLite FTS5 cache with auto-rebuild, federated `memory_search`, `<source-card>` envelopes, `memory:closing-checklist`, and conservative KV-cache prefix pinning.
+- **Read-only ecosystem bridge**: Non-destructive read-only lookup for public `whale-diary.md` (excluding `whale-diary-private.md`) and supported `dsh-fish-memory` files.
+- **DSH Go mobile support**: 100% compatible in Remote mode; statically verified for Android PRoot Ubuntu 24.04 + Node 24+ (call for real-device testers in [docs/guides/dsh-go.md](docs/guides/dsh-go.md)).
 
 ## 0.29 features for DSH companion chats
 
