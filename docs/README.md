@@ -23,9 +23,9 @@ SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。
 
 ## 养大肥鱼与手机端先看这里：SoloPup Memory 0.30.0
 
-0.30.0 是当前稳定版（零配置无感长记忆）。它为 DeepSeek Harness（DSH）提供三层随手闲聊路由、4 字起记日记与周报归档、默认开启的无感自动做梦、面向 `4.1flash` 的跨会话检索，以及只读生态桥（“串门抄笔记 / 记忆镜像”）。**同一 profile 里不要与 `dsh-fish-memory` 同时启用。**
+0.30.0 候选版主打零配置无感长记忆。它为 DeepSeek Harness（DSH）提供三层随手闲聊路由、4 字起记日记与周报归档、默认开启的无感自动做梦、面向 `4.1flash` 的跨会话检索，以及只读生态桥（“串门抄笔记 / 记忆镜像”）。**同一 profile 里不要与 `dsh-fish-memory` 同时启用。**
 
-**当前稳定版：0.30.0。** [快速上手](guides/quickstart.md) · [DSH Go 手机端说明与反馈](guides/dsh-go.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.30.0)。复现时请固定版本。
+**稳定版安装：0.29.0。** [快速上手](guides/quickstart.md) · [DSH Go 手机端说明与反馈](guides/dsh-go.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.29.0)。复现时请固定版本。
 
 - **养鱼小记不是长期约定**：[读文章](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [养鱼自测](guides/dsh-fish-memory.md)
 - **DSH 原生工程全景**：[读文章](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)

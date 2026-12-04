@@ -10,7 +10,7 @@ alternate_en: /guides/quickstart.en.html
 
 # 快速上手
 
-**当前稳定版为 0.30.0。** npm 默认安装使用 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)。 [DSH Go 手机端说明与反馈](dsh-go.md) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
+**稳定版安装请使用 0.29.0。0.30.0 候选版正在验收。** npm 默认安装使用 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)。 [DSH Go 手机端说明与反馈](dsh-go.md) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
 
 先确认正在使用 DeepSeek Harness（DSH），Node >=24.9，DSH >=0.2.1-rc.0 且 <0.3.0。当前本地验证环境为 macOS。
 
@@ -18,11 +18,11 @@ alternate_en: /guides/quickstart.en.html
 dsh plugin --profile desktop add solopup-memory --ignore-scripts
 ```
 
-新版发布当天，使用 pnpm 11 的 DSH 安装器可能暂时从浮动标签解析到较早版本。指定 `solopup-memory@0.30.0` 可固定版本。离线安装可下载 `solopup-memory-0.30.0.tgz` 和 `SHA256SUMS`。 [下载发布包和校验文件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [pnpm 的新包观察期](https://pnpm.io/blog/releases/11.0#security--build-defaults)
+新版发布当天，使用 pnpm 11 的 DSH 安装器可能暂时从浮动标签解析到较早版本。指定 `solopup-memory@0.29.0` 可固定版本。离线安装可下载 `solopup-memory-0.29.0.tgz` 和 `SHA256SUMS`。 [下载发布包和校验文件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [pnpm 的新包观察期](https://pnpm.io/blog/releases/11.0#security--build-defaults)
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&
-  dsh plugin --profile desktop add "$PWD/solopup-memory-0.30.0.tgz" --offline --ignore-scripts
+  dsh plugin --profile desktop add "$PWD/solopup-memory-0.29.0.tgz" --offline --ignore-scripts
 ```
 
 重启对应 profile，运行 `memory_status`，核对已加载的版本。新会话说「记住：本项目使用两空格缩进」，等记忆写入后，再开新会话询问此约定。
