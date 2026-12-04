@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "pluginVersion": "0.30.0",
+  "archiveSha256": "48e4ec84c9e933547071b10b42b3484f885cfc8020f9db23ed04b0906e4ebda8",
+  "hostVersion": "0.2.2-rc.5",
+  "frontend": "native-macos-dsh",
+  "liveModel": true,
+  "model": "DeepSeek-V4.1-Flash",
+  "modelCalls": 7,
+  "workflowRunUrl": "https://github.com/OakcoderX/solopup-memory/actions/runs/47277044797",
+  "checks": {
+    "upgrade_readback": true,
+    "rollback_readback": true,
+    "fresh_rule_and_exception": true,
+    "withdrawal_and_scope": true,
+    "delivery_positive_and_negative": true
+  },
+  "observations": {
+    "rollbackBaseline": "0.29.0",
+    "candidate": "deb8484628d0181191b92fd46f8a0490c5496430",
+    "scope": "Synthetic native desktop workspaces. Exact and ranked memory_search, plus automated context, suppressed the withdrawn source. An unrelated note referring to the subject remained visible. Direct filesystem reads can still display retained raw observations. The withdrawal check covers managed retrieval and automated context.",
+    "delivery": "The model applied the applicable defaults and exception to two files with different formats and required endings. Positive delivery emitted a review event. The read-only turn emitted no review event and left file digests unchanged."
+  }
+}
