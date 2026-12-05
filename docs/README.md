@@ -1,7 +1,7 @@
 ---
 permalink: /
-title: "SoloPup Memory 0.29｜DeepSeek Harness 养大肥鱼记忆插件"
-description: "给 DSH 原生文字会话的开源记忆插件。看中英文 0.29 工程文章、养鱼自测、精确安装包和插件互斥说明。"
+title: "SoloPup Memory｜DeepSeek Harness (DSH) 养大肥鱼记忆插件"
+description: "用于 DeepSeek Harness 文字会话的开源记忆插件。查看稳定版安装、养大肥鱼换会话自测、DSH Go 使用说明和兼容性限制。"
 lang: zh-CN
 locale: zh_CN
 home_language: zh
