@@ -4,7 +4,7 @@
 
 ## 中文版
 
-[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) 是开源 DSH 文字会话记忆插件。想知道换窗口后鱼还认不认得你后来改过的约定？用下面的虚构案例就能测。**DSH Go 市场 [PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277) 尚待收录，不用等市场上线才测试。**
+[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) 是开源 DSH 文字会话记忆插件。想知道换窗口后鱼还认不认得你后来改过的约定？用下面的虚构案例就能测。[dshfind 插件索引](https://api.dshfind.com/market/dsh-index.json)已列出 0.30.0；这是 DSH Go 1.6.1「全部」页读取的数据源，并非手机已验证或[官方市场 PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277)已通过。官方申请待审。
 
 ### A. 手机连电脑或服务器（远程模式）
 
@@ -30,7 +30,7 @@ dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 
 ## English
 
-[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) is an open-source text memory plugin for DSH. Can a new chat recall a corrected project rule and point to the source? You can try the fictional test below. **[DSH Go Market PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277) is still pending. You do not need to wait for the listing to test.**
+[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) is an open-source text memory plugin for DSH. Can a new chat recall a corrected project rule and point to the source? You can try the fictional test below. The [dshfind index](https://api.dshfind.com/market/dsh-index.json) lists 0.30.0. DSH Go 1.6.1 reads this index for its All tab. A listing in the index is not an on-device test or approval of [official market PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277), which is still pending.
 
 ### A. Remote mode
 
