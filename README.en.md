@@ -31,7 +31,7 @@ Back up before upgrading. While 0.30 enables Dream and narrow oral single-value 
 - **Default-ON Dream & oral single-value corrections**: Zero-config enrollment and host route reuse with source checks and exception preservation.
 - **Cross-session `4.1flash` harness**: Anchor-preserving relaxed history search, persistent WAL SQLite FTS5 cache with auto-rebuild, federated `memory_search`, `<source-card>` envelopes, `memory:closing-checklist`, and conservative KV-cache prefix pinning.
 - **Read-only ecosystem bridge**: Non-destructive read-only lookup for public `whale-diary.md` (excluding `whale-diary-private.md`) and supported `dsh-fish-memory` files.
-- **DSH Go mobile support**: 100% compatible in Remote mode; statically verified for Android PRoot Ubuntu 24.04 + Node 24+ (call for real-device testers in [docs/guides/dsh-go.md](docs/guides/dsh-go.md)).
+- **Trying SoloPup with DSH Go**: For remote use, install the plugin on the DSH host your phone connects to. Native macOS DSH has been tested. DSH Go on a phone, both remotely and with its local Android engine, still needs device testing. [See the setup and test guide](docs/guides/dsh-go.md).
 
 ## 0.29 features for DSH companion chats
 
