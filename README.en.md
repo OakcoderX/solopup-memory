@@ -30,7 +30,7 @@ Back up before upgrading. While 0.30 enables Dream and narrow oral single-value 
 - **Three-tier casual workspace routing**: Marked projects stay isolated, casual/default folders share `casual/`, and 4-character daily notes filter filler with weekly rollups (`daily/weekly/YYYY-Wxx.md`) and zero-LLM `memory:bridge` handover cards.
 - **Default-ON Dream & oral single-value corrections**: Zero-config enrollment and host route reuse with source checks and exception preservation.
 - **Cross-session `4.1flash` harness**: Anchor-preserving relaxed history search, persistent WAL SQLite FTS5 cache with auto-rebuild, federated `memory_search`, `<source-card>` envelopes, `memory:closing-checklist`, and conservative KV-cache prefix pinning.
-- **Read-only ecosystem bridge**: Non-destructive read-only lookup for public `whale-diary.md` (excluding `whale-diary-private.md`) and supported `dsh-fish-memory` files.
+- **Read-only ecosystem bridge**: Looks up supported diary and memory reference copies. Companion plugins retain control of their native stores and private diaries. [Companion compatibility](docs/guides/dsh-fish-memory.en.md)
 - **Trying SoloPup with DSH Go**: For remote use, install the plugin on the DSH host your phone connects to. Native macOS DSH has been tested. DSH Go on a phone, both remotely and with its local Android engine, still needs device testing. [See the setup and test guide](docs/guides/dsh-go.md).
 
 ## 0.29 features for DSH companion chats

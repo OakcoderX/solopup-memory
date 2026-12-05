@@ -40,7 +40,7 @@ SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值
 - **三层工作区路由与随手闲聊**：标记项目保持隔离；桌面/下载/默认目录等随手开窗共享 `casual/`；4 个有效字符即可记入日记，过滤水词并使用自然陪伴语气；超过 7 天自动归档周报（`daily/weekly/YYYY-Wxx.md`）；零 LLM 会话交接卡提供 `memory:bridge` 衔接。
 - **默认开启自动做梦与口语单值更正**：零配置自动纳入活跃工作区并复用宿主模型路由，支持窄范围无歧义口语单值更正并保留例外与原话来源。
 - **面向 `4.1flash` 的跨会话 Harness**：保留锚点的宽松历史检索、持久化 WAL SQLite FTS5 派生缓存（损坏自动重建）、聚合 `memory_search`、`<source-card>` 原话信封、`memory:closing-checklist` 尾注及保守前缀固定（KV-cache 复用）。
-- **只读生态桥**：只读参考 `whale-diary.md`（排除 `whale-diary-private.md`）与受支持的 `dsh-fish-memory` 文件（“串门抄笔记 / 记忆镜像”），绝不改动原文件。
+- **只读生态桥**：检索支持的日记和记忆参考副本（“串门抄笔记 / 记忆镜像”）。各插件的原生记忆库和私记仍由原插件管理。 [养鱼兼容说明](docs/guides/dsh-fish-memory.md)
 - **DSH Go 手机端试用**：远程使用时，将插件装在手机连接的 DSH 主机。目前已验收原生 macOS DSH；手机远程链路和 Android 本机尚待真机验证。[查看试用方法与反馈模板](docs/guides/dsh-go.md)。
 
 ### 0.29 能力基础

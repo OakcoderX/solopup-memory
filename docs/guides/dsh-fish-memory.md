@@ -25,9 +25,13 @@ alternate_en: /guides/dsh-fish-memory.en.html
 
 在同一个 DSH profile 中只选一个占用 `id: memory` 的插件。切换前先备份并移除原来的记忆插件。[0.29.0 稳定版发行页](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
 
+### 只读镜像的范围
+
+在支持的镜像目录中，SoloPup 能检索简单 Markdown、JSON 或 JSONL 参考副本。它们只作外部资料。鱼的记忆 v1.6.7 按会话或工作区选用原库，保存格式还包含删除历史。B 站鲸鱼给主人的日记也有自己的原始路径。这两类原始档案由原插件管理，参考桥只读取受支持的副本。 [鱼的记忆原库实现](https://github.com/Yuuyuko-uu/dsh-fish-memory/blob/4ec4855d8733f34f1847356bdb225bc26ceaca0a/lib/index.js#L492-L526) · [B 站鲸鱼日记实现](https://github.com/ggxx001/dsh-bili-whale/blob/8a3f466bc6363b1d6ef7e198e82a61b0bf2f9261/tools/commands/diary.mjs#L5-L40)
+
 ## 先准备一个空白工作区
 
-当前稳定版为 0.29.0。可以用下面的命令安装，也可以直接用现有的记忆插件做自测。 [可直接阅读的 0.29 自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [快速上手](quickstart.md) · [历史预览版 0.29.0-beta.2 发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
+可以用下面的命令安装当前 npm 稳定版，也可以直接用现有的记忆插件做自测。 [0.29 历史自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [快速上手](quickstart.md) · [历史预览版 0.29.0-beta.2 发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
 
 ```sh
 dsh plugin --profile desktop add solopup-memory --ignore-scripts
@@ -67,6 +71,6 @@ dsh plugin --profile desktop add solopup-memory --ignore-scripts
 
 给关闭插件和启用插件的两组使用**独立的临时 DSH 用户目录**，保持宿主版本、模型和输入一致，不共用记忆库或旧会话。启用组中的第二个测试工作区用于查项目串读，不能代替关闭组。脚本化的固定模型回复，只能测插件有没有把信息交给宿主，不能证明真实模型会自主用对。
 
-欢迎[下载发行包或源码](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)、[Fork](https://github.com/OakcoderX/solopup-memory/fork) 或[用复现模板反馈](../../.github/ISSUE_TEMPLATE/semantic_report.md)。给出 DSH、模型和插件版本、虚构步骤，以及成功或失败发生在哪一步。不需要提交完整聊天。
+欢迎[下载发行包或源码](https://github.com/OakcoderX/solopup-memory/releases/latest)、[Fork](https://github.com/OakcoderX/solopup-memory/fork) 或[用复现模板反馈](../../.github/ISSUE_TEMPLATE/semantic_report.md)。给出 DSH、模型和插件版本、虚构步骤，以及成功或失败发生在哪一步。不需要提交完整聊天。
 
 [如何验收换聊天的召回](fresh-chat.md) · [如何明确更正一条记忆](corrections.md) · [当前能力与限制](limits.md)

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, mkdirSync, statSync, symlinkSync, writeFileSync } 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyCasualWorkspace } from '../project-stores.mjs'
-import { recordSessionCard, renderLastSessionBridge } from '../session-cards.mjs'
+import { createSessionCardsTracker, recordSessionCard, renderLastSessionBridge } from '../session-cards.mjs'
 import { recordDailyNote, pruneExpiredDailyNotes, renderRecentDailyNotes, cleanNote } from '../daily-notes.mjs'
 const workspace = t => { const p = mkdtempSync(join(tmpdir(), 'cards-')); t.after(() => rmSync(p, { recursive: true, force: true })); return p }
 test('scatter roots are shared; named folders and marker ancestors stay isolated', t => {
@@ -40,4 +40,52 @@ test('damaged card rows do not break context or hide valid cards', t => {
  const row = {sessionId:'old', at:new Date().toISOString(), topics:['继续完成项目交付']}
  writeFileSync(join(p, '.session-cards.jsonl'), [JSON.stringify(row), 'null', '{', JSON.stringify({...row, topics:42})].join('\n'))
  assert.match(renderLastSessionBridge(p, 'new'), /继续完成项目交付/)
+})
+
+test('a valid project card takes precedence over a newer shared card', t => {
+ const project = workspace(t), casual = workspace(t)
+ const ownRoot = 'a'.repeat(64), casualRoot = 'b'.repeat(64)
+ recordSessionCard(project, { sessionId: 'project', topics: ['项目试音先保留木门声'], topicSources: [[ownRoot]], at: '2026-06-01T10:00:00Z' })
+ recordSessionCard(casual, { sessionId: 'casual', topics: ['今天闲聊改了桌宠名字'], topicSources: [[casualRoot]], at: '2026-06-02T10:00:00Z' })
+ const options = { now: Date.parse('2026-06-02T12:00:00Z'), additionalStores: [casual] }
+
+ const local = renderLastSessionBridge(project, 'new', options)
+ assert.match(local, /上一会话.*\n?.*木门声/u)
+ assert.doesNotMatch(local, /桌宠名字/u)
+ const fallback = renderLastSessionBridge(project, 'new', { ...options, revoked: new Set([ownRoot]) })
+ assert.match(fallback, /共享闲聊背景.*\n?.*桌宠名字/u)
+ assert.doesNotMatch(fallback, /木门声/u)
+ assert.equal(renderLastSessionBridge(project, 'new', { ...options, revoked: new Set([ownRoot, casualRoot]) }), '')
+})
+
+test('session cards skip companion wakeups and external actors while retaining the owner topic', t => {
+ const dir = workspace(t)
+ const session = { id: 'owner-session' }
+ const tracker = createSessionCardsTracker({ resolveStoreDir: () => dir })
+ const message = (text, source = { kind: 'user' }) => ({
+   type: 'user/message', data: { source, content: [{ type: 'text', text }] },
+ })
+ tracker.observeEvent(session, message('请给对白保留背景雨声'))
+ tracker.observeEvent(session, message('Heartbeat: Check for new comments.'))
+ tracker.observeEvent(session, message('SYSTEM_WAKE_UP: Review the owner diary.'))
+ tracker.observeEvent(session, message('[ notice] Review the Bilibili feed.'))
+ tracker.observeEvent(session, message('外部用户触发了一次同步', { kind: 'user', principal: 'channel-visitor' }))
+ tracker.observeEvent(session, message('插件发起了一次整理', { kind: 'plugin' }))
+ tracker.observeEvent(session, { type: 'turn/end' })
+
+ const text = renderLastSessionBridge(dir, 'new')
+ assert.match(text, /对白保留背景雨声/u)
+ assert.doesNotMatch(text, /comments|owner diary|Bilibili feed|外部用户|插件发起/u)
+})
+
+test('pre-upgrade cards with only scheduler text do not displace actual owner history', t => {
+ const dir = workspace(t)
+ const rows = [
+   { sessionId: 'owner', at: '2026-06-01T10:00:00Z', topics: ['留住窗外雨声'] },
+   { sessionId: 'scheduler', at: '2026-06-02T10:00:00Z', topics: ['SYSTEM_WAKE_UP: Review the owner diary.'] },
+ ]
+ writeFileSync(join(dir, '.session-cards.jsonl'), rows.map(row => JSON.stringify(row)).join('\n'))
+ const text = renderLastSessionBridge(dir, 'new', { now: Date.parse('2026-06-02T12:00:00Z') })
+ assert.match(text, /留住窗外雨声/u)
+ assert.doesNotMatch(text, /owner diary/u)
 })

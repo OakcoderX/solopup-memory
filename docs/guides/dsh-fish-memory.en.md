@@ -23,7 +23,11 @@ This is a fictional manual trial, not an executed evaluation. SoloPup is an open
 | `dsh-soul` | `soul` | Can coexist |
 | `dsh-fish-memory` | `memory` | Choose one; shares SoloPup’s memory slot |
 
-Only one `id: memory` plugin per profile. Back up and remove the existing memory plugin before switching. [Stable release and test scope](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+Only one `id: memory` plugin per profile. Back up and remove the existing memory plugin before switching. [0.29.0 compatibility evidence](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)
+
+### Read-only reference copies
+
+SoloPup can search compatible Markdown, JSON and JSONL reference copies in its supported mirror locations. They are treated as external reference material. Fish Memory v1.6.7 picks a native store by session or workspace and retains deleted history in that store. Bilibili Whale also keeps its owner diary at its own path. Each companion plugin manages its native data. [Fish store implementation](https://github.com/Yuuyuko-uu/dsh-fish-memory/blob/4ec4855d8733f34f1847356bdb225bc26ceaca0a/lib/index.js#L492-L526) · [Whale diary implementation](https://github.com/ggxx001/dsh-bili-whale/blob/8a3f466bc6363b1d6ef7e198e82a61b0bf2f9261/tools/commands/diary.mjs#L5-L40)
 
 ## Start in an empty workspace
 
@@ -67,6 +71,6 @@ Track four outcomes separately: fiction overriding a rule, lost story continuity
 
 For plugin-off and plugin-on arms, use independent temporary DSH user directories, with matching host, model and input. Do not reuse memory stores or chats. A second workspace only tests isolation; it is not the plugin-off arm. Scripted model replies can test what reached the host, not whether a real model would use it correctly.
 
-[Download source](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Fork](https://github.com/OakcoderX/solopup-memory/fork) · [Report a fictional reproduction](https://github.com/OakcoderX/solopup-memory/issues/new/choose). Include the DSH, model and plugin versions and the exact step that passed or failed. No full chat is needed.
+[Download source](https://github.com/OakcoderX/solopup-memory/releases/latest) · [Fork](https://github.com/OakcoderX/solopup-memory/fork) · [Report a fictional reproduction](https://github.com/OakcoderX/solopup-memory/issues/new/choose). Include the DSH, model and plugin versions and the exact step that passed or failed. No full chat is needed.
 
 [Fresh-chat recall](fresh-chat.en.md) · [Corrections](corrections.en.md) · [Limitations](limits.en.md)

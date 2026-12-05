@@ -62,7 +62,7 @@ export function searchEcosystemBridge(dshHomeDir, query, options = {}) {
   }
   const whale = join(dshHomeDir, 'whale-life')
   for (const entry of children(whale).filter(e => e.isDirectory()).slice(0, 4)) {
-    collect(join(whale, entry.name, 'whale-diary.md'), 48 * 1024, '[串门笔记 · B站鲸鱼公开日记]', 'whale-diary.md')
+    collect(join(whale, entry.name, 'whale-diary.md'), 48 * 1024, '[串门笔记 · B站鲸鱼日记参考副本]', 'whale-diary.md')
   }
   let count = 0
   for (const root of ['fish-memory', 'dsh-fish-memory']) {

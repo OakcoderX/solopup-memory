@@ -21,6 +21,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import * as memory from ${JSON.stringify(pathToFileURL(join(source, 'index.mjs')).href)}
 import { memoryContextProjection, reconcileMemoryContext, setupMemoryHistory } from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
 import { pruneExpiredDailyNotes, recordDailyNote } from ${JSON.stringify(pathToFileURL(join(source, 'daily-notes.mjs')).href)}
+import { recordSessionCard } from ${JSON.stringify(pathToFileURL(join(source, 'session-cards.mjs')).href)}
 export const name = 'solopup-history-probe'
 export const inject = ['agents', 'llm', 'sessions', 'sessionProjections', 'systemPrompt', 'workingDirectory', 'tools']
 
@@ -173,6 +174,53 @@ async function probeSearchWithNotes(ctx) {
   return { cases: cases.length, toolResultsSeenByProvider: responses.size, paidRequests: 0 }
 }
 
+async function probeSessionBridge(ctx) {
+  const route = { provider: 'solopup-session-bridge-fixture', model: 'fixture' }
+  const project = ${JSON.stringify(join(root, 'bridge-project'))}
+  const withoutCard = ${JSON.stringify(join(root, 'bridge-empty-project'))}
+  const marked = ${JSON.stringify(join(root, 'bridge-marked-project'))}
+  const casual = ${JSON.stringify(join(env.HOME, 'memory', 'casual'))}
+  for (const cwd of [project, withoutCard, marked]) mkdirSync(cwd)
+  writeFileSync(marked + '/.dsh-root', '')
+  const projectTopic = 'The project opening should keep the lantern.'
+  const casualTopic = 'The companion liked the new paper boat.'
+  const now = Date.now()
+  recordSessionCard(memory.storeDirFor('project', project), { sessionId: 'older-project-card', at: new Date(now - 120 * 60_000).toISOString(), cwd: project, topics: [projectTopic] })
+  recordSessionCard(casual, { sessionId: 'newer-casual-card', at: new Date(now - 10 * 60_000).toISOString(), topics: [casualTopic] })
+
+  const prefix = 'solopup-bridge-probe-'
+  const requests = new Map()
+  fixtureAdapter(ctx, route, ({ sessionId, messages }) => {
+    if (!sessionId?.startsWith(prefix) || !messages.some(message =>
+      message.source?.kind === 'user' && prefix + message.id === sessionId)) return
+    const sections = messages.flatMap(message => message.source?.sections ?? [])
+    requests.set(sessionId, sections.findLast(section => section.name === 'memory:bridge')?.text ?? '')
+  })
+  const cases = [
+    { id: 'project', cwd: project, topic: projectTopic },
+    { id: 'shared-background', cwd: withoutCard, topic: casualTopic },
+    { id: 'marked', cwd: marked },
+  ]
+  for (const { id, cwd, topic } of cases) {
+    const sessionId = prefix + id
+    const handle = await ctx.agents.create({ sessionId, meta: { cwd }, agentOptions: route })
+    try {
+      const { agent } = handle
+      agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'Start the session bridge fixture.' }] })
+      await agent.whenIdle()
+      const outcome = agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')?.data.reason
+      assert.notEqual(outcome?.kind, 'error', id + ': ' + JSON.stringify(outcome))
+      assert.ok(requests.has(sessionId), id + ': the request must reach the in-process adapter')
+      const bridge = requests.get(sessionId)
+      for (const candidate of [projectTopic, casualTopic]) assert.equal(bridge.includes(candidate), topic === candidate, id + ': ' + candidate + ' | received ' + bridge)
+      assert.equal(bridge.includes('共享闲聊背景'), id === 'shared-background', id + ': shared context label')
+      if (id === 'shared-background') assert.doesNotMatch(bridge, /上一会话/u)
+      if (id === 'marked') assert.equal(bridge, '')
+    } finally { await handle.dispose() }
+  }
+  return { cases: cases.length, requestsSeenByProvider: requests.size, paidRequests: 0 }
+}
+
 async function probeRequests(ctx) {
   const route = { provider: 'solopup-history-fixture', model: 'fixture' }
   const sessionId = 'solopup-generated-history-probe'
@@ -268,9 +316,10 @@ export async function apply(ctx) {
     await assert.rejects(async () => await ctx.sessionProjections.register({ ...definition, stateVersion: -1 }), /non-negative/)
     const projectDetails = await probeProjectDetails(ctx)
     const searchWithNotes = await probeSearchWithNotes(ctx)
+    const sessionBridge = await probeSessionBridge(ctx)
     await owner.dispose()
     const hostGeneratedRequests = await probeRequests(ctx)
-    writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: true, realDshHost: true, realModel: false, cleanHome: true, syntheticInput: true, tools: stamp.tools.length, projectionApi: handle.retained ? 'retained-handle' : 'legacy-registry', historyAvailable: stamp.memoryHistory.available, liveState: true, rewritePreservesOrdinaryAndOtherProvider: true, coldReplay: true, registrationRejected: true, ownerDisposed: true, hostGeneratedRequests, projectDetails, searchWithNotes }) + '\\n')
+    writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: true, realDshHost: true, realModel: false, cleanHome: true, syntheticInput: true, tools: stamp.tools.length, projectionApi: handle.retained ? 'retained-handle' : 'legacy-registry', historyAvailable: stamp.memoryHistory.available, liveState: true, rewritePreservesOrdinaryAndOtherProvider: true, coldReplay: true, registrationRejected: true, ownerDisposed: true, hostGeneratedRequests, projectDetails, searchWithNotes, sessionBridge }) + '\\n')
   } catch (error) {
     writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: false, error: error.stack }) + '\\n')
   }

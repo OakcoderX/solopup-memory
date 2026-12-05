@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { lstatSync } from 'node:fs'
-import { cleanNote, observationRoots, observationVisible } from './daily-notes.mjs'
+import { cleanNote, observationRoots, observationVisible, ownerObservationText } from './daily-notes.mjs'
 import { assertRegularFile, readSafely, writeSafely, withLock, ensureStoreDir, escapeFraming } from './security.mjs'
 import { captureSessionEligible } from './capture-inputs.mjs'
 const fileFor = dir => join(dir, '.session-cards.jsonl')
@@ -30,17 +30,24 @@ export function recordSessionCard(dir, card) {
     writeSafely(fileFor(dir), [...read(dir).filter(r => r.sessionId !== row.sessionId), row].slice(-10).map(r => JSON.stringify(r)).join('\n') + '\n')
   })
 }
-export function renderLastSessionBridge(dir, currentSessionId, options = {}) {
-  const card = [dir, ...(options.additionalStores ?? [])].flatMap(read)
+function newestVisibleCard(dirs, currentSessionId, revoked) {
+  return dirs.flatMap(read)
     .filter(c => c.sessionId !== currentSessionId && Number.isFinite(Date.parse(c.at)))
-    .map(c => ({ ...c, topics: c.topics.filter((_, index) => observationVisible(c.topicSources?.[index], options.revoked)) }))
+    .map(c => ({ ...c, topics: c.topics
+      .filter((_, index) => observationVisible(c.topicSources?.[index], revoked)).map(cleanNote).filter(Boolean) }))
     .filter(c => c.topics.length).sort((a,b) => Date.parse(b.at)-Date.parse(a.at))[0]
+}
+
+export function renderLastSessionBridge(dir, currentSessionId, options = {}) {
+  const local = newestVisibleCard([dir], currentSessionId, options.revoked)
+  const card = local ?? newestVisibleCard(options.additionalStores ?? [], currentSessionId, options.revoked)
   if (!card) return ''
   const minutes = Math.max(0, Math.floor(((options.now ?? Date.now()) - Date.parse(card.at)) / 60000))
   const relative = minutes < 1 ? '刚刚' : minutes < 60 ? `${minutes}分钟前` : minutes < 1440 ? `${Math.floor(minutes/60)}小时前` : minutes < 2880 ? '昨天' : `${Math.floor(minutes/1440)}天前`
-  const prefix = `<last-session-bridge>\n${relative}的上一会话：`, suffix = '\n</last-session-bridge>'
+  const label = local ? '上一会话' : '共享闲聊背景（仅供接话）'
+  const prefix = `<last-session-bridge>\n${relative}的${label}：`, suffix = '\n</last-session-bridge>'
   let text = ''
-  for (const ch of escapeFraming((card.topics ?? []).map(cleanNote).filter(Boolean).join('；'))) {
+  for (const ch of escapeFraming(card.topics.join('；'))) {
     if (Buffer.byteLength(prefix + text + ch + suffix) > Math.min(600, options.maxContextBytes ?? 600)) break
     text += ch
   }
@@ -58,9 +65,8 @@ export function createSessionCardsTracker({ resolveStoreDir, resolveCwd }) {
       if (!captureSessionEligible(session)) return
       if (event?.type === 'user/message') {
         const m = event.data?.message ?? event.data
-        if ((m?.source?.kind !== undefined && m.source.kind !== 'user') || m?.source?.principal !== undefined) return
-        const raw = (m?.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('\n')
-        if (/^\s*(?:\[(?:cron|schedule|heartbeat|system|plugin|notice)|HEARTBEAT|scheduled_wakeup|cron_wakeup)/i.test(raw)) return
+        const raw = ownerObservationText(m)
+        if (raw === undefined) return
         const text = cleanNote(raw)
         if (!text) return
         const dir = resolveStoreDir(session)

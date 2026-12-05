@@ -45,3 +45,21 @@ test('JSONL and Markdown lists are tolerant and sanitized', () => {
     assert.equal(searchEcosystemBridge(home,'animation').length,3)
   } finally { rmSync(home,{recursive:true,force:true}) }
 })
+
+test('native companion stores stay outside the reference-copy bridge', t => {
+  const home = mkdtempSync(join(realpathSync(tmpdir()), 'bridge-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const fish = join(home, 'fish-memory')
+  mkdirSync(fish)
+  writeFileSync(join(fish, 'ws_other.json'), JSON.stringify({
+    version: 2,
+    purgeEpoch: 0,
+    policy: {},
+    memories: [{ id: 'current', text: '潮汐演练只属于另一个工作区' }],
+    traces: [{ text: '潮汐演练诊断' }],
+    deleted: [{ id: 'old', text: '潮汐演练已撤回' }],
+  }))
+  writeFileSync(join(home, 'whale-diary.md'), '# 给主人的信\n\n今晚做了潮汐演练。')
+  writeFileSync(join(home, 'whale-diary-private.md'), '# 私人日记\n\n潮汐演练的私人记录。')
+  assert.deepEqual(searchEcosystemBridge(home, '潮汐演练'), [])
+})

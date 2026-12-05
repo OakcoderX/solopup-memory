@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.0-dev.2
+
+- Prefer the latest visible handover from the current workspace. Shared casual cards appear only as a labelled fallback in workspaces that allow them.
+- Use the same owner-input and scheduler checks for daily notes and handover cards. Previously stored wakeup text is omitted when building context.
+- Clarify that ecosystem lookup reads supported reference copies. Native fish stores and the companion's owner-facing diary retain their own access boundary.
+
 ## 0.31.0-dev.1
 
 - When an unqualified memory search misses in the ordinary index, check eligible workspace history before adding daily and external references. Verified historical excerpts reach the model alongside any supplemental hits that fit the same result budget.

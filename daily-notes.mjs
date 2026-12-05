@@ -23,9 +23,26 @@ const calendarDay = now => Date.parse(dateKey(new Date(now))) / DAY_MS
 const SYNTHETIC_ENVELOPE = /^\[\s*(?:cron|schedule(?:d)?|heartbeat|system|plugin|notice)(?![a-z0-9])/iu
 const WAKEUP_MARKER = /^(?:(?:heartbeat[_-](?:ok|wake[_-]?up)|(?:scheduled|cron|system|plugin)[_-]wake[_-]?up)(?![\w-])|heartbeat(?:\s*[:!]|\s*$))/iu
 
+function syntheticObservation(text) {
+  const prompt = text.trimStart()
+  return SYNTHETIC_ENVELOPE.test(prompt) || WAKEUP_MARKER.test(prompt) || /^HEARTBEAT(?![\w-])/u.test(prompt)
+}
+
+export function ownerObservationText(message) {
+  const source = message?.source
+  if ((message?.role !== undefined && message.role !== 'user') ||
+      (source?.kind !== undefined && source.kind !== 'user') || source?.principal !== undefined) return
+  const text = Array.isArray(message?.content) ? message.content
+    .filter(block => block?.type === 'text' && typeof block.text === 'string')
+    .map(block => block.text).join('\n') : ''
+  if (!syntheticObservation(normalizeText(text))) return text
+}
+
 export function cleanNote(rawText) {
   if (typeof rawText !== 'string') return ''
-  const text = normalizeText(rawText).replace(/\s+/gu, ' ').replace(/[\x00-\x1f\x7f]/g, '').trim()
+  const normalized = normalizeText(rawText)
+  if (syntheticObservation(normalized)) return ''
+  const text = normalized.replace(/\s+/gu, ' ').replace(/[\x00-\x1f\x7f]/g, '').trim()
   if ([...text].length < 4 || findSecrets(text).length || privateMemory(text)) return ''
   if (/^(好的|好|好吧|谢谢|谢了|嗯嗯|嗯|继续|收到|明白|知道了|ok|okay|yes|no|thanks|thank you|continue|got it)$/iu.test(text.replace(/[\p{P}\s]+$/gu, ''))) return ''
   return [...sanitizeForInjection(text)].slice(0, 160).join('').trimEnd()
@@ -200,13 +217,8 @@ export function createDailyNotesTracker({ resolveStoreDir, resolveAdditionalStor
       try {
         if (event?.type === 'user/message') {
           const message = event.data?.message ?? event.data
-          const source = message?.source
-          if ((source?.kind !== undefined && source.kind !== 'user') || source?.principal !== undefined) return
-          const rawText = Array.isArray(message?.content) ? message.content
-            .filter(block => block?.type === 'text' && typeof block.text === 'string')
-            .map(block => block.text).join('\n') : ''
-          const prompt = normalizeText(rawText).trimStart()
-          if (SYNTHETIC_ENVELOPE.test(prompt) || WAKEUP_MARKER.test(prompt) || /^HEARTBEAT(?![\w-])/u.test(prompt)) return
+          const rawText = ownerObservationText(message)
+          if (rawText === undefined) return
           pending.delete(session)
           const text = cleanNote(rawText)
           const dir = text && resolveStoreDir(session)
