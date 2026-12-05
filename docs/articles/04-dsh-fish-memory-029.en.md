@@ -11,7 +11,9 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 # Raising a DSH companion: keep its activity separate from your instructions
 
-**Current stable release: 0.29.0.** [Quickstart](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [GitHub release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0). Pin the version when reproducing a result.
+**Historical reproduction version: 0.29.0.** [GitHub release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0). Pin this version to reproduce the steps below.
+
+**For a new install, use stable 0.30.0.** [Quickstart](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [npm 0.30.0](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [GitHub Release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0).
 
 Your fish can browse on its own. Its scheduled activity should not become something you told it to do. A passing “I’m picking films today” should not replace a project rule you explicitly changed.
 
@@ -26,6 +28,8 @@ This is a trial protocol, not a score. [More examples](https://oakcoderx.github.
 ## Already using a companion plugin?
 
 The [0.29.0 desktop acceptance receipt](https://github.com/OakcoderX/solopup-memory/releases/download/v0.29.0/desktop-acceptance.json) separates the macOS DSH 0.2.2-rc.3 checks. `dsh-bili-whale` and `dsh-dafeiyu` passed configuration startup checks; live Bilibili activity was not tested. `dsh-soul` was also exercised in live DeepSeek Flash sessions. Super Agent was not retested. SoloPup and `dsh-fish-memory` share the `memory` slot: choose one per profile and back up before switching. This is for native DSH text chats, not migration or sharing of QQ, Bilibili or desktop-pet memory.
+
+To reproduce the 0.29.0 checks only:
 
 ```sh
 dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
