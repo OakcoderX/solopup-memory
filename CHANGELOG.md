@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0-dev.3
+
+- Keep each handover card's original owner-message time. A wakeup-only turn or disposal does not rewrite a card that has already been saved.
+
 ## 0.31.0-dev.2
 
 - Prefer the latest visible handover from the current workspace. Shared casual cards appear only as a labelled fallback in workspaces that allow them.

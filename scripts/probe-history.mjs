@@ -18,6 +18,7 @@ writeFileSync(driver, `
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import * as memory from ${JSON.stringify(pathToFileURL(join(source, 'index.mjs')).href)}
 import { memoryContextProjection, reconcileMemoryContext, setupMemoryHistory } from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
 import { pruneExpiredDailyNotes, recordDailyNote } from ${JSON.stringify(pathToFileURL(join(source, 'daily-notes.mjs')).href)}
@@ -218,7 +219,32 @@ async function probeSessionBridge(ctx) {
       if (id === 'marked') assert.equal(bridge, '')
     } finally { await handle.dispose() }
   }
-  return { cases: cases.length, requestsSeenByProvider: requests.size, paidRequests: 0 }
+  const requestsSeenByProvider = requests.size
+  const lifecycleId = prefix + 'owner-lifecycle'
+  const cardPath = join(memory.storeDirFor('project', marked), '.session-cards.jsonl')
+  const lifecycle = await ctx.agents.create({ sessionId: lifecycleId, meta: { cwd: marked }, agentOptions: route })
+  let savedCard
+  try {
+    const { agent } = lifecycle
+    const submit = async (id, text) => {
+      agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] })
+      await agent.whenIdle()
+      const events = agent.session.snapshotEvents()
+      assert.notEqual(events.findLast(event => event.type === 'turn/end')?.data.reason?.kind, 'error')
+      const message = events.find(event => event.type === 'user/message' && event.data.id === id)
+      assert.ok(message, id + ': the host must record the input')
+      return message
+    }
+    const owner = await submit('owner-lifecycle', 'Keep the watercolor storyboard for the project handover.')
+    savedCard = readFileSync(cardPath, 'utf8')
+    const row = savedCard.trim().split('\\n').map(line => JSON.parse(line)).find(card => card.sessionId === lifecycleId)
+    assert.ok(row?.topics.some(topic => topic.includes('watercolor storyboard')), 'the owner message must become a card')
+    await submit('scheduler-wakeup', 'SYSTEM_WAKE_UP: Review the owner diary.')
+    assert.ok(readFileSync(cardPath, 'utf8') === savedCard, 'a scheduler turn must leave the owner card untouched')
+    assert.equal(row.at, new Date(owner.time).toISOString(), 'the card must keep the native owner event time')
+  } finally { await lifecycle.dispose() }
+  assert.ok(readFileSync(cardPath, 'utf8') === savedCard, 'disposing the session must leave the owner card untouched')
+  return { cases: cases.length, requestsSeenByProvider, wakeupPreservesOwnerCard: true, paidRequests: 0 }
 }
 
 async function probeRequests(ctx) {

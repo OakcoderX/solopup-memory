@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, mkdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyCasualWorkspace } from '../project-stores.mjs'
@@ -88,4 +88,30 @@ test('pre-upgrade cards with only scheduler text do not displace actual owner hi
  const text = renderLastSessionBridge(dir, 'new', { now: Date.parse('2026-06-02T12:00:00Z') })
  assert.match(text, /留住窗外雨声/u)
  assert.doesNotMatch(text, /owner diary/u)
+})
+
+test('a scheduler turn and disposal do not refresh a saved owner card', t => {
+ const dir = workspace(t)
+ const older = { id: 'older' }, latest = { id: 'latest' }
+ const tracker = createSessionCardsTracker({ resolveStoreDir: () => dir })
+ const observe = (session, text, time) => tracker.observeEvent(session, {
+   type: 'user/message', time, data: { source: { kind: 'user' }, content: [{ type: 'text', text }] },
+ })
+ const finish = session => tracker.observeEvent(session, { type: 'turn/end' })
+ const olderAt = Date.parse('2026-06-01T10:00:00Z'), latestAt = Date.parse('2026-06-01T11:00:00Z')
+ observe(older, '之前讨论完了蓝色封面', olderAt)
+ finish(older)
+ observe(latest, '最新确认先交分镜版本', latestAt)
+ finish(latest)
+ const path = join(dir, '.session-cards.jsonl')
+ const before = readFileSync(path, 'utf8')
+
+ observe(older, 'SYSTEM_WAKE_UP: Review the owner diary.', latestAt + 60_000)
+ finish(older)
+ tracker.disposeSession(older)
+ assert.equal(readFileSync(path, 'utf8'), before)
+ assert.deepEqual(before.trim().split('\n').map(line => JSON.parse(line).at), [
+   new Date(olderAt).toISOString(), new Date(latestAt).toISOString(),
+ ])
+ assert.match(renderLastSessionBridge(dir, 'next'), /最新确认先交分镜版本/u)
 })

@@ -57,8 +57,13 @@ export function createSessionCardsTracker({ resolveStoreDir, resolveCwd }) {
   const states = new WeakMap()
   function save(session) {
     const state = states.get(session)
-    if (!state) return
-    try { const dir = resolveStoreDir(session, true); if (dir === state.dir) recordSessionCard(dir, state) } catch {}
+    if (!state?.pending) return
+    try {
+      const dir = resolveStoreDir(session, true)
+      if (dir !== state.dir) return
+      recordSessionCard(dir, state)
+      state.pending = false
+    } catch {}
   }
   return {
     observeEvent(session, event) {
@@ -71,7 +76,9 @@ export function createSessionCardsTracker({ resolveStoreDir, resolveCwd }) {
         if (!text) return
         const dir = resolveStoreDir(session)
         const old = states.get(session)
-        states.set(session, { dir, sessionId: session.id, cwd: resolveCwd?.(session),
+        const observedAt = Number.isSafeInteger(event.time) && event.time >= 0 && event.time <= 8_640_000_000_000_000
+          ? new Date(event.time) : new Date()
+        states.set(session, { dir, sessionId: session.id, cwd: resolveCwd?.(session), at: observedAt.toISOString(), pending: true,
           topics: [...(old?.dir === dir ? old.topics : []), text].slice(-2),
           topicSources: [...(old?.dir === dir ? old.topicSources : []), observationRoots(session, event, m)].slice(-2),
           files: raw.match(/(?:\/|\.\/)[\w./-]+/g) ?? [], hasOpenQuestion: /[?？]$|怎么|如何|是否|为什么/.test(text) })
