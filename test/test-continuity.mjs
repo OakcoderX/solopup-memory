@@ -72,16 +72,18 @@ test('an ordinary index miss can cite an authorized project quote and preserve t
   }
   const value = {query:'水纹纸样',hits:[],truncated:false}
   const out = await archivedSearchEvidence(ctx, lookup, {scope:'project',limit:1}, {agent}, value)
-  assert.match(out, /历史引用/u)
-  const { history } = JSON.parse(out.split('\n').at(-1))
+  assert.match(out.text, /历史引用/u)
+  assert.equal(out.count, 1)
+  const { history } = JSON.parse(out.text.split('\n').at(-1))
   assert.deepEqual(history.sessions, [sessions[0]])
   assert.equal(history.coverage.resultLimitReached, true)
   assert.deepEqual(value.hits, [])
   const tooLarge = async () => ({history:{status:'found',sessions:[
     {sessionId:'long',excerpts:[{...excerpt,text:'很多字'.repeat(900)}]}, sessions[1]]}})
   const small = await archivedSearchEvidence(ctx, tooLarge, {}, {agent}, value)
-  assert.deepEqual(JSON.parse(small.split('\n').at(-1)).history.sessions, [sessions[1]])
-  assert.ok(Buffer.byteLength(small) < 4096)
+  assert.deepEqual(JSON.parse(small.text.split('\n').at(-1)).history.sessions, [sessions[1]])
+  assert.equal(small.count, 1)
+  assert.ok(Buffer.byteLength(small.text) < 4096)
 })
 
 test('fallback preserves scoped permissions, explicit filters and actual index hits', async () => {

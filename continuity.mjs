@@ -85,7 +85,7 @@ export async function archivedSearchEvidence(ctx, lookup, args, exec, result) {
     if (Buffer.byteLength(render()) > SEARCH_QUOTE_BYTES) { sessions.pop(); view.coverage.resultLimitReached = true; continue }
     if (source.excerpts.length > 1) view.coverage.resultLimitReached = true
   }
-  if (sessions.length) return render()
+  if (sessions.length) return { text: render(), count: sessions.length }
 }
 
 export function installContinuity(ctx, lookup, order) {

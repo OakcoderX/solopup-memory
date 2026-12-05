@@ -2328,11 +2328,12 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
 }
 
 function defineSearchTool(ctx, continuityLookup) {
+  const resultBudget = 3500
   const coverageNotice=value=>value.historyCoverage?`\n历史按本地记录时间/库内序号解释，不是外部世界生效时间；撤回来源已过滤。${value.historyCoverage.map(c=>`${c.scope}: ${c.exists?'起点 '+c.startedAt:'未建立历史'}，序号${c.latestSequence}，丢弃${c.droppedEntries}条，未跟踪现行${c.untrackedCurrentRows}条，${c.complete?'该保留范围覆盖完整':'覆盖不完整，不能把未命中当作从未发生'}`).join('；')}`:''
   return {
     name: 'memory_search',
     description:
-      '在记忆索引与主题文件里检索。普通查询未命中且有回查权限时，也可返回当前工作区旧聊天中的原文，单独标作历史引用。默认 ranked 支持中英多词问题与有限英文词形归并；exact 用于精确子串定位；' +
+      '在记忆索引与主题文件里检索。正式索引未命中且有回查权限时，也可返回当前工作区旧聊天中的原文，单独标作历史引用。日记和外部参考不替代原话。默认 ranked 支持中英多词问题与有限英文词形归并；exact 用于精确子串定位；' +
       '默认隐藏已识别的个人敏感内容。用户询问相关资料时才设includePrivate=true；返回内容会进入当前会话日志和模型请求，不能声称只在本地读取。' +
       '默认同时查当前项目和全局偏好，不查其他项目；可指定单库。view=history显式查询带来源的旧值、取代与移出记录，返回历史身份及覆盖范围，不能当当前指令。',
     parameters: {
@@ -2375,11 +2376,12 @@ function defineSearchTool(ctx, continuityLookup) {
       },
       render: (_args, value) =>
         value.hits.length === 0
-          ? [{ type: 'text', text: (value.truncated?'命中因输出预算省略，请缩小检索词；不能据此认定记忆为空。':`没有匹配「${value.query}」且适用于所给情境的条目；未指定的条件可能仍需确认。`)+coverageNotice(value)+(value.archivedEvidence?'\n'+value.archivedEvidence:'') }]
+          ? [{ type: 'text', text: (value.archivedEvidence ?? (value.truncated?'命中因输出预算省略，请缩小检索词；不能据此认定记忆为空。':`没有匹配「${value.query}」且适用于所给情境的条目；未指定的条件可能仍需确认。`))+coverageNotice(value) }]
           : [
               {
                 type: 'text',
                 text:
+                  (value.archivedEvidence ? value.archivedEvidence + '\n' : '') +
                   value.hits.map((hit) => `${hit.scope === undefined ? '' : `[${hit.scope}] `}${hit.file}:${hit.line}  ${hit.text}${hit.evidence?.length?hit.evidence.map(item=>`\n  原话（${item.messageId}）：${item.quote}`).join(''):''}${hit.history?'\n  记录序号'+hit.history.sequence+'；记录时间'+hit.history.recordedAt+'；状态'+hit.history.state+'；来源'+hit.history.sourceSessionId+' '+hit.history.sourceMessageIds.join(','):''}${hit.interpretation?'\n  '+interpretationLabel(hit.interpretation):''}`).join('\n') +
                   (value.truncated ? '\n（还有更多命中，缩小检索词）' : '')+coverageNotice(value),
               },
@@ -2404,34 +2406,39 @@ function defineSearchTool(ctx, continuityLookup) {
           const attr = value => String(value ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
           for (const source of verified.sources.slice(0, 2)) {
             const card = `\n<source-card msg="${attr(source.messageId)}" speaker-in-msg="user" doc-date="${attr(source.docDate ?? 'unknown')}" recorded-at="${attr(source.occurredAt)}">speaker-in-msg 仅适用于本条消息，不得继承其他消息的职务或头衔。${attr(source.quote)}</source-card>`
-            if (Buffer.byteLength(JSON.stringify(result)) + Buffer.byteLength(card) > 3500) break
+            if (Buffer.byteLength(JSON.stringify(result)) + Buffer.byteLength(card) > resultBudget) break
             hit.text += card
           }
         }
       }
+      // Decide whether to consult history before adding lower-authority references.
+      const archived = await archivedSearchEvidence(ctx, continuityLookup, args, exec, result)
+      if (archived) result.archivedEvidence = archived.text
+      const references = []
       if (args.scope !== 'global' && args.view !== 'history') {
-        const dirs = [resolveStoreDir(ctx, exec, 'memory_search', 'project'), join(storeRoot(), 'casual')]
-        let notes = []
+        const cwd = sessionCwd(ctx, exec, 'memory_search')
+        const dirs = [storeDirFor('project', cwd)]
+        if (args.scope !== 'project' && classifyCasualWorkspace(cwd) !== 1) {
+          dirs.push(join(storeRoot(), 'casual'))
+        }
         try {
-          notes = withObservationRevocations(storeRoot(), revoked =>
-            dirs.flatMap(dir => searchRecentNotes(dir, args.query, { revoked })))
+          references.push(...withObservationRevocations(storeRoot(), revoked =>
+            dirs.flatMap(dir => searchRecentNotes(dir, args.query, { revoked }))))
         } catch { /* Optional notes are unsafe to expose without current withdrawal policy. */ }
-        for (const hit of notes) {
-          if (result.hits.length >= Math.min(20, args.limit ?? 8) || Buffer.byteLength(JSON.stringify(result)) + Buffer.byteLength(JSON.stringify(hit)) > 3500) break
-          result.hits.push(hit)
-        }
       }
-      if (args.view !== 'history') {
-        for (const hit of searchEcosystemBridge(dshHome(), args.query)) {
-          if (result.hits.length >= Math.min(20, args.limit ?? 8) || Buffer.byteLength(JSON.stringify({ ...result, hits: [...result.hits, hit] })) > 3500) {
-            result.truncated = true
-            break
-          }
-          result.hits.push(hit)
-        }
+      if ((args.scope === undefined || args.scope === 'both') && args.view !== 'history') {
+        references.push(...searchEcosystemBridge(dshHome(), args.query))
       }
-      const archivedEvidence = await archivedSearchEvidence(ctx, continuityLookup, args, exec, result)
-      return archivedEvidence ? { ...result, archivedEvidence } : result
+      const remainingHits = Math.min(20, args.limit ?? 8) - (archived?.count ?? 0)
+      for (const hit of references) {
+        if (result.hits.length >= remainingHits ||
+            Buffer.byteLength(JSON.stringify({ ...result, hits: [...result.hits, hit] })) > resultBudget) {
+          result.truncated = true
+          break
+        }
+        result.hits.push(hit)
+      }
+      return result
     },
   }
 }

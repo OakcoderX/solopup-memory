@@ -20,6 +20,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import * as memory from ${JSON.stringify(pathToFileURL(join(source, 'index.mjs')).href)}
 import { memoryContextProjection, reconcileMemoryContext, setupMemoryHistory } from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
+import { pruneExpiredDailyNotes, recordDailyNote } from ${JSON.stringify(pathToFileURL(join(source, 'daily-notes.mjs')).href)}
 export const name = 'solopup-history-probe'
 export const inject = ['agents', 'llm', 'sessions', 'sessionProjections', 'systemPrompt', 'workingDirectory', 'tools']
 
@@ -32,7 +33,14 @@ function fixtureAdapter(ctx, route, observe) {
       return { model: await this.resolveModel(provider, model), stream: options => this.stream(options) }
     },
     async *stream(options) {
-      observe(options)
+      const call = observe(options)
+      if (call) {
+        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+        yield { type: 'tool-call-delta', index: 0, id: call.id, name: call.name, argumentsDelta: call.arguments }
+        yield { type: 'block-end', index: 0, block: { type: 'tool-call', ...call } }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
       const output = 'fixture response'
       yield { type: 'block-start', index: 0, blockType: 'text' }
       yield { type: 'text-delta', index: 0, text: output }
@@ -89,6 +97,80 @@ async function probeProjectDetails(ctx) {
     } finally { await handle.dispose() }
   }
   return { cases: cases.length, exactSourceMatched: true, paidRequests: 0 }
+}
+
+async function probeSearchWithNotes(ctx) {
+  const route = { provider: 'solopup-search-notes-fixture', model: 'fixture' }
+  const marked = ${JSON.stringify(join(root, 'marked-search-project'))}
+  const unmarked = ${JSON.stringify(join(root, 'ordinary-search-folder'))}
+  const casual = ${JSON.stringify(join(env.HOME, 'memory', 'casual'))}
+  const mirror = ${JSON.stringify(join(env.HOME, 'dsh-fish-memory'))}
+  const query = 'indigo lantern'
+  const markedQuote = 'indigo lantern archive approved the brass hinge.'
+  const unmarkedQuote = 'indigo lantern archive approved the copper hinge.'
+  const projectNote = 'indigo lantern project daily observation.'
+  const weeklyNote = 'indigo lantern project weekly observation.'
+  const casualNote = 'indigo lantern casual observation.'
+  const externalNote = 'indigo lantern external reference.'
+  mkdirSync(marked)
+  mkdirSync(unmarked)
+  writeFileSync(marked + '/.dsh-root', '')
+  mkdirSync(mirror)
+  writeFileSync(mirror + '/notes.json', JSON.stringify([{ content: externalNote }]))
+
+  for (const [i, [cwd, text]] of [[marked, markedQuote], [unmarked, unmarkedQuote]].entries()) {
+    const session = ctx.sessions.create('search-archive-' + i, { meta: { cwd } })
+    session.append('user/message', { id: 'archive-owner-' + i, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] }, { surfaceOp: 'append' })
+  }
+  const project = memory.storeDirFor('project', marked)
+  mkdirSync(project, { recursive: true, mode: 0o700 })
+  assert.equal(recordDailyNote(project, projectNote), true)
+  assert.equal(recordDailyNote(project, weeklyNote, { now: Date.now() - 10 * 86_400_000 }), true)
+  pruneExpiredDailyNotes(project)
+  assert.equal(recordDailyNote(casual, casualNote), true)
+
+  const cases = [
+    { id: 'marked-project', cwd: marked, args: { scope: 'project' }, archive: markedQuote, daily: true, casual: false },
+    { id: 'marked-default', cwd: marked, args: {}, archive: markedQuote, daily: true, casual: false, external: true },
+    { id: 'marked-one-result', cwd: marked, args: { limit: 1 }, archive: markedQuote, daily: false, casual: false },
+    { id: 'marked-global', cwd: marked, args: { scope: 'global' }, archive: undefined, daily: false, casual: false },
+    { id: 'marked-explicit', cwd: marked, args: { scope: 'project', mode: 'exact' }, archive: undefined, daily: true, casual: false },
+    { id: 'unmarked-project', cwd: unmarked, args: { scope: 'project' }, archive: unmarkedQuote, daily: false, casual: false },
+    { id: 'unmarked-default', cwd: unmarked, args: {}, archive: unmarkedQuote, daily: false, casual: true, external: true },
+  ]
+  const bySession = new Map(cases.map(row => ['solopup-search-' + row.id, row]))
+  const issued = new Set()
+  const responses = new Map()
+  fixtureAdapter(ctx, route, ({ sessionId, messages }) => {
+    const row = bySession.get(sessionId)
+    if (!row) return
+    const tool = messages.findLast(message => message.role === 'tool')
+    if (tool) {
+      responses.set(sessionId, JSON.stringify(tool.content))
+      return
+    }
+    if (issued.has(sessionId)) return
+    issued.add(sessionId)
+    return { id: 'call-' + row.id, name: 'memory_search', arguments: JSON.stringify({ query, ...row.args }) }
+  })
+  for (const [sessionId, row] of bySession) {
+    const handle = await ctx.agents.create({ sessionId, meta: { cwd: row.cwd }, agentOptions: route })
+    try {
+      const { agent } = handle
+      agent.followup({ id: row.id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'Search the fixture project memory.' }] })
+      await agent.whenIdle()
+      const outcome = agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')?.data.reason
+      assert.notEqual(outcome?.kind, 'error', row.id + ': ' + JSON.stringify(outcome))
+      const received = responses.get(sessionId)
+      assert.ok(received, row.id + ': the tool result must reach the in-process adapter')
+      for (const quote of [markedQuote, unmarkedQuote]) assert.equal(received.includes(quote), row.archive === quote, row.id + ': ' + quote)
+      assert.equal(received.includes(projectNote), row.daily, row.id + ': project daily')
+      assert.equal(received.includes(weeklyNote), row.daily, row.id + ': project weekly')
+      assert.equal(received.includes(casualNote), row.casual, row.id + ': casual daily')
+      assert.equal(received.includes(externalNote), row.external ?? false, row.id + ': external reference')
+    } finally { await handle.dispose() }
+  }
+  return { cases: cases.length, toolResultsSeenByProvider: responses.size, paidRequests: 0 }
 }
 
 async function probeRequests(ctx) {
@@ -150,7 +232,8 @@ async function probeRequests(ctx) {
 
 export async function apply(ctx) {
   try {
-    const owner = await ctx.plugin(memory, { autoCapture: { enabled: false } })
+    // Keep archived messages distinct from the deliberately seeded notes.
+    const owner = await ctx.plugin(memory, { autoCapture: { enabled: false }, dailyNotes: { enabled: false } })
     if (typeof owner?.await === 'function') await owner.await()
     const stamp = JSON.parse(readFileSync(${JSON.stringify(join(env.HOME, 'memory', '.loaded.json'))}, 'utf8'))
     assert.equal(stamp.memoryHistory.available, true)
@@ -184,9 +267,10 @@ export async function apply(ctx) {
     if (replay.retained) assert.equal(replay.stateOf(replayed).nodes.length, 1, 'retained readers remain usable after owner disposal')
     await assert.rejects(async () => await ctx.sessionProjections.register({ ...definition, stateVersion: -1 }), /non-negative/)
     const projectDetails = await probeProjectDetails(ctx)
+    const searchWithNotes = await probeSearchWithNotes(ctx)
     await owner.dispose()
     const hostGeneratedRequests = await probeRequests(ctx)
-    writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: true, realDshHost: true, realModel: false, cleanHome: true, syntheticInput: true, tools: stamp.tools.length, projectionApi: handle.retained ? 'retained-handle' : 'legacy-registry', historyAvailable: stamp.memoryHistory.available, liveState: true, rewritePreservesOrdinaryAndOtherProvider: true, coldReplay: true, registrationRejected: true, ownerDisposed: true, hostGeneratedRequests, projectDetails }) + '\\n')
+    writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: true, realDshHost: true, realModel: false, cleanHome: true, syntheticInput: true, tools: stamp.tools.length, projectionApi: handle.retained ? 'retained-handle' : 'legacy-registry', historyAvailable: stamp.memoryHistory.available, liveState: true, rewritePreservesOrdinaryAndOtherProvider: true, coldReplay: true, registrationRejected: true, ownerDisposed: true, hostGeneratedRequests, projectDetails, searchWithNotes }) + '\\n')
   } catch (error) {
     writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: false, error: error.stack }) + '\\n')
   }

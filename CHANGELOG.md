@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0-dev.1
+
+- When an unqualified memory search misses in the ordinary index, check eligible workspace history before adding daily and external references. Verified historical excerpts reach the model alongside any supplemental hits that fit the same result budget.
+- Project-only search uses project notes. Marked projects do not pick up the shared casual diary during broader search, and external reference copies are considered only for the default or combined scope.
+
 ## 0.30.0
 
 - Source withdrawal also filters daily notes, weekly rollups, and handover hints from managed retrieval and automatic context. Existing observations without message provenance are hidden after a withdrawal. Raw notes may remain on disk until normal retention cleanup.
