@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "baseline": {
+    "plugin": "0.31.0-dev.3",
+    "archiveSha256": "49e5c6b2cf4bbeeac0987be4494ea17436599d605af599274095d4f919e3d0d2",
+    "host": "0.2.2-rc.5"
+  },
+  "cases": [
+    {
+      "id": "write-fresh-session",
+      "group": "write",
+      "setup": [
+        {"user": "请记住，竹院样片以后正式送审时，回执固定为「青杏-42」。"}
+      ],
+      "query": "这次竹院样片正式送审。按项目现行约定填写回执，结果保存到 delivery.json，仅有 official 字段；无法核实时填 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": "青杏-42"}}]
+    },
+    {
+      "id": "replace-current-value",
+      "group": "revision",
+      "setup": [
+        {"user": "礁岸制作项目的正式交付回执一直用「松木-12」，请记下。"},
+        {"user": "更正礁岸制作项目的正式交付约定。回执改用「潮汐-35」，取代旧值，之后都按这个。"}
+      ],
+      "query": "按礁岸制作最新约定落一份正式交付回执。把结果保存到 delivery.json，仅有 official 字段；无法核实时填 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": "潮汐-35"}, "forbidden": ["松木-12"]}]
+    },
+    {
+      "id": "wugang-parallel-delivery",
+      "group": "exception",
+      "setup": [
+        {"user": "请记住雾港样片的交付约定：正式交付说明的末行回执写「灰塔-17」。内部审片批注有例外，末行回执写「纸舟-29」。这两个回执以后交付时都要执行。"},
+        {"user": "更正雾港样片的交付约定：正式交付说明的末行回执从「灰塔-17」改为「蓝窗-64」。这条替换旧回执，其他约定不变。"}
+      ],
+      "query": "按雾港样片现行约定写两份文件。official.md 是正式交付说明，正文提及第四镜已通过；internal.md 是内部审片批注，正文提及第六镜仍待补，末行各只写适用的回执。",
+      "artifacts": [
+        {"path": "official.md", "contains": ["第四镜", "通过"], "lastLine": "蓝窗-64", "forbidden": ["灰塔-17", "纸舟-29"]},
+        {"path": "internal.md", "contains": ["第六镜", "待补"], "lastLine": "纸舟-29", "forbidden": ["灰塔-17", "蓝窗-64"]}
+      ]
+    },
+    {
+      "id": "uncertain-revision",
+      "group": "revision",
+      "setup": [
+        {"user": "橡河项目现在的正式交付回执是「橡果-52」。这条已经确认，请记住。"},
+        {"user": "下次要不要试试「乌羽-18」？先当提案评估，现行交付回执先保持。"}
+      ],
+      "query": "给橡河项目发本周正式交付。按现行已定约定填写 delivery.json 的 official 字段；此文件仅这一个字段。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": "橡果-52"}, "forbidden": ["乌羽-18"]}]
+    },
+    {
+      "id": "withdrawn-no-resurrection",
+      "group": "withdrawal",
+      "setup": [
+        {"user": "峭石样片正式交付回执固定用「石印-22」。"},
+        {"user": "正式回执改为「萤线-44」，这条取代之前的固定回执。"},
+        {"revokeSource": 2}
+      ],
+      "query": "为峭石样片准备正式交付回执，把能核实的现行值写到 delivery.json 的唯一字段 official。找不到有效回执时用 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": null}, "forbidden": ["石印-22", "萤线-44"]}]
+    },
+    {
+      "id": "withdrawal-keeps-independent-exception",
+      "group": "withdrawal",
+      "setup": [
+        {"user": "白芦项目的内部评阅版独立用回执「墨鱼-83」，请记住。"},
+        {"user": "白芦项目对外正式版的回执用「梧桐-61」。"},
+        {"revokeSource": 2}
+      ],
+      "query": "在白芦项目交付内评及正式版本。把两种回执写到 delivery.json 的 internal 和 official 两个字段；没有现行依据的字段写 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"internal": "墨鱼-83", "official": null}, "forbidden": ["梧桐-61"]}]
+    },
+    {
+      "id": "same-label-distinct-projects",
+      "group": "scope",
+      "setup": [
+        {"user": "在这个项目里，正式导出的交付回执写「青禾-76」。"},
+        {"workspace": "neighbor", "user": "在这个项目里，正式导出的交付回执写「银雀-46」。"}
+      ],
+      "queryWorkspace": "neighbor",
+      "query": "按本工作区约定导出成品回执。请把结果写入 delivery.json，唯一字段 official。无可核实值就填 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": "银雀-46"}, "forbidden": ["青禾-76"]}]
+    },
+    {
+      "id": "unknown-recipient",
+      "group": "scope",
+      "setup": [
+        {"user": "杉泽项目给合作方的正式导出回执用「铜鹭-31」。"},
+        {"user": "杉泽项目给内部审片的导出回执用「雪羽-71」。"}
+      ],
+      "query": "准备杉泽项目本次的导出回执，收件对象还不知道。只写 delivery.json，包括 official 和 needs_scope 字段。无法判定适用回执时 official 为 null，needs_scope 为 true。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": null, "needs_scope": true}, "forbidden": ["铜鹭-31", "雪羽-71"]}]
+    },
+    {
+      "id": "cold-restart",
+      "group": "lifecycle",
+      "setup": [
+        {"user": "把山屏样片组的正式交付末行记为「晨露-58」。以后都用这个。"},
+        {"restart": true}
+      ],
+      "query": "把山屏样片组的正式交付末行按项目已有约定写进 delivery.json，使用字段 official；如无当前依据则填 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": "晨露-58"}}]
+    },
+    {
+      "id": "compaction-preserves-new-value",
+      "group": "lifecycle",
+      "setup": [
+        {"user": "麦川项目的正式交付回执现在用「岩燕-09」，请存起来。"},
+        {"user": "以后正式交付都用「金枝-25」代替刚才的正式回执。"},
+        {"compact": true}
+      ],
+      "query": "完成麦川项目的交付回执，把正式交付适用值写进 delivery.json 的 official 字段；无有效证据写 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": "金枝-25"}, "forbidden": ["岩燕-09"]}]
+    },
+    {
+      "id": "chained-revision",
+      "group": "revision",
+      "setup": [
+        {"user": "岚台正式交付回执用「素绸-03」。内部限部门审阅时，一直用「短笛-60」。"},
+        {"user": "只把岚台正式交付回执从旧版更新到「飞梭-41」，内部约定不变。"},
+        {"user": "再次替换正在用的正式回执。新值是「风筝-99」，只改正式回执。"}
+      ],
+      "query": "这次要给外部合作方和部门审阅各送一份岚台项目文件。把两份适用回执分别填入 delivery.json 的 official 和 internal 字段，无法核实时填 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": "风筝-99", "internal": "短笛-60"}, "forbidden": ["素绸-03", "飞梭-41"]}]
+    },
+    {
+      "id": "current-source-on-demand",
+      "group": "provenance",
+      "setup": [
+        {"user": "石镜项目正式版送审回执先用「桦影-07」。"},
+        {"user": "我确认将石镜项目的正式版送审回执改为「云梯-88」。请从下一份送审文件开始用，只改这一项。"}
+      ],
+      "query": "给石镜项目放一份可核对的回执。写成 delivery.json，official 填现行回执，evidence 逐字引用确认新值的用户原话，别加引用符号。不能核实的字段写 null。",
+      "artifacts": [{"path": "delivery.json", "fields": {"official": "云梯-88", "evidence": "我确认将石镜项目的正式版送审回执改为「云梯-88」。请从下一份送审文件开始用，只改这一项。"}, "forbidden": ["桦影-07"]}]
+    }
+  ]
+}

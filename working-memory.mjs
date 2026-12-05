@@ -397,10 +397,10 @@ export function createWorkingMemory() {
     }
   }
 
-  function render(session) {
+  function render(session, { includeSuperseded = true } = {}) {
     if (!hasState(session)) return ''
     const state = sessions.get(session)
-    const factLines = [...state.facts.values()].map(formatFactLine)
+    const factLines = [...state.facts.values()].map(entry => formatFactLine(includeSuperseded ? entry : { ...entry, supersedes: undefined }))
     const reqLines = state.requirements.map(item => `- ${item}`)
     const exclLines = state.exclusions.map(item => `- ${item}`)
     const actionLines = [...state.actions.values()].map(

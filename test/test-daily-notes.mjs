@@ -7,7 +7,7 @@ import { apply, storeDirFor, storeRevision, storeSize, withdrawManagedSource } f
 import { withObservationRevocations } from '../managed-access.mjs'
 import { Config, normalizePluginConfig } from '../plugin-config.mjs'
 import { reconcileMemoryContext, assertCurrentMemoryRequest } from '../context-history.mjs'
-import { searchRecentNotes, createDailyNotesTracker, DEFAULT_DAILY_NOTES, pruneExpiredDailyNotes, readRecentDailyNotes, recordDailyNote, renderRecentDailyNotes } from '../daily-notes.mjs'
+import { searchRecentNotes, createDailyNotesTracker, DEFAULT_DAILY_NOTES, pruneExpiredDailyNotes, readRecentDailyNotes, recordDailyNote, renderRecentDailyNotes, selectCompanionObservation } from '../daily-notes.mjs'
 
 function workspace(t) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'solopup-daily-')))
@@ -64,6 +64,25 @@ test('calendar retention, newest-day selection, and symlink refusal', t => {
   symlinkSync(daily, join(alternate, 'daily'))
   assert.deepEqual(readRecentDailyNotes(alternate, { now: date(12) }), [])
   assert.throws(() => recordDailyNote(alternate, 'Tried to follow a directory symlink.', { now: date(12) }), /unsafe-directory/)
+})
+
+test('structured notes separate prior local and shared observations and never replay covered rule sources', t => {
+  const workspaceDir = workspace(t), sharedDir = workspace(t), now = date(12)
+  const [facts, other, revoked, mirror] = ['a', 'b', 'c', 'd'].map(letter => letter.repeat(64))
+  recordDailyNote(workspaceDir, '昨天确认正式回执改用松鹤，试映仍用白鹭。', { now, sources: [facts], sessionId: 'prior' })
+  recordDailyNote(workspaceDir, '小猫换了鸭肉冻干。', { now, sources: [other], sessionId: 'prior' })
+  recordDailyNote(workspaceDir, '鸢尾开花的记忆已撤回。', { now, sources: [revoked], sessionId: 'prior' })
+  recordDailyNote(workspaceDir, '这是当前会话里的长句。', { now, sources: [other], sessionId: 'current' })
+  recordDailyNote(sharedDir, '今天和小伙伴聊玫瑰。', { now, sources: [mirror], sessionId: 'casual' })
+  const tracker = createDailyNotesTracker({ config: { now }, resolveStoreDir: () => workspaceDir, resolveAdditionalStoreDirs: () => [sharedDir] })
+  const candidates = tracker.candidates({ id: 'current' }, new Set([revoked]))
+  assert.equal(candidates.length, 3)
+  assert.ok(candidates.every(candidate => !candidate.text.includes('当前会话') && !candidate.text.includes('鸢尾')))
+  assert.deepEqual(selectCompanionObservation('刚才说的回执？', candidates, { coveredSources: new Set([facts]) }), { reason: 'covered' })
+  const short = selectCompanionObservation('冻干？', candidates, { coveredSources: new Set([facts]) })
+  assert.deepEqual(short.candidate, { kind: 'daily', scope: 'local', sessionId: 'prior', text: '小猫换了鸭肉冻干。', date: '2026-06-12', time: '10:15', sources: [other] })
+  assert.equal(selectCompanionObservation('玫瑰', candidates).candidate.scope, 'shared')
+  assert.equal(selectCompanionObservation('鸢尾', candidates).candidate, undefined)
 })
 
 test('rendering labels local calendar days across month and year boundaries', t => {

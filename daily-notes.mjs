@@ -3,7 +3,7 @@ import { lstatSync, readdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { assertRegularFile, ensureStoreDir, findSecrets, normalizeText, readSafely, sanitizeForInjection, withLock, writeSafely } from './security.mjs'
 import { privateMemory } from './privacy.mjs'
-import { normalizeQuery } from './query-normalize.mjs'
+import { extractEntities, normalizeQuery } from './query-normalize.mjs'
 import { captureSessionEligible } from './capture-inputs.mjs'
 import { rootsFor } from './managed-access.mjs'
 
@@ -22,6 +22,12 @@ const calendarDay = now => Date.parse(dateKey(new Date(now))) / DAY_MS
 
 const SYNTHETIC_ENVELOPE = /^\[\s*(?:cron|schedule(?:d)?|heartbeat|system|plugin|notice)(?![a-z0-9])/iu
 const WAKEUP_MARKER = /^(?:(?:heartbeat[_-](?:ok|wake[_-]?up)|(?:scheduled|cron|system|plugin)[_-]wake[_-]?up)(?![\w-])|heartbeat(?:\s*[:!]|\s*$))/iu
+const LOW_INFORMATION = /^(?:好(?:的|吧|呀|啊)?|谢(?:谢(?:你)?|啦|了)|嗯+|哦+|哈+|呵+|收到|明白(?:了)?|知道了|(?:你|您)好(?:呀|啊)?|嗨(?:呀|啊)?|在吗|早上好|中午好|下午好|晚上好|早安|晚安|再见|拜拜|hi|hello(?:there)?|hey(?:there)?|good(?:morning|afternoon|evening|night)|ok(?:ay)?|yes|no|thanks|thankyou|gotit|bye)$/iu
+const SUBJECT_CHANGE = /^(?:(?:我们|咱们)(?:先|还是)?\s*)?(?:换(?:一个|个|个新)?(?:话题|主题)|谈点别的|聊点别的|说个别的|不聊这个|新的话题|new topic\b|switch topics?\b|change (?:the )?subject\b)/iu
+const CONTINUE_TOPIC = /^(?:继续(?:聊|说|讲|做)?|接着(?:聊|说|讲|做)?|接着上次|接着昨天|然后呢|后来呢|之后呢|刚才呢|上次呢|说下去|continue|goon|carryon|whathappenednext|pickupwhereweleftoff)(?:吧|呀|呢)?$/iu
+const GENERIC_TERMS = new Set(['我们', '刚才', '最近', '上次', '昨天', '今天', '以前', '之前', '现在', '当时', '继续', '接着', '然后', '再说', '那个', '那个呢', '这个', '这样', '怎么样', '发生', '事情', '有个', '聊聊', '话题', '主题', '项目', 'what', 'which', 'when', 'why', 'who', 'how', 'the', 'that', 'these', 'those', 'your', 'about', 'and', 'was', 'were', 'continue', 'remember', 'next', 'last', 'time', 'previous', 'tell', 'again', 'topic', 'project'])
+const comparableUtterance = text => text.replace(/[^\p{L}\p{N}]/gu, '')
+const lowInformation = text => text.split(/[\p{P}]+/u).map(comparableUtterance).filter(Boolean).every(part => LOW_INFORMATION.test(part))
 
 function syntheticObservation(text) {
   const prompt = text.trimStart()
@@ -44,7 +50,7 @@ export function cleanNote(rawText) {
   if (syntheticObservation(normalized)) return ''
   const text = normalized.replace(/\s+/gu, ' ').replace(/[\x00-\x1f\x7f]/g, '').trim()
   if ([...text].length < 4 || findSecrets(text).length || privateMemory(text)) return ''
-  if (/^(好的|好|好吧|谢谢|谢了|嗯嗯|嗯|继续|收到|明白|知道了|ok|okay|yes|no|thanks|thank you|continue|got it)$/iu.test(text.replace(/[\p{P}\s]+$/gu, ''))) return ''
+  if (lowInformation(text) || CONTINUE_TOPIC.test(comparableUtterance(text))) return ''
   return [...sanitizeForInjection(text)].slice(0, 160).join('').trimEnd()
 }
 
@@ -67,7 +73,53 @@ export function observationRoots(session, event, message) {
 export function observationVisible(sources, revoked) {
   // Entries written by older versions cannot be matched to a withdrawn message.
   return !revoked?.size || (Array.isArray(sources) && sources.length > 0 &&
-    sources.every(source => /^[a-f0-9]{64}$/.test(source) && !revoked.has(source)))
+    sources.every(source => typeof source === 'string' && /^[a-f0-9]{64}$/u.test(source) && !revoked.has(source)))
+}
+
+export function observationSourceIds(sources) {
+  return Array.isArray(sources) ? sources.filter(source => typeof source === 'string' && /^[a-f0-9]{64}$/u.test(source)) : []
+}
+
+function observationTime(candidate) {
+  return Date.parse(candidate.at ?? `${candidate.date}T${candidate.time}:00`)
+}
+
+/** Only related owner material is admitted as optional background, never as instructions. */
+export function selectCompanionObservation(query, candidates, { coveredSources, now = Date.now() } = {}) {
+  if (typeof query !== 'string' || !query.trim()) return { reason: 'no-query' }
+  const text = normalizeText(query.slice(0, 2048)).trim()
+  const utterance = comparableUtterance(text)
+  if (syntheticObservation(text) || lowInformation(text)) return { reason: 'low-information' }
+  if (SUBJECT_CHANGE.test(text)) return { reason: 'no-related' }
+  const explicitContinuation = CONTINUE_TOPIC.test(utterance)
+  const observations = typeof candidates === 'function' ? candidates() : candidates
+  if (explicitContinuation) {
+    const candidate = observations.find(entry => entry.kind === 'bridge' && entry.scope === 'local')
+    if (!candidate) return { reason: 'no-related' }
+    const age = now - observationTime(candidate)
+    if (!(age >= 0 && age <= 7 * DAY_MS)) return { reason: 'no-related' }
+    if (candidate.sources.some(source => coveredSources?.has(source))) return { reason: 'covered' }
+    return { candidate, reason: 'selected' }
+  }
+  const normalized = normalizeQuery(text)
+  const terms = [...new Set([...normalized.words, ...normalized.clauses].map(term => term.toLowerCase()))]
+    .filter(term => !GENERIC_TERMS.has(term) && (/\p{Script=Han}/u.test(term) ? [...term].length >= 2 : term.length >= 3)).slice(0, 64)
+  const namedWorks = extractEntities(text).filter(entity => entity.kind === 'work' && !entity.negated).map(entity => entity.entity.toLowerCase())
+  let covered = false
+  const ranked = []
+  for (const candidate of observations) {
+    const body = candidate.text.toLowerCase()
+    const at = observationTime(candidate)
+    const eligible = !namedWorks.length || namedWorks.some(work => body.includes(work))
+    const englishTerms = new Set(body.match(/[\p{L}\p{N}]+(?:[-_.][\p{L}\p{N}]+)*/gu) ?? [])
+    const score = eligible ? terms.reduce((count, term) => count + (/\p{Script=Han}/u.test(term) ? Number(body.includes(term)) : Number(englishTerms.has(term))), 0) : 0
+    if (!score) continue
+    // A source contributing a current or superseded field can be read through evidence. Replaying the whole raw observation can recreate the stale rule.
+    if (candidate.sources.some(source => coveredSources?.has(source))) { covered = true; continue }
+    ranked.push({ candidate, score, at })
+  }
+  const winner = ranked.sort((a, b) => Number(a.candidate.scope === 'shared') - Number(b.candidate.scope === 'shared') || b.score - a.score || b.at - a.at)[0]
+  return winner ? { candidate: winner.candidate, reason: 'selected' } : { reason: covered ? 'covered' : 'no-related' }
 }
 
 function entriesFrom(file) {
@@ -211,6 +263,12 @@ export function createDailyNotesTracker({ resolveStoreDir, resolveAdditionalStor
   const pending = new WeakMap()
   const completedTurn = new WeakMap()
   const queued = new Set()
+  function queuedDays(dirs) {
+    return [...queued].filter(note => dirs.includes(note.dir)).reverse().map(note => ({
+      date: dateKey(note.now),
+      entries: [{ time: `${pad(note.now.getHours())}:${pad(note.now.getMinutes())}`, text: note.text, sessionId: note.sessionId, sources: note.sources }],
+    }))
+  }
   return {
     observeEvent(session, event) {
       if (!options.enabled || !captureSessionEligible(session)) return
@@ -250,13 +308,25 @@ export function createDailyNotesTracker({ resolveStoreDir, resolveAdditionalStor
       try {
         const dir = resolveStoreDir(session)
         const extra = resolveAdditionalStoreDirs(session)
-        const pendingDays = [...queued].filter(n => n.dir === dir || extra.includes(n.dir)).reverse().map(n => ({
-          date: dateKey(n.now),
-          entries: [{ time: `${pad(n.now.getHours())}:${pad(n.now.getMinutes())}`, text: n.text, sessionId: n.sessionId, sources: n.sources }],
-        }))
+        const pendingDays = queuedDays([dir, ...extra])
         pendingDays.push(...extra.flatMap(d => [...readRecentDailyNotes(d, { ...options, revoked }), ...weeklyDays(d, options.now ?? new Date())]))
         return dir ? renderRecentDailyNotes(dir, { ...options, sessionId: session.id, pendingDays, revoked }) : ''
       } catch { return '' }
+    },
+    candidates(session, revoked) {
+      if (!options.enabled || !captureSessionEligible(session)) return []
+      try {
+        const dir = resolveStoreDir(session)
+        if (!dir) return []
+        const now = options.now ?? new Date()
+        function readStore(store, scope) {
+          const days = [...queuedDays([store]), ...readRecentDailyNotes(store, { ...options, now, revoked }), ...weeklyDays(store, now)]
+          return days.flatMap(day => day.entries.filter(entry => entry.sessionId !== session.id && observationVisible(entry.sources, revoked))
+            .map(entry => ({ kind: 'daily', scope, date: day.date, time: entry.time, text: entry.text, sessionId: entry.sessionId,
+              sources: observationSourceIds(entry.sources) })))
+        }
+        return [...readStore(dir, 'local'), ...resolveAdditionalStoreDirs(session).filter(store => store !== dir).flatMap(store => readStore(store, 'shared'))]
+      } catch { return [] }
     },
     disposeSession(session) { pending.delete(session); completedTurn.delete(session) },
   }

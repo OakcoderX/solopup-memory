@@ -88,30 +88,58 @@ export async function archivedSearchEvidence(ctx, lookup, args, exec, result) {
   if (sessions.length) return { text: render(), count: sessions.length }
 }
 
-export function installContinuity(ctx, lookup, order) {
+export function installContinuity(ctx, lookup, order, { registerContext = true, revisionFor } = {}) {
   const current = new WeakMap()
-  ctx.systemPrompt.context({
+  const forSession = (session, revision) => {
+    const entry = current.get(session)
+    return entry?.revision === revision ? entry?.text ?? '' : ''
+  }
+  if (registerContext) ctx.systemPrompt.context({
     name: 'memory:continuity', order, required: true, interpolate: false,
-    text: context => current.get(context?.agent?.session) ?? '',
+    text: context => forSession(context?.agent?.session),
   })
   ctx.on('agent/pre-step', async ({ agent, messages = [], signal }, next) => {
     const session = agent?.session
     if (!captureSessionEligible(session) || !messages.some(directText)) return next()
-    current.delete(session)
     let query = continuationQuery(messages)
     if (query === '') query = continuationQuery(messages, session.deriveMessages?.() ?? [])
+    const revision = revisionFor?.(session)
+    const ownerId = messages.findLast(message => directText(message))?.id
+    const prior = current.get(session)
+    if (!registerContext && prior && prior.ownerId === ownerId && prior.query === query && prior.revision === revision) return next()
+    current.delete(session)
     if (query === undefined) return next()
     if (!query) {
-      current.set(session, `本轮用户要求接续旧对话。${instructions} 先从本对话识别作品名或正文关键词，并用 ${TOOL} 回查。如果无法唯一识别对象，请问用户作品名或关键词。`)
+      const text = registerContext
+        ? `本轮用户要求接续旧对话。${instructions} 先从本对话识别作品名或正文关键词，并用 ${TOOL} 回查。如果无法唯一识别对象，请问用户作品名或关键词。`
+        : `接续对象尚未确认。请用作品名或正文线索调用 ${TOOL}；无法确定时向用户核对。`
+      current.set(session, { text, revision, ownerId, query })
       return next()
     }
     const result = await lookup({ session, signal, query, via: 'pre-step' })
     signal?.throwIfAborted()
-    current.set(session, renderContinuity(result))
+    if (!revisionFor || (revision !== undefined && revision === revisionFor(session))) {
+      current.set(session, { text: registerContext ? renderContinuity(result) : renderBriefHistory(result, query), revision, ownerId, query })
+    }
     return next()
   })
   ctx.on('session/event', (session, event) => {
     if (event?.type === 'turn/end') current.delete(session)
   })
   ctx.on('session/disposed', session => current.delete(session))
+  return { forSession }
+}
+
+function renderBriefHistory(result, query) {
+  const title = sanitizeForInjection(query)
+  const text = `接续《${title}》可用 ${TOOL} 查看同项目历史及出处。旧聊天仅供核对。`
+  const sources = (result.history?.sessions ?? []).flatMap(session => session.excerpts.map(excerpt => ({
+    sessionId: session.sessionId, title: session.title, ...excerpt,
+  })))
+  const evidence = []
+  for (const source of sources) {
+    const row = sanitizeForInjection(JSON.stringify(source))
+    if (Buffer.byteLength([text, ...evidence, row].join('\n')) <= 1800) evidence.push(row)
+  }
+  return [text, ...evidence].join('\n')
 }

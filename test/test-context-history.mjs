@@ -2,10 +2,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {memoryContextProjection,reconcileMemoryContext,assertCurrentMemoryRequest,setupMemoryHistory,HISTORY_PROJECTION_KEY} from '../context-history.mjs'
 const header='Current runtime context. This snapshot supersedes earlier runtime-context snapshots.'
-const context=(id,text,extra=[])=>{const sections=[{name:'memory:index',text},...extra];return{id,role:'user',source:{kind:'runtime-context',form:'snapshot',sections},content:[{type:'text',text:header+'\n\n'+sections.map(s=>s.text).join('\n\n')}]}}
+const snapshot=(id,sections)=>({id,role:'user',source:{kind:'runtime-context',form:'snapshot',sections},content:[{type:'text',text:header+'\n\n'+sections.map(s=>s.text).join('\n\n')}]})
+const context=(id,text,extra=[])=>snapshot(id,[{name:'memory:index',text},...extra])
 const freeze=value=>{if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value)}return value}
-function fixture(messages){
- const unit=memoryContextProjection();let state=unit.init();const events=[];const nodes=[]
+function fixture(messages, retiredSections){
+ const unit=memoryContextProjection(retiredSections);let state=unit.init();const events=[];const nodes=[]
  const accept=(message,sourceSeq)=>{const event=freeze({type:'user/message',seq:events.length,data:structuredClone(message),...(sourceSeq===undefined?{surfaceOp:'append'}:{surfaceOp:{op:'replace',startSeq:sourceSeq,endSeq:sourceSeq},sourceEventSeqs:[sourceSeq]})});events.push(event);if(sourceSeq===undefined)nodes.push(event.seq);else{const at=nodes.indexOf(sourceSeq);assert.ok(at>=0);nodes.splice(at,1,event.seq)}state=unit.apply(state,event);return event}
  for(const m of messages)accept(m)
  return{events,get state(){return state},deriveMessages(){return nodes.map(seq=>events[seq].data)},surface:{nodes},append(type,message,opts){assert.equal(type,'user/message');assert.equal(message.role,'user');assert.deepEqual(opts.surfaceOp,{op:'replace',startSeq:opts.sourceEventSeqs[0],endSeq:opts.sourceEventSeqs[0]});assert.equal(opts.sourceEventSeqs.length,1);return accept(message,opts.sourceEventSeqs[0])},accept}
@@ -139,4 +140,62 @@ test('prefix pin retains additive daily changes but reconciles withdrawal and fo
     f = make()
     assert.equal(reconcileMemoryContext(f, f.state, formal, () => daily, true).replaced, 1)
   }
+})
+
+test('upgrading refolds retired-only snapshots and strips exactly their owned sections', () => {
+  const retired = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol']
+  const obsolete = retired.map(name => ({name,text:`obsolete ${name}`}))
+  const foreign = {name:'memory:another-plugin',text:'unrelated plugin content'}
+  const untracked = snapshot('previously-untracked',[obsolete[0],foreign])
+  const ordinary = {...snapshot('ordinary',obsolete),source:{kind:'user'}}
+  const old = fixture([untracked])
+  assert.equal(old.state.nodes.length,0)
+  assert.notEqual(memoryContextProjection(retired).stateVersion,memoryContextProjection().stateVersion)
+  const f = fixture([untracked,ordinary,context('current','kept current',[...obsolete.slice(1),foreign])],retired)
+  assert.deepEqual(f.state.nodes,[{id:'previously-untracked',seq:0},{id:'current',seq:2}])
+  assert.throws(()=>assertCurrentMemoryRequest(f.deriveMessages(),'kept current',undefined,retired),/stale-request/)
+  assert.deepEqual(reconcileMemoryContext(f,f.state,'kept current',undefined,true,retired),{replaced:2})
+  const active = f.deriveMessages()
+  assert.deepEqual(active[0].source.sections,[foreign])
+  assert.deepEqual(active[1],ordinary)
+  assert.deepEqual(active[2].source.sections,[{name:'memory:index',text:'kept current'},foreign])
+  assert.deepEqual(f.events[0].data,untracked)
+  assert.equal(assertCurrentMemoryRequest(active,'kept current',undefined,retired),1)
+  assert.throws(()=>memoryContextProjection([foreign.name]),/invalid-retired-section/)
+})
+
+test('opt-in receipts require a paired native request even when a background call carries the same text', () => {
+  const session = fixture([])
+  session.id = 'empty'
+  const handlers = new Map(), observed = []
+  const ctx = {sessionProjections:{register(){return {stateOf:()=>session.state}}},on(name,fn){handlers.set(name,fn)}}
+  let current = ''
+  setupMemoryHistory(ctx,(_cwd,_session,observe)=>{observe?.([]);return current},event=>observed.push(event),undefined,{verifyEmptyRequests:true})
+  const send = request => handlers.get('llm/stream')(request,()=> 'continued')
+  const setup = signal => handlers.get('agent/request')({agent:{session},signal},()=>{})
+  const foreground = new AbortController(), cancelled = new AbortController()
+  const request = {sessionId:session.id,messages:[],signal:foreground.signal}
+  setup(foreground.signal)
+  send({...request,signal:new AbortController().signal})
+  send({messages:[],signal:new AbortController().signal})
+  assert.equal(observed.length,0)
+  assert.equal(send(request),'continued')
+  assert.equal(observed.length,1)
+  assert.equal(observed[0].copies,0)
+  assert.deepEqual(observed[0].rules,[])
+  assert.match(observed[0].sha256,/^[a-f0-9]{64}$/u)
+  send(request)
+  setup(cancelled.signal)
+  cancelled.abort()
+  send({...request,signal:cancelled.signal})
+  assert.equal(observed.length,1)
+
+  current = 'current'
+  const modelMessages = [context('current',current)]
+  const nextForeground = new AbortController()
+  setup(nextForeground.signal)
+  send({...request,messages:modelMessages,signal:new AbortController().signal})
+  assert.equal(observed.length,1)
+  send({...request,messages:modelMessages,signal:nextForeground.signal})
+  assert.deepEqual(observed.map(event=>event.copies),[0,1])
 })

@@ -1,0 +1,17 @@
+{
+  "checkedOn": "2026-12-05",
+  "host": "0.2.2-rc.5",
+  "environment": "Previously authorized isolated 0.30 acceptance home, separate temporary test profile",
+  "requestKind": "One synthetic ASCII acknowledgement, 16 output tokens maximum, no tools",
+  "route": { "provider": "deepseek-account", "model": "deepseek-flash" },
+  "status": "blocked",
+  "completed": 0,
+  "code": "TRANSPORT",
+  "error": "DeepSeek Messages transport failed",
+  "networkControls": {
+    "api.deepseek.com": "Unauthenticated HEAD timed out after 6 seconds",
+    "chat.deepseek.com": "Unauthenticated HEAD received HTTP 429"
+  },
+  "artifactBenchmarkArmsExecutedRealModel": 0,
+  "artifactBenchmarkCasesScoredRealModel": 0
+}

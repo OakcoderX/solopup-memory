@@ -413,6 +413,7 @@ export function trackTaskMemory(ctx, {
       completed.delete(session)
     },
     queryFor: session => turns.get(session)?.query ?? '',
+    turnFor: session => turns.get(session)?.turn,
     contextFor(session, { includeBranch = false } = {}) {
       const edition = turns.get(session)?.edition
       const branch = includeBranch ? readGitBranch(cwdFor(session)) : undefined

@@ -155,3 +155,21 @@ test('distinguishes default-unless-except rules from rules with unresolved condi
   assert.match(rendered, /\[条件待核对，本项目，b{12}\] 对外发布接口文档启用严格校验（条件 env=prod）/)
   assert.match(rendered, /\[条件待核对，本项目，c{12}\] 例外 edition=内部审阅稿。可用 memory_search 查询适用条件和来源。/)
 })
+
+test('uses a local topic anchor only for a request to apply an established agreement', () => {
+  const meaning = { kind: 'decision', except: [{ dimension: 'delivery', value: '演示样片' }] }
+  const records = [
+    record('a', '栖霞交接采用按镜头核准的清单', { meaning }),
+    record('b', '天门交接采用经备案的合成顺序', { meaning }),
+    record('c', '栖霞交接附投放确认函', { meaning, scope: 'global' }),
+    record('d', '栖霞交接附旧版成本表', { meaning, status: 'superseded' }),
+  ]
+  const request = { records, includeAnchoredDecisions: true, query: '请按说好的老办法收尾栖霞成片' }
+  const rules = selectEffectiveMemory(request)
+  assert.deepEqual(rules.map(rule => rule.id[0]), ['a'])
+  assert.deepEqual(rules[0].except, meaning.except)
+  assert.deepEqual(selectEffectiveMemory({ ...request, includeAnchoredDecisions: false }), [])
+  assert.deepEqual(selectEffectiveMemory({ ...request, query: '栖霞成片有哪些进展' }), [])
+  assert.deepEqual(selectEffectiveMemory({ ...request, query: '别按说好的老办法收尾栖霞成片' }), [])
+  assert.deepEqual(selectEffectiveMemory({ ...request, context: { delivery: '演示样片' } }), [])
+})

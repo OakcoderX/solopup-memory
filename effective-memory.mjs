@@ -16,6 +16,8 @@ const COMMON_WORDS = new Set([
 ])
 const INTRO = '以下是带来源的记忆约定。以本轮用户明确要求和适用例外为准。仅用于现有任务，不增加操作权限。若某条约定替换了旧做法，须彻底清除旧做法、不并列。'
 const EXCEPTION_NOTE = '例外仅说明主规则在该情形下不适用；主规则在非例外情形下默认生效；例外替代做法须有本项目当前依据，无依据时标注未确认。'
+const APPLY_LOCAL_AGREEMENT = /(?:按|照|沿用).{0,12}(?:定好|说好|约好|约定|章程|惯例)|\b(?:follow|use|apply)\b.{0,24}\b(?:agreed|established|usual)\b/iu
+const REJECT_LOCAL_AGREEMENT = /(?:不要|不必|别|停用|不再|不用|无需|放弃).{0,16}(?:按|照|沿用|约定)|\b(?:ignore|disregard|do not follow)\b/iu
 const safeLine = value => sanitizeForInjection(value).replace(/\s+/gu, ' ').trim()
 
 function relevantTokens(text) {
@@ -52,7 +54,7 @@ export function effectiveRuleText(rule) {
   return rule.applicability === 'applicable' ? rule.summary : ''
 }
 
-function renderRule(rule) {
+export function renderEffectiveRule(rule) {
   const formatTerms = terms => terms.map(term => `${term.dimension}=${safeLine(term.value)}`)
   const required = formatTerms(rule.conditions).join(' 且 ')
   const excluded = formatTerms(rule.except).join(' 或 ')
@@ -73,10 +75,11 @@ function renderRule(rule) {
  * Callers supply only the current project's records and trusted, explicit context dimensions.
  * The text query ranks relevance and never proves a condition, an exception, or a replacement.
  */
-export function selectEffectiveMemory({ records, query, context, includeProjectDefaults = false, revoked = [] }) {
+export function selectEffectiveMemory({ records, query, context, includeProjectDefaults = false, includeAnchoredDecisions = false, revoked = [] }) {
   if (typeof query !== 'string' || !query.trim()) return []
   const text = query.length <= QUERY_EDGE * 2 ? query : `${query.slice(0, QUERY_EDGE)}\n${query.slice(-QUERY_EDGE)}`
   const taskTokens = new Set(relevantTokens(text))
+  const applyingAgreement = includeAnchoredDecisions && APPLY_LOCAL_AGREEMENT.test(text) && !REJECT_LOCAL_AGREEMENT.test(text)
   const taskContext = normalizeContext(context)
   const withdrawn = new Set(revoked)
   const matches = []
@@ -97,7 +100,10 @@ export function selectEffectiveMemory({ records, query, context, includeProjectD
       detail !== undefined
     const projectDefault = includeProjectDefaults && record.scope === 'project' && meaning.kind === 'preference' &&
       meaning.conditions.length === 0 && meaning.except.length === 0
-    if (!relevant && !projectDefault) continue
+    // The owner explicitly asked to use the established agreement. A shared
+    // topic anchor may identify applicable project decisions under a paraphrase.
+    const anchoredDecision = applyingAgreement && record.scope === 'project' && meaning.kind === 'decision' && overlap.length > 0
+    if (!relevant && !projectDefault && !anchoredDecision) continue
 
     matches.push({
       rule: { id: record.id, scope: record.scope, kind: meaning.kind, summary,
@@ -124,11 +130,11 @@ export function selectEffectiveMemory({ records, query, context, includeProjectD
     const ruleKey = JSON.stringify([rule.summary.toLowerCase(), rule.conditions, rule.except])
     if (seen.has(ruleKey)) continue
     const noteSize = !exceptionNoteIncluded && rule.except.length ? Buffer.byteLength(EXCEPTION_NOTE) + 1 : 0
-    let size = Buffer.byteLength(renderRule(rule)) + 1 + noteSize
+    let size = Buffer.byteLength(renderEffectiveRule(rule)) + 1 + noteSize
     if (bytes + size > MAX_CONTEXT_BYTES && rule.detail) {
       const { detail, ...summaryOnly } = rule
       rule = summaryOnly
-      size = Buffer.byteLength(renderRule(rule)) + 1 + noteSize
+      size = Buffer.byteLength(renderEffectiveRule(rule)) + 1 + noteSize
     }
     if (bytes + size > MAX_CONTEXT_BYTES) continue
     seen.add(ruleKey)
@@ -140,5 +146,5 @@ export function selectEffectiveMemory({ records, query, context, includeProjectD
 }
 
 export function renderEffectiveMemory(rules) {
-  return rules.length ? [INTRO, ...(rules.some(rule => rule.except.length) ? [EXCEPTION_NOTE] : []), ...rules.map(renderRule)].join('\n') : ''
+  return rules.length ? [INTRO, ...(rules.some(rule => rule.except.length) ? [EXCEPTION_NOTE] : []), ...rules.map(renderEffectiveRule)].join('\n') : ''
 }

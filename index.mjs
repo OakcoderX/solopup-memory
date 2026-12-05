@@ -1,5 +1,5 @@
 import { searchEcosystemBridge } from './ecosystem-bridge.mjs'
-import { createSessionCardsTracker, renderLastSessionBridge } from './session-cards.mjs'
+import { createSessionCardsTracker, readSessionCardCandidates, renderLastSessionBridge } from './session-cards.mjs'
 import {managedMemoryStatus,managedRead,managedReadMany,managedWrite,managedRevision,rootsFor,requireManagedRoots,isManagedStore,controlRevisionOf,confirmManagedAdoption,managedSourceWithdrawal,installManagedMemoryInternals,ensureManagedProject} from './managed-access.mjs'
 import { withObservationRevocations } from './managed-access.mjs'
 import {startManagedRuntime,runtimeSourceControl,runtimeContextNotice,runtimeTool} from './runtime-startup.mjs'
@@ -12,6 +12,7 @@ import { archivedSearchEvidence, defineContinuityTool, installContinuity } from 
 import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from './effective-memory.mjs'
 import { installDeliveryReview } from './delivery-review.mjs'
 import { defineMemoryReceiptTool, trackTaskMemory } from './task-memory-runtime.mjs'
+import { composeTurnMemory, defineTurnMemoryTool } from './turn-memory.mjs'
 import { createWorkingMemory, defineWorkingMemoryTool } from './working-memory.mjs'
 import { buildTaskBrief, clearTaskBriefCache } from './task-brief.mjs'
 import { readWorkspaceHistorySources, searchWorkspaceHistory, strictWorkspaceSourceAvailable, workspaceHistoryAvailable } from './workspace-history.mjs'
@@ -34,7 +35,7 @@ import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { rankLines } from './retrieval.mjs'
 import { createMemoryIndexCache, sqliteAvailable } from './sqlite-index.mjs'
-import { createDailyNotesTracker, searchRecentNotes } from './daily-notes.mjs'
+import { createDailyNotesTracker, searchRecentNotes, selectCompanionObservation } from './daily-notes.mjs'
 import { normalizeQuery } from './query-normalize.mjs'
 import { stageCandidate, candidateSnapshot, sourceLedgerStatus, prepareToolWrite, toolSupersessionLine, candidateReview, publishReviewedCandidate, sourceWithdrawalReview, sourceWithdrawalReviewKey, publishSourceWithdrawal, publishSourceWithdrawalKey, withdrawalPolicy, evidenceWithdrawn } from './candidates.mjs'
 import {assertRelationTargets} from './belief-revision.mjs'
@@ -99,6 +100,7 @@ export const inject = ['systemPrompt', 'workingDirectory', 'tools']
 
 /** 上下文条目名。 */
 const CONTEXT_NAME = 'memory:index'
+const RETIRED_CONTEXTS = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol']
 
 /** 排在 WORKING_DIRECTORY(100) / HARNESS_SOURCE(200) / WEB_SURFACE(210) 之后。 */
 const CONTEXT_ORDER = 250
@@ -3351,7 +3353,65 @@ export function apply(ctx, config = {}) {
     ctx.workingDirectory.get(session)
   const canRegisterTools = !health.degrade.some((line) => line.startsWith('tools'))
   const startup=startManagedRuntime(storeRoot())
-  let taskMemory, dailyNotes, sessionCards
+  let taskMemory, dailyNotes, sessionCards, workingMemory, resolveNotes, continuity
+  let unified = false
+  const plans = new WeakMap(), sent = new WeakMap()
+  const shared = session => classifyCasualWorkspace(resolveCwd?.(session)) === 3 ? [join(storeRoot(), 'casual')] : []
+  const readEpoch = cwd => readRuntimeMemory(cwd, '', {}, project => turnMemoryEpoch(cwd, project), { deferRules: true })
+  const continuityEpoch = session => {
+    try { return readEpoch(resolveCwd?.(session)) } catch { return undefined }
+  }
+  function currentPlan(cwd, session) {
+    const query = taskMemory?.queryFor(session) ?? ''
+    const context = taskMemory?.contextFor(session) ?? {}
+    const turn = taskMemory?.turnFor(session)
+    return readRuntimeMemory(cwd, query, context, (project, unusedRules, readScope, chooseRules) => {
+      const epoch = turnMemoryEpoch(cwd, project)
+      const allowConversation = captureSessionEligible(session) && !project.error && !publicationPending(storeRoot()) &&
+        !(project.dir && publicationPending(project.dir))
+      const working = allowConversation ? workingMemory?.render(session, { includeSuperseded: false }) : ''
+      const archive = allowConversation ? continuity?.forSession(session, epoch) : ''
+      const local = allowConversation && resolveNotes ? resolveNotes(session) : undefined
+      const additional = local ? shared(session) : []
+      const noteEpoch = local && query ? [local, ...additional].map(dir => memoryFileStamp(dir, ['.session-cards.jsonl', 'daily', 'daily/weekly'])) : []
+      const key = JSON.stringify([epoch, turn, query, context, working, archive, noteEpoch])
+      const prior = plans.get(session)
+      if (turn !== undefined && prior?.key === key) return prior
+      const rules = chooseRules()
+      const sources = new Set()
+      for (const [scope, dir] of [['global', storeRoot()], ['project', project.dir]]) {
+        if (!dir || publicationPending(dir)) continue
+        for (const record of readScope(dir, scope).records) {
+          if (['recorded', 'adopted', 'superseded', 'retired'].includes(record.status)) {
+            for (const root of record.sources ?? []) sources.add(root)
+          }
+        }
+      }
+      const companion = local && withObservationRevocations(storeRoot(), revoked => selectCompanionObservation(query, () => [
+        ...readSessionCardCandidates(local, session.id, { revoked, additionalStores: additional }),
+        ...(dailyNotes?.candidates(session, revoked) ?? []),
+      ], { coveredSources: sources }))
+      const protocol = memoryProtocol(ctx, { agent: { session } }, { compact: true })
+      const plan = composeTurnMemory({ protocol, rules, companion, working, continuity: archive,
+        references: query ? turnMemoryReferences(project, readScope, query) : [],
+        unavailable: project.error ? '本项目记忆需要先核对归属。' : undefined,
+      })
+      const value = { ...plan, epoch, key, turn }
+      plans.set(session, value)
+      return value
+    }, { deferRules: true })
+  }
+  function recentTurnMemory(session, view) {
+    try {
+      const history = sent.get(session)
+      const turn = taskMemory?.turnFor(session)
+      const latest = history?.latest
+      const previous = latest?.turn === turn ? history?.previous : latest
+      const checked = view === 'current' ? (latest?.turn === turn ? latest : undefined) :
+        view === 'previous' ? previous : previous ?? latest
+      if (checked && checked.epoch === readEpoch(resolveCwd?.(session))) return checked.receipt
+    } catch { /* Changed workspace or unavailable authority invalidates the receipt. */ }
+  }
   const renderDaily = session => {
     if (!dailyNotes || !captureSessionEligible(session)) return ''
     try { return withObservationRevocations(storeRoot(), revoked => dailyNotes.render(session, revoked)) }
@@ -3362,7 +3422,10 @@ export function apply(ctx, config = {}) {
     try{
       // A known managed runtime may never fall back to an unregistered/raw read.
       if(!isManagedStore(storeRoot()))throw Error('managed-memory-control-missing')
-      return renderMemory(cwd, taskMemory?.queryFor(session), taskMemory?.contextFor(session), observeRules, taskMemory?.executedToolsFor(session))
+      if (!unified) return renderMemory(cwd, taskMemory?.queryFor(session), taskMemory?.contextFor(session), observeRules, taskMemory?.executedToolsFor(session))
+      const plan = currentPlan(cwd, session)
+      observeRules?.(plan.rules)
+      return plan.text
     }catch(error){
       // Healthy reads already validate live control inside managed ownership.
       // Re-read status only to explain an error, never cache it between renders.
@@ -3376,9 +3439,15 @@ export function apply(ctx, config = {}) {
     }
   }
 
-  const history = setupMemoryHistory(ctx, renderForRuntime, ({ session, sha256, rules }) => {
+  const history = setupMemoryHistory(ctx, renderForRuntime, ({ session, sha256, rules, copies }) => {
     taskMemory?.observeContext(session, sha256, rules)
-  }, renderDaily, { pinSessionPrefix: true })
+    const plan = plans.get(session)
+    if (!unified || plan?.sha256 !== sha256 || (!copies && plan.text)) return
+    const prior = sent.get(session)
+    const receipt = { status: 'sent', sha256, contextBytes: plan.contextBytes, entries: plan.entries, reasons: plan.reasons }
+    sent.set(session, { latest: { turn: plan.turn, epoch: plan.epoch, receipt },
+      previous: prior?.latest?.turn === plan.turn ? prior?.previous : prior?.latest })
+  }, undefined, { pinSessionPrefix: true, retiredSections: RETIRED_CONTEXTS, verifyEmptyRequests: true })
   // The host waits for apply(): no contexts, tools or success marker are
   // published until an asynchronous projection registration has succeeded.
   return typeof history?.then === 'function' ? history.then(activate) : activate(history)
@@ -3386,10 +3455,11 @@ export function apply(ctx, config = {}) {
   function activate(memoryHistory) {
   if (ctx.fiber?.uid === null) return
   let calls = 0
-  const workingMemory = createWorkingMemory()
+  unified = memoryHistory.available
+  workingMemory = createWorkingMemory()
   if (startup.state === 'managed') {
     const casual = () => join(storeRoot(), 'casual')
-    const resolveNotes = (session, writing = false) => {
+    resolveNotes = (session, writing = false) => {
       const cwd = resolveCwd?.(session)
       const dir = classifyCasualWorkspace(cwd) === 2 ? casual() : projectStoreDir(storeRoot(), findProjectRoot(cwd))
       if (dir === casual()) {
@@ -3401,11 +3471,11 @@ export function apply(ctx, config = {}) {
     }
     dailyNotes = createDailyNotesTracker({ config: config.dailyNotes, resolveStoreDir: resolveNotes, resolveAdditionalStoreDirs: session => classifyCasualWorkspace(resolveCwd?.(session)) === 3 ? [casual()] : [] })
     sessionCards = createSessionCardsTracker({ resolveStoreDir: resolveNotes, resolveCwd })
-    ctx.systemPrompt.context({
+    if (!unified) ctx.systemPrompt.context({
       name: 'memory:daily', order: CONTEXT_ORDER + 3, required: false,
       interpolate: false, text: context => renderDaily(context?.agent?.session),
     })
-    ctx.systemPrompt.context({ name: 'memory:bridge', order: CONTEXT_ORDER + 4, required: false, interpolate: false, text: context => {
+    if (!unified) ctx.systemPrompt.context({ name: 'memory:bridge', order: CONTEXT_ORDER + 4, required: false, interpolate: false, text: context => {
       const session = context?.agent?.session
       if (!captureSessionEligible(session)) return ''
       try {
@@ -3425,10 +3495,14 @@ export function apply(ctx, config = {}) {
       rulesFor(session) {
         const query = taskMemory.queryFor(session)
         if (!query) return []
-        return readRuntimeMemory(resolveCwd?.(session), query, taskMemory.contextFor(session), (_, rules) => rules.flatMap(rule => {
+        const effectiveRules = rules => rules.flatMap(rule => {
           const text = effectiveRuleText(rule)
           return text ? [{ id: rule.id, text }] : []
-        }))
+        })
+        const cwd = resolveCwd?.(session)
+        return unified
+          ? effectiveRules(currentPlan(cwd, session).rules)
+          : readRuntimeMemory(cwd, query, taskMemory.contextFor(session), (_, rules) => effectiveRules(rules))
       },
       hasReferenceContext(session) {
         const query = taskMemory.queryFor(session)
@@ -3459,15 +3533,16 @@ export function apply(ctx, config = {}) {
   const continuityLookup = args => lookupContinuity(ctx, startup, args)
   if (continuityEnabled) {
     ctx.tools.register(runtimeTool(defineContinuityTool(continuityLookup), startup))
-    installContinuity(ctx, continuityLookup, CONTEXT_ORDER + 1)
+    continuity = installContinuity(ctx, continuityLookup, CONTEXT_ORDER + 1, { registerContext: !unified,
+      ...(unified ? { revisionFor: continuityEpoch } : {}) })
   }
 
-  ctx.systemPrompt.context({
+  if (!unified) ctx.systemPrompt.context({
     name: 'memory:working', order: CONTEXT_ORDER + 2, required: false,
     interpolate: false, text: context => workingMemory.render(context?.agent?.session),
   })
 
-  ctx.systemPrompt.context({
+  if (!unified) ctx.systemPrompt.context({
     name: 'memory:protocol', order: CONTEXT_ORDER - 1, required: true,
     interpolate: false, text: context => memoryProtocol(ctx, context)+'\n'+PRIVATE_MEMORY_NOTICE,
   })
@@ -3519,6 +3594,11 @@ export function apply(ctx, config = {}) {
   ctx.on?.('agent/pre-step', (input, next) => { if (inputsActive && captureSessionEligible(input?.agent?.session)) {inputTracker.preStep(input);observations.preStep(input)} return next() })
   ctx.on?.('session/event', (session, event) => {
     if (!inputsActive || !captureSessionEligible(session)) return
+    if (unified && event?.type === 'working-directory/change') {
+      workingMemory.disposeSession(session)
+      plans.delete(session)
+      sent.delete(session)
+    }
     dailyNotes?.observeEvent(session, event)
     sessionCards?.observeEvent(session, event)
     taskMemory?.event(session, event)
@@ -3531,6 +3611,8 @@ export function apply(ctx, config = {}) {
     inputTracker.disposeSession(session)
     observations.disposeSession(session)
     taskMemory?.disposeSession(session)
+    plans.delete(session)
+    sent.delete(session)
     workingMemory.disposeSession(session)
     dailyNotes?.disposeSession(session)
     sessionCards?.disposeSession(session)
@@ -3588,6 +3670,10 @@ export function apply(ctx, config = {}) {
       if (taskMemory) {
         ctx.tools.register(runtimeTool(defineMemoryReceiptTool(taskMemory), startup))
         tools.push('memory_receipt')
+      }
+      if (unified) {
+        ctx.tools.register(runtimeTool(defineTurnMemoryTool(recentTurnMemory), startup))
+        tools.push('memory_turn')
       }
     }
     if (canRegisterTools && dream.enabled) {
@@ -3842,7 +3928,44 @@ export function forgetMemory(dir,...args){return managedWrite(dir,()=>forgetMemo
 export function forgetExpired(dir,...args){return managedWrite(dir,()=>forgetExpiredLocal(dir,...args))}
 export function appendTopic(dir,...args){return managedWrite(dir,()=>appendTopicLocal(dir,...args),{requireSource:true})}
 function searchScopedStores(stores,...args){return managedReadMany(stores.map(store=>store.dir),()=>searchScopedStoresLocal(stores,...args))}
-function readRuntimeMemory(cwd, query, context, consume){
+function memoryFileStamp(dir, paths) {
+  return paths.map(path => {
+    try {
+      const st = lstatSync(join(dir, path), { bigint: true })
+      return [st.ino, st.mode, st.size, st.mtimeNs, st.ctimeNs].join(':')
+    } catch (error) {
+      if (error.code === 'ENOENT') return ''
+      throw error
+    }
+  })
+}
+
+// A cached selection is reusable only under a new managed read of the same
+// scope and unchanged files. ctime/inode also detect an atomic replacement.
+function turnMemoryEpoch(cwd, project) {
+  const dirs = [storeRoot(), ...(project.dir ? [project.dir] : [])]
+  const paths = ['MEMORY.md', '.candidates.json', '.publication.json', '.managed-policy.json']
+  return JSON.stringify([cwd, project.error?.message, new Date().toDateString(), dirs.map(dir =>
+    [dir, controlRevisionOf(dir), ...memoryFileStamp(dir, paths)])])
+}
+
+function turnMemoryReferences(project, readScope, query) {
+  const candidates = []
+  for (const [scope, dir] of [['project', project.dir], ['global', storeRoot()]]) {
+    if (!dir || publicationPending(dir)) continue
+    const { policy, typed, records } = readScope(dir, scope)
+    const index = readIndex(join(dir, 'MEMORY.md'))?.text ?? ''
+    for (const line of filterWithdrawn(index, policy, true).split('\n')) {
+      if (!line.startsWith('- [') || isExpired(line) || isSmelly(normalizeText(line))) continue
+      if (meaningForLine(typed, line) || publicMemoryIndex([line], records).length === 0) continue
+      const text = sanitizeForInjection(line.replace(/^- \[[^\]]+\]\s*/u, ''))
+      if (Buffer.byteLength(text) <= 360 && frameIntegrity(text).ok) candidates.push({ text, scope })
+    }
+  }
+  return rankLines(query, candidates).slice(0, 2)
+}
+
+function readRuntimeMemory(cwd, query, context, consume, { deferRules = false } = {}){
  const root = storeRoot()
  let unregistered
  // Resolve the worktree under the same coordinator transaction as both content reads.
@@ -3876,17 +3999,18 @@ function readRuntimeMemory(cwd, query, context, consume){
    function readScope(dir, scope) {
      if (!scopes.has(dir)) {
        const policy = withdrawalPolicy(dir)
-       const typed = activeMeanings(liveSourceRecords(dir, scope))
+       const records = liveSourceRecords(dir, scope)
+       const typed = activeMeanings(records)
        const assessmentRecords = publicMemoryRecords(effectiveInIndex(dir, policy, typed))
-       scopes.set(dir, { policy, typed, assessmentRecords })
+       scopes.set(dir, { policy, typed, assessmentRecords, records })
      }
      return scopes.get(dir)
    }
-   const rules = query ? selectEffectiveMemory({ query, context, includeProjectDefaults: true, records: [
-     ...readScope(root, 'global').assessmentRecords,
-     ...(project.dir === undefined ? [] : readScope(project.dir, 'project').assessmentRecords),
+   const eligible = (dir, scope) => publicationPending(dir) ? [] : readScope(dir, scope).assessmentRecords
+   const chooseRules = () => query ? selectEffectiveMemory({ query, context, includeProjectDefaults: true, includeAnchoredDecisions: deferRules, records: [
+     ...eligible(root, 'global'), ...(project.dir ? eligible(project.dir, 'project') : []),
    ] }) : []
-   return consume(project, rules, readScope)
+   return consume(project, deferRules ? undefined : chooseRules(), readScope, chooseRules)
  }
 }
 

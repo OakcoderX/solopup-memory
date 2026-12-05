@@ -102,7 +102,7 @@ export function apply(ctx) {
   }
   if (!stamp) throw new Error(`package-probe-host-load-failed:${hostError ?? host.exitCode ?? 'timeout'}`)
   const expected = ['memory_write', 'memory_forget', 'memory_links', 'memory_search', 'memory_prune',
-    'memory_status', 'memory_document', 'memory_check_delivery', 'memory_receipt']
+    'memory_status', 'memory_document', 'memory_check_delivery', 'memory_receipt', 'memory_turn']
   if (stamp.version !== pkg.version || expected.some((tool) => !stamp.tools.includes(tool)) || stamp.degraded.length || stamp.sourceControl?.state !== 'managed' || stamp.memoryHistory?.available !== true) throw new Error('package-probe-host-registration-failed')
   if (stamp.tools.includes('memory_source') !== strictSourceReadback) throw new Error('package-probe-host-source-capability-mismatch')
   report.hostLoad = { version: stamp.version, node: stamp.node, tools: stamp.tools, cleanHome: true, profileCopied: false, sourceControl: stamp.sourceControl, memoryHistory: stamp.memoryHistory,

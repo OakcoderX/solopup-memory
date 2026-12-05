@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync, mkdirSync, readFileSync, statSync, symlinkSync, wr
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyCasualWorkspace } from '../project-stores.mjs'
-import { createSessionCardsTracker, recordSessionCard, renderLastSessionBridge } from '../session-cards.mjs'
-import { recordDailyNote, pruneExpiredDailyNotes, renderRecentDailyNotes, cleanNote } from '../daily-notes.mjs'
+import { createSessionCardsTracker, readSessionCardCandidates, recordSessionCard, renderLastSessionBridge } from '../session-cards.mjs'
+import { recordDailyNote, pruneExpiredDailyNotes, renderRecentDailyNotes, cleanNote, selectCompanionObservation } from '../daily-notes.mjs'
 const workspace = t => { const p = mkdtempSync(join(tmpdir(), 'cards-')); t.after(() => rmSync(p, { recursive: true, force: true })); return p }
 test('scatter roots are shared; named folders and marker ancestors stay isolated', t => {
  const p = workspace(t)
@@ -114,4 +114,29 @@ test('a scheduler turn and disposal do not refresh a saved owner card', t => {
    new Date(olderAt).toISOString(), new Date(latestAt).toISOString(),
  ])
  assert.match(renderLastSessionBridge(dir, 'next'), /最新确认先交分镜版本/u)
+})
+
+test('companion selection preserves provenance and only uses meaningful local or permitted shared context', t => {
+ const project = workspace(t), shared = workspace(t)
+ const recent = new Date('2026-06-01T10:00:00Z').toISOString(), now = Date.parse('2026-06-01T11:00:00Z')
+ const [localRoot, sharedRoot, currentRoot, revokedRoot] = ['a', 'b', 'c', 'd'].map(letter => letter.repeat(64))
+ recordSessionCard(project, { sessionId: 'prior', topics: ['猫粮换回鸭肉了', '下午给木门录了撞击声'], topicSources: [[revokedRoot], [localRoot]], at: recent })
+ recordSessionCard(project, { sessionId: 'current', topics: ['木门专项正在开新话题'], topicSources: [[currentRoot]], at: recent })
+ recordSessionCard(shared, { sessionId: 'casual', topics: ['昨天去给猫粮称重', '今天也在聊木门'], topicSources: [[sharedRoot], [sharedRoot]], at: recent })
+ const options = { additionalStores: [shared], revoked: new Set([revokedRoot]) }
+ const candidates = readSessionCardCandidates(project, 'current', options)
+ assert.deepEqual(candidates.map(entry => [entry.scope, entry.sources[0]]), [['local', localRoot], ['shared', sharedRoot], ['shared', sharedRoot]])
+ assert.equal(selectCompanionObservation('木门？', candidates, { now }).candidate.sources[0], localRoot)
+ assert.equal(selectCompanionObservation('然后呢', candidates, { now }).candidate.sources[0], localRoot)
+ assert.equal(selectCompanionObservation('猫粮', candidates, { now }).candidate.scope, 'shared')
+ const local = readSessionCardCandidates(project, 'current', { revoked: options.revoked })
+ assert.deepEqual(selectCompanionObservation('猫粮', local, { now }), { reason: 'no-related' })
+ assert.deepEqual(selectCompanionObservation('想买键盘', candidates, { now }), { reason: 'no-related' })
+ assert.deepEqual(selectCompanionObservation('继续', candidates, { now, coveredSources: new Set([localRoot]) }), { reason: 'covered' })
+ assert.deepEqual(selectCompanionObservation('然后呢', candidates.filter(entry => entry.scope === 'shared'), { now }), { reason: 'no-related' })
+ assert.deepEqual(selectCompanionObservation('然后呢', candidates, { now: now + 8 * 86_400_000 }), { reason: 'no-related' })
+ for (const query of ['你好呀！', '你好啊，谢啦！', 'HELLO there', '🤝', 'SYSTEM_WAKE_UP: 木门现状', '换个话题，先聊木门']) {
+   const result = selectCompanionObservation(query, () => assert.fail('non-recall input should run no source read'))
+   assert.equal(result.candidate, undefined)
+ }
 })

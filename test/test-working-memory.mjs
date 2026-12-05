@@ -271,7 +271,7 @@ test('tool execute defaults to read when no update fields are given and update w
   assert.equal(wm.hasState(session), false)
 })
 
-test('apply(ctx) wires memory:working context, memory_working_state protocol & tool, delivery-review trigger, and session/disposed cleanup', async () => {
+test('apply(ctx) includes working state in the unified context and preserves its tool, delivery review and cleanup', async () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-working-mem-')))
   const home = join(root, 'home')
   const cwd = join(root, 'proj')
@@ -308,10 +308,10 @@ test('apply(ctx) wires memory:working context, memory_working_state protocol & t
 
     await apply(ctx, { autoCapture: { enabled: false }, deliveryReview: true })
 
-    assert.ok(contexts.has('memory:working'))
-    assert.equal(contexts.get('memory:working').order, 252)
-    assert.equal(contexts.get('memory:working').required, false)
-    assert.equal(contexts.get('memory:working').interpolate, false)
+    assert.equal(contexts.has('memory:working'), false)
+    const context = contexts.get('memory:index')
+    assert.ok(context)
+    assert.equal(context.interpolate, false)
     assert.ok(tools.has('memory_working_state'))
 
     const session = makeSession('integrated-session')
@@ -325,7 +325,7 @@ test('apply(ctx) wires memory:working context, memory_working_state protocol & t
     assert.match(protocolText, /memory_working_state/)
 
     // Empty working memory renders ''
-    assert.equal(contexts.get('memory:working').text({ agent }), '')
+    assert.doesNotMatch(context.text({ agent }), /<working-memory>/)
 
     // Record working memory via registered tool
     const wmTool = tools.get('memory_working_state')
@@ -336,7 +336,7 @@ test('apply(ctx) wires memory:working context, memory_working_state protocol & t
     }, { agent })
     assert.equal(res.status, 'updated')
 
-    const rendered = contexts.get('memory:working').text({ agent })
+    const rendered = context.text({ agent })
     assert.match(rendered, /<working-memory>/)
     assert.match(rendered, /finalTotal: 42 \[来源: sheet-v2\]/)
     assert.match(rendered, /exclude cancelled row/)
@@ -367,7 +367,7 @@ test('apply(ctx) wires memory:working context, memory_working_state protocol & t
 
     // session/disposed clears working state
     emit('session/disposed', session)
-    assert.equal(contexts.get('memory:working').text({ agent }), '')
+    assert.doesNotMatch(context.text({ agent }), /<working-memory>/)
   } finally {
     for (const dispose of effects.reverse()) dispose?.()
     if (prev === undefined) delete process.env.DSH_HOME

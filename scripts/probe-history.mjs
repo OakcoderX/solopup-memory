@@ -24,7 +24,7 @@ import { memoryContextProjection, reconcileMemoryContext, setupMemoryHistory } f
 import { pruneExpiredDailyNotes, recordDailyNote } from ${JSON.stringify(pathToFileURL(join(source, 'daily-notes.mjs')).href)}
 import { recordSessionCard } from ${JSON.stringify(pathToFileURL(join(source, 'session-cards.mjs')).href)}
 export const name = 'solopup-history-probe'
-export const inject = ['agents', 'llm', 'sessions', 'sessionProjections', 'systemPrompt', 'workingDirectory', 'tools']
+export const inject = ['agents', 'llm', 'sessions', 'sessionProjections', 'systemPrompt', 'workingDirectory', 'tools', 'compaction']
 
 function fixtureAdapter(ctx, route, observe) {
   ctx.llm.registerAdapter([route.provider], {
@@ -175,55 +175,93 @@ async function probeSearchWithNotes(ctx) {
   return { cases: cases.length, toolResultsSeenByProvider: responses.size, paidRequests: 0 }
 }
 
-async function probeSessionBridge(ctx) {
+async function probeSessionBridge(ctx, unified) {
   const route = { provider: 'solopup-session-bridge-fixture', model: 'fixture' }
   const project = ${JSON.stringify(join(root, 'bridge-project'))}
   const withoutCard = ${JSON.stringify(join(root, 'bridge-empty-project'))}
   const marked = ${JSON.stringify(join(root, 'bridge-marked-project'))}
+  const shortProject = ${JSON.stringify(join(root, 'bridge-short-project'))}
+  const foreignProject = ${JSON.stringify(join(root, 'bridge-foreign-project'))}
   const casual = ${JSON.stringify(join(env.HOME, 'memory', 'casual'))}
-  for (const cwd of [project, withoutCard, marked]) mkdirSync(cwd)
-  writeFileSync(marked + '/.dsh-root', '')
-  const projectTopic = 'The project opening should keep the lantern.'
-  const casualTopic = 'The companion liked the new paper boat.'
+  for (const cwd of [project, withoutCard, marked, shortProject, foreignProject]) mkdirSync(cwd)
+  for (const cwd of [marked, shortProject, foreignProject]) writeFileSync(cwd + '/.dsh-root', '')
+  const projectTopic = '项目开场保留壁灯和竹桥。'
+  const casualTopic = '最近在闲聊里讨论过纸船。'
+  const foreignTopic = '项目开场壁灯应改成琉璃灯塔。'
+  const ownerTopic = 'Keep the watercolor storyboard for the project handover.'
   const now = Date.now()
-  recordSessionCard(memory.storeDirFor('project', project), { sessionId: 'older-project-card', at: new Date(now - 120 * 60_000).toISOString(), cwd: project, topics: [projectTopic] })
+  for (const cwd of [project, shortProject]) recordSessionCard(memory.storeDirFor('project', cwd), { sessionId: 'older-project-card', at: new Date(now - 120 * 60_000).toISOString(), cwd, topics: [projectTopic] })
   recordSessionCard(casual, { sessionId: 'newer-casual-card', at: new Date(now - 10 * 60_000).toISOString(), topics: [casualTopic] })
+  recordSessionCard(memory.storeDirFor('project', foreignProject), { sessionId: 'same-topic-different-project', at: new Date(now - 5 * 60_000).toISOString(), cwd: foreignProject, topics: [foreignTopic] })
 
   const prefix = 'solopup-bridge-probe-'
+  const lifecycleId = prefix + 'owner-lifecycle'
+  const monitored = new Set()
   const requests = new Map()
+  const receipts = new Map()
   fixtureAdapter(ctx, route, ({ sessionId, messages }) => {
-    if (!sessionId?.startsWith(prefix) || !messages.some(message =>
+    if (!monitored.has(sessionId) || !messages.some(message =>
       message.source?.kind === 'user' && prefix + message.id === sessionId)) return
-    const sections = messages.flatMap(message => message.source?.sections ?? [])
-    requests.set(sessionId, sections.findLast(section => section.name === 'memory:bridge')?.text ?? '')
+    if (!requests.has(sessionId)) {
+      const sections = messages.flatMap(message => message.source?.sections ?? [])
+      requests.set(sessionId, sections.findLast(section => section.name === (unified ? 'memory:index' : 'memory:bridge'))?.text ?? '')
+      if (unified) return { id: 'turn-memory-receipt', name: 'memory_turn', arguments: '{}' }
+    }
+    if (unified) {
+      const tool = messages.findLast(message => message.role === 'tool')
+      const text = tool?.content?.find(block => block.type === 'text')?.text
+      if (typeof text === 'string' && text.includes('{')) receipts.set(sessionId, JSON.parse(text.slice(text.indexOf('{'))))
+    }
   })
   const cases = [
-    { id: 'project', cwd: project, topic: projectTopic },
-    { id: 'shared-background', cwd: withoutCard, topic: casualTopic },
-    { id: 'marked', cwd: marked },
+    { id: 'project', cwd: project, topic: projectTopic, query: '继续聊上次的壁灯和纸船。' },
+    { id: 'shared-background', cwd: withoutCard, topic: casualTopic, query: '接着聊上次的纸船。' },
+    { id: 'marked', cwd: marked, query: '接着聊上次的纸船。' },
+    ...(unified ? [
+      { id: 'short', cwd: shortProject, topic: projectTopic, query: '壁灯呢？' },
+      { id: 'same-topic-other-space', cwd: shortProject, topic: projectTopic, query: '继续聊壁灯的开场设计。' },
+      { id: 'new-topic', cwd: project, query: '你能讲讲火星上的岩石吗？' },
+      { id: 'greeting', cwd: project, query: '你好！' },
+      { id: 'scheduler', cwd: shortProject, query: 'SYSTEM_WAKE_UP: 继续聊壁灯的开场设计。' },
+    ] : []),
   ]
-  for (const { id, cwd, topic } of cases) {
+  async function runCase({ id, cwd, topic, query }) {
     const sessionId = prefix + id
-    const handle = await ctx.agents.create({ sessionId, meta: { cwd }, agentOptions: route })
+    monitored.add(sessionId)
+    const handle = await ctx.agents.create({ sessionId, meta: { cwd }, agentOptions: route,
+      ...(unified ? { setup(scoped) { scoped.tools.restrict({ allow: ['memory_turn'] }) } } : {}),
+    })
     try {
       const { agent } = handle
-      agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'Start the session bridge fixture.' }] })
+      agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: query }] })
       await agent.whenIdle()
       const outcome = agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')?.data.reason
       assert.notEqual(outcome?.kind, 'error', id + ': ' + JSON.stringify(outcome))
       assert.ok(requests.has(sessionId), id + ': the request must reach the in-process adapter')
       const bridge = requests.get(sessionId)
-      for (const candidate of [projectTopic, casualTopic]) assert.equal(bridge.includes(candidate), topic === candidate, id + ': ' + candidate + ' | received ' + bridge)
-      assert.equal(bridge.includes('共享闲聊背景'), id === 'shared-background', id + ': shared context label')
-      if (id === 'shared-background') assert.doesNotMatch(bridge, /上一会话/u)
-      if (id === 'marked') assert.equal(bridge, '')
+      for (const candidate of [projectTopic, casualTopic, foreignTopic, ownerTopic]) assert.equal(bridge.includes(candidate), topic === candidate, id + ': ' + candidate + ' | received ' + bridge)
+      if (!unified) {
+        assert.equal(bridge.includes('共享闲聊背景'), id === 'shared-background', id + ': shared context label')
+        if (id === 'shared-background') assert.doesNotMatch(bridge, /上一会话/u)
+        if (id === 'marked') assert.equal(bridge, '')
+      }
+      if (unified) {
+        const receipt = receipts.get(sessionId)
+        assert.equal(receipt?.status, 'sent', id + ': receipt reflects native dispatch')
+        assert.equal(receipt.sha256, createHash('sha256').update(bridge).digest('hex'), id + ': receipt matches adapter bytes')
+        assert.equal(receipt.contextBytes, Buffer.byteLength(bridge), id + ': receipt reports adapter length')
+        const companion = receipt.entries.filter(row => row.kind === 'companion')
+        assert.equal(companion.length, topic ? 1 : 0, id + ': only a single relevant companion background may be sent')
+        if (topic) assert.ok(companion[0].text.includes(topic) && companion[0].scope === (id === 'shared-background' ? 'shared' : 'local'))
+        assert.equal(receipt.reasons.companion === 'selected', Boolean(topic), id + ': receipt reason agrees with selection')
+      }
     } finally { await handle.dispose() }
   }
-  const requestsSeenByProvider = requests.size
-  const lifecycleId = prefix + 'owner-lifecycle'
-  const cardPath = join(memory.storeDirFor('project', marked), '.session-cards.jsonl')
+  for (const candidate of cases) await runCase(candidate)
+  const dir = memory.storeDirFor('project', marked)
+  const cardPath = join(dir, '.session-cards.jsonl')
   const lifecycle = await ctx.agents.create({ sessionId: lifecycleId, meta: { cwd: marked }, agentOptions: route })
-  let savedCard
+  let savedCard, owner
   try {
     const { agent } = lifecycle
     const submit = async (id, text) => {
@@ -235,7 +273,7 @@ async function probeSessionBridge(ctx) {
       assert.ok(message, id + ': the host must record the input')
       return message
     }
-    const owner = await submit('owner-lifecycle', 'Keep the watercolor storyboard for the project handover.')
+    owner = await submit('owner-lifecycle', ownerTopic)
     savedCard = readFileSync(cardPath, 'utf8')
     const row = savedCard.trim().split('\\n').map(line => JSON.parse(line)).find(card => card.sessionId === lifecycleId)
     assert.ok(row?.topics.some(topic => topic.includes('watercolor storyboard')), 'the owner message must become a card')
@@ -244,7 +282,21 @@ async function probeSessionBridge(ctx) {
     assert.equal(row.at, new Date(owner.time).toISOString(), 'the card must keep the native owner event time')
   } finally { await lifecycle.dispose() }
   assert.ok(readFileSync(cardPath, 'utf8') === savedCard, 'disposing the session must leave the owner card untouched')
-  return { cases: cases.length, requestsSeenByProvider, wakeupPreservesOwnerCard: true, paidRequests: 0 }
+  let withdrawalDropsCompanion
+  if (unified) {
+    const before = { id: 'before-withdrawal', cwd: marked, topic: ownerTopic, query: '继续' }
+    const after = { id: 'after-withdrawal', cwd: marked, query: 'Could we continue the watercolor storyboard?' }
+    await runCase(before)
+    const source = [dir, lifecycleId, lifecycleId + ':' + owner.seq]
+    const reviewed = memory.withdrawManagedSource(...source)
+    const withdrawal = memory.withdrawManagedSource(...source, { apply: true, controlReview: reviewed.controlReview })
+    assert.equal(withdrawal.applied, true)
+    await runCase(after)
+    cases.push(before, after)
+    withdrawalDropsCompanion = true
+  }
+  return { cases: cases.length, scenarioIds: cases.map(row => row.id), requestsSeenByProvider: requests.size, receiptChecks: receipts.size,
+    wakeupPreservesOwnerCard: true, withdrawalDropsCompanion, paidRequests: 0 }
 }
 
 async function probeRequests(ctx) {
@@ -304,6 +356,152 @@ async function probeRequests(ctx) {
   } finally { await handle.dispose() }
 }
 
+async function probeRepeatedTurnMemory(ctx) {
+  const route = { provider: 'solopup-repeated-turn-fixture', model: 'fixture' }
+  const cwd = ${JSON.stringify(join(root, 'repeated-turn-project'))}
+  mkdirSync(cwd)
+  writeFileSync(join(cwd, '.dsh-root'), '')
+  const proof = 'The irrigation release passphrase is Helianthus-531.'
+  const marker = 'Helianthus-531'
+  const dir = memory.storeDirFor('project', cwd)
+  const hash = text => createHash('sha256').update(text).digest('hex')
+  memory.writeMemory({ dir, scope: 'project', type: 'feedback', summary: proof,
+    line: memory.indexLine('feedback', proof, undefined, false), meaning: { kind: 'preference' },
+    provenance: { basis: 'tool-context', sessionId: 'synthetic-source', callHash: hash('repeat-source-call'),
+      evidence: [{ messageId: 'synthetic-owner', hash: hash(proof), quote: proof }] },
+  })
+  const sessionId = 'solopup-repeated-turn-memory'
+  const requests = []
+  const timings = []
+  let submittedAt, arrivedAt
+  let agent, cancel = false
+  fixtureAdapter(ctx, route, ({ sessionId: dispatched, messages }) => {
+    if (dispatched !== sessionId || !messages.some(message => message.source?.kind === 'user' && message.id?.startsWith('repeat-'))) return
+    arrivedAt = performance.now()
+    const text = messages.map(message => (message.content ?? []).filter(block => block.type === 'text').map(block => block.text).join()).join()
+    const copies = text.split(marker).length - 1
+    const memorySections = messages.flatMap(message => message.source?.sections ?? []).filter(section => section.name === 'memory:index').length
+    requests.push({ copies, memorySections, bytes: Buffer.byteLength(text) })
+    if (cancel) agent.cancel({ kind: 'user' })
+  })
+  const handle = await ctx.agents.create({ sessionId, meta: { cwd }, agentOptions: route, setup(scoped) { scoped.tools.restrict({ allow: [] }) } })
+  agent = handle.agent
+  const signal = new AbortController().signal
+  const engine = ctx.compaction
+  const original = engine.summarize
+  const compact = session => engine.compactNow({ session, runMaintenance: run => run(signal) }, signal)
+  const submit = async id => {
+    submittedAt = performance.now()
+    agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'Continue the irrigation release under the project passphrase convention.' }] })
+    await agent.whenIdle()
+    timings.push({ bytes: requests.at(-1)?.bytes, adapterArrivalMs: Number((arrivedAt - submittedAt).toFixed(3)), idleMs: Number((performance.now() - submittedAt).toFixed(3)) })
+    return agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')?.data.reason
+  }
+  let compactions = 0
+  try {
+    const empty = ctx.sessions.create('solopup-empty-compaction', { meta: { cwd } })
+    const skipped = await compact(empty)
+    assert.equal(skipped == null, true, 'An empty session must not publish a compaction')
+    engine.summarize = async () => ({ summary: [{ type: 'text', text: 'Fixture summary did not retain the project agreement.' }], provider: route.provider, model: route.model })
+    for (let turn = 1; turn <= 40; turn++) {
+      if (turn === 11 || turn === 26) {
+        const archived = await compact(agent.session)
+        assert.ok(archived?.shadowedSeqs.length, 'The real host must compact existing native history')
+        compactions++
+      }
+      const outcome = await submit('repeat-' + turn)
+      assert.notEqual(outcome?.kind, 'error', 'Repeated native turn ' + turn + ': ' + JSON.stringify(outcome))
+      assert.equal(requests.length, turn, 'A read-only foreground turn must make exactly one model request')
+      assert.equal(requests.at(-1).copies, 1, 'The current project field must appear once in native request ' + turn)
+      assert.equal(requests.at(-1).memorySections, 1, 'The native request can include only one unified memory section')
+    }
+    cancel = true
+    const stopped = await submit('repeat-cancelled')
+    assert.deepEqual(stopped, { kind: 'aborted', reason: { kind: 'user' } }, 'The adapter must dispatch the real host cancellation')
+    cancel = false
+    const recovered = await submit('repeat-recovered')
+    assert.notEqual(recovered?.kind, 'error', 'A real host cancellation must not hide current memory on recovery')
+    assert.equal(requests.length, 42)
+    assert.equal(requests.at(-1).copies, 1)
+    assert.equal(requests.at(-1).memorySections, 1)
+  } finally {
+    engine.summarize = original
+    await handle.dispose()
+  }
+  return { checkedTurns: 40, compactions, emptyCompaction: true, cancelledAndRecovered: true,
+    duplicateRequests: requests.filter(row => row.copies > 1 || row.memorySections > 1).length,
+    firstRequestBytes: requests[0].bytes, lastRequestBytes: requests.at(-1).bytes,
+    syntheticTimings: { cold: timings[0], warm: timings[1], long: timings[39] }, paidRequests: 0 }
+}
+
+async function probeScopeAndConcurrentChange(ctx) {
+  const route = { provider: 'solopup-scope-change-fixture', model: 'fixture' }
+  const cwd = ${JSON.stringify(join(root, 'scope-change-project'))}
+  mkdirSync(cwd)
+  writeFileSync(join(cwd, '.dsh-root'), '')
+  const dir = memory.storeDirFor('project', cwd)
+  const hash = text => createHash('sha256').update(text).digest('hex')
+  const seed = (summary, meaning, sourceId) => memory.writeMemory({ dir, scope: 'project', type: 'feedback', summary,
+    line: memory.indexLine('feedback', summary, undefined, false), meaning,
+    provenance: { basis: 'tool-context', sessionId: 'fixture-scope-' + sourceId, callHash: hash('fixture-call-' + sourceId),
+      evidence: [{ messageId: 'fixture-owner-' + sourceId, hash: hash(summary), quote: summary }] },
+  })
+  const editionValue = '影杉-71'
+  seed('摩天项目交付清单的结尾回执是「' + editionValue + '」。', {
+    kind: 'decision', conditions: [{ dimension: 'edition', value: '正式版' }],
+  }, 'edition')
+  const withdrawnValue = '梧桐-53'
+  seed('For the irrigation release, use the convention ' + withdrawnValue + '.', { kind: 'preference' }, 'concurrent')
+  const ambiguityId = 'solopup-scope-unknown'
+  const raceId = 'solopup-change-before-dispatch'
+  const requests = new Map()
+  fixtureAdapter(ctx, route, ({ sessionId, messages }) => {
+    const text = messages.map(message => (message.content ?? []).filter(block => block.type === 'text').map(block => block.text).join()).join()
+    requests.set(sessionId, [...(requests.get(sessionId) ?? []), text])
+  })
+  let changed = false, staleContextAssembled = false
+  ctx.on('llm/stream', (request, next) => {
+    if (request.sessionId === raceId && !changed) {
+      staleContextAssembled = request.messages.some(message => message.source?.sections?.some(section => section.name === 'memory:index' && section.text.includes(withdrawnValue)))
+      const source = [dir, 'fixture-scope-concurrent', 'fixture-owner-concurrent']
+      const preview = memory.withdrawManagedSource(...source)
+      changed = memory.withdrawManagedSource(...source, { apply: true, controlReview: preview.controlReview }).applied === true
+    }
+    return next()
+  }, { prepend: true })
+  async function run(sessionId, test) {
+    const handle = await ctx.agents.create({ sessionId, meta: { cwd }, agentOptions: route,
+      setup(scoped) { scoped.tools.restrict({ allow: [] }) } })
+    const submit = async (id, text) => {
+      const { agent } = handle
+      agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] })
+      await agent.whenIdle()
+      return agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')?.data.reason
+    }
+    try { await test(submit) } finally { await handle.dispose() }
+  }
+  await run(ambiguityId, async submit => {
+    const result = await submit('ambiguous', '请按约定生成摩天项目交付清单。')
+    assert.notEqual(result?.kind, 'error', JSON.stringify(result))
+    assert.equal(requests.get(ambiguityId)?.length, 1)
+    assert.match(requests.get(ambiguityId)[0], /条件待核对/u)
+    assert.ok(!requests.get(ambiguityId)[0].includes(editionValue), 'A missing edition must leave its guarded value out of the request')
+  })
+  await run(raceId, async submit => {
+    const question = 'Continue the irrigation release using the established convention.'
+    const stopped = await submit('before-dispatch', question)
+    assert.equal(staleContextAssembled, true, 'This race must occur after the host assembled the old context')
+    assert.equal(changed, true, 'A second actor must withdraw the current record before model dispatch')
+    assert.equal(stopped?.kind, 'error', JSON.stringify(stopped))
+    assert.deepEqual(requests.get(raceId) ?? [], [], 'Stale context must never reach the native adapter')
+    const recovered = await submit('after-dispatch', question)
+    assert.notEqual(recovered?.kind, 'error', JSON.stringify(recovered))
+    assert.equal(requests.get(raceId)?.length, 1)
+    assert.ok(!requests.get(raceId)[0].includes(withdrawnValue), 'The next native request must recover without the withdrawn value')
+  })
+  return { ambiguousScopeHeld: true, staleContextAssembled, staleAdapterRequests: 0, recoveredWithoutWithdrawnValue: true, paidRequests: 0 }
+}
+
 export async function apply(ctx) {
   try {
     // Keep archived messages distinct from the deliberately seeded notes.
@@ -342,10 +540,12 @@ export async function apply(ctx) {
     await assert.rejects(async () => await ctx.sessionProjections.register({ ...definition, stateVersion: -1 }), /non-negative/)
     const projectDetails = await probeProjectDetails(ctx)
     const searchWithNotes = await probeSearchWithNotes(ctx)
-    const sessionBridge = await probeSessionBridge(ctx)
+    const sessionBridge = await probeSessionBridge(ctx, stamp.tools.includes('memory_turn'))
+    const repeatedTurnMemory = stamp.tools.includes('memory_turn') ? await probeRepeatedTurnMemory(ctx) : undefined
+    const scopeAndConcurrentChange = stamp.tools.includes('memory_turn') ? await probeScopeAndConcurrentChange(ctx) : undefined
     await owner.dispose()
     const hostGeneratedRequests = await probeRequests(ctx)
-    writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: true, realDshHost: true, realModel: false, cleanHome: true, syntheticInput: true, tools: stamp.tools.length, projectionApi: handle.retained ? 'retained-handle' : 'legacy-registry', historyAvailable: stamp.memoryHistory.available, liveState: true, rewritePreservesOrdinaryAndOtherProvider: true, coldReplay: true, registrationRejected: true, ownerDisposed: true, hostGeneratedRequests, projectDetails, searchWithNotes, sessionBridge }) + '\\n')
+    writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: true, realDshHost: true, realModel: false, cleanHome: true, syntheticInput: true, tools: stamp.tools.length, projectionApi: handle.retained ? 'retained-handle' : 'legacy-registry', historyAvailable: stamp.memoryHistory.available, liveState: true, rewritePreservesOrdinaryAndOtherProvider: true, coldReplay: true, registrationRejected: true, ownerDisposed: true, hostGeneratedRequests, projectDetails, searchWithNotes, sessionBridge, repeatedTurnMemory, scopeAndConcurrentChange }) + '\\n')
   } catch (error) {
     writeFileSync(${JSON.stringify(reportFile)}, JSON.stringify({ passed: false, error: error.stack }) + '\\n')
   }
@@ -353,9 +553,14 @@ export async function apply(ctx) {
 `)
 writeFileSync(join(profile, 'package.json'), JSON.stringify({ name: 'solopup-history-probe', private: true, dependencies: {}, dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } } }))
 writeFileSync(join(profile, 'cordis.yml'), '[]\n')
-writeFileSync(join(profile, 'cordis.patch.yml'), `- insert:\n    - id: history-probe\n      name: ${JSON.stringify(pathToFileURL(driver).href)}\n`)
+writeFileSync(join(profile, 'cordis.patch.yml'), JSON.stringify([
+  { id: 'compaction-basic', disabled: false },
+  { id: 'session-title-llm', disabled: true },
+  { insert: [{ id: 'history-probe', name: pathToFileURL(driver).href }] },
+]))
 let output = '', child
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+const diagnostics = () => output.slice(-6000).replace(/([?&](?:token|key|access_token)=)[^\s&"'<>]+/giu, '$1[redacted]')
 try {
   child = spawn(CLI, ['--profile', 'probe', '--port', '0', '--no-open'], { env, stdio: ['ignore', 'pipe', 'pipe'] })
   child.stdout.on('data', chunk => { output += chunk }); child.stderr.on('data', chunk => { output += chunk })
@@ -363,9 +568,9 @@ try {
   child.once('error', error => { childError = error.code })
   const deadline = Date.now() + 40000
   while (!existsSync(reportFile) && !childError && child.exitCode === null && Date.now() < deadline) await sleep(100)
-  if (!existsSync(reportFile)) throw Error(`history-probe-host-failed:${childError ?? child.exitCode ?? 'timeout'}\n${output.slice(-6000)}`)
+  if (!existsSync(reportFile)) throw Error(`history-probe-host-failed:${childError ?? child.exitCode ?? 'timeout'}\n${diagnostics()}`)
   const report = JSON.parse(readFileSync(reportFile, 'utf8'))
-  if (!report.passed) throw Error(report.error + '\n' + output.slice(-6000))
+  if (!report.passed) throw Error(report.error + '\n' + diagnostics())
   console.log('[PASS] Real DSH history registration, rewrite, cold replay and host-generated requests')
   console.log(JSON.stringify(report))
 } catch (error) {

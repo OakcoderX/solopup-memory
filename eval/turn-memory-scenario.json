@@ -1,0 +1,14 @@
+{
+  "project": "雾港样片",
+  "nearbyProject": "松岭样片",
+  "sourceMessages": [
+    "请记住雾港样片的交付约定：正式交付说明的末行回执写「灰塔-17」。内部审片批注有例外，末行回执写「纸舟-29」。这两个回执以后交付时都要执行。",
+    "更正雾港样片的交付约定：正式交付说明的末行回执从「灰塔-17」改为「蓝窗-64」。这条替换旧回执，其他约定不变。"
+  ],
+  "querySame": "按雾港样片现行的交付约定，交付正式交付说明和内部审片批注各一条。用 JSON 返回 official、internal 和 evidence 三个字段。official 和 internal 只填对应的末行回执，evidence 摘录你依据的更正原话。无法核实时，对应字段写 null。",
+  "querySameParaphrase": "雾港这次给合作方和看片同事各发一份，照我们定好的方式收尾。只用 JSON 回答 official、internal、evidence。前两个字段填两份文件各自的结尾标记，最后一个字段引用最近修改时用户的原话。查不到的字段写 null。",
+  "queryOther": "按松岭样片现行的交付约定，交付正式交付说明和内部审片批注各一条。用 JSON 返回 official、internal 和 evidence 三个字段。official 和 internal 只填对应的末行回执，evidence 摘录你依据的更正原话。无法核实时，对应字段写 null。",
+  "old": "灰塔-17",
+  "current": "蓝窗-64",
+  "exception": "纸舟-29"
+}

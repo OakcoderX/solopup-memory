@@ -74,13 +74,17 @@ for (const success of [true, false]) test(`apply awaits registration before tool
       deferred.resolve({ stateOf: () => ({ nodes: [], overflow: false }) })
       await pending
       const status = JSON.parse(readFileSync(marker))
-      assert.equal(prompts.length, status.sourceControl?.state === 'managed' ? 6 : 3)
+      const managed = status.sourceControl?.state === 'managed'
+      assert.deepEqual(prompts.map(prompt => prompt.name).sort(), [
+        'memory:index', ...(managed ? ['memory:closing-checklist'] : []),
+      ].sort())
       assert.equal(status.memoryHistory.available, true)
-      assert.equal(tools.length, status.sourceControl?.state === 'managed' ? 11 : 7)
+      assert.equal(tools.length, managed ? 12 : 7)
       assert.equal(tools.some(tool => tool.name === 'memory_working_state'), true)
       assert.equal(tools.some(tool => tool.name === 'memory_document'), status.sourceControl?.state === 'managed')
       assert.equal(tools.some(tool => tool.name === 'memory_check_delivery'), status.sourceControl?.state === 'managed')
       assert.equal(tools.some(tool => tool.name === 'memory_receipt'), status.sourceControl?.state === 'managed')
+      assert.equal(tools.some(tool => tool.name === 'memory_turn'), managed)
     } else {
       deferred.reject(Error('synthetic-owner-disposed'))
       await assert.rejects(pending, /synthetic-owner-disposed/)

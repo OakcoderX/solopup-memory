@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.0-dev.4
+
+- Compose current rules, working state and relevant handover into one bounded native DSH context. Keep exact sources available on demand.
+- Add `memory_turn` to explain the memory sent into an observed request. Recheck workspace and authority before showing the receipt.
+- Retire old daily, continuity and handover prompt sections through native history reconciliation while preserving other plugins’ sections and original session logs.
+
 ## 0.31.0-dev.3
 
 - Keep each handover card's original owner-message time. A wakeup-only turn or disposal does not rewrite a card that has already been saved.
