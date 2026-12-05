@@ -11,7 +11,9 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 # 养大肥鱼：它的日常，和你交代的事，分开记
 
-**当前稳定版：0.29.0。** [快速上手](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.29.0)。复现时请固定版本。
+**历史复现版：0.29.0。** [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.29.0)。复现本文请固定这个版本。
+
+**新安装请用稳定版 0.30.0。** [快速上手](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [npm 0.30.0](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [GitHub Release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)。
 
 你可以让鱼自己逛 B 站，但它转一圈回来，不该把后台通知当成你今天交代的事。你随口说「今天在挑片」，和你明确说「这个项目以后只挑十分钟以内的片」，也不是同一回事。
 
@@ -28,6 +30,8 @@ SoloPup Memory 0.29 把两类信息分开：工作区小记标着今天、昨天
 ## 我的鱼已经装了插件，还能试吗？
 
 [0.29.0 桌面验收回执](https://github.com/OakcoderX/solopup-memory/releases/download/v0.29.0/desktop-acceptance.json)记录了 macOS、DSH 0.2.2-rc.3 上的分项测试：`dsh-bili-whale` 和 `dsh-dafeiyu` 通过启动配置检查，未做 B 站在线操作；`dsh-soul` 另有使用 DeepSeek Flash 的真实会话测试。Super Agent 未在本版重新验收。`dsh-fish-memory` 和 SoloPup 共用同一个 `memory` 槽，同一份 DSH 配置只启用一个，切换前先备份。QQ、桌宠和 B 站原有记忆不接管、不导入。
+
+以下命令仅用于复现 0.29.0 的历史测试：
 
 ```sh
 dsh plugin --profile desktop add solopup-memory@0.29.0 --ignore-scripts
