@@ -28,6 +28,17 @@ dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 
 用空白项目，把代号从「纸鲸」明确改成「蓝纸鲸」；等写入确认后，新开会话，检查是否能答出新值并指出原话。换到另一个空白项目，确认不会把「蓝纸鲸」当成那里的约定。请在 [#12](https://github.com/OakcoderX/solopup-memory/issues/12) 标注 A 或 B、版本，以及**导入／加载、写入、召回、出处、隔离**哪些通过、失败或未测。助手只说「记住了」不算写入确认；不用上传真实聊天、记忆库、路径、账号或密钥。
 
+**怎么判断卡在哪一步？** 安装列表有包，不等于引擎已加载；先看 `memory_status` 能否报告 0.30.0。明确请助手记住改名，等到 `memory_write` 返回已记录，而不是仅提出待审建议。再开新会话问：「这个项目的代号是什么？请指出你依据的那句原话。」只答对名字却说不清出处，就把「召回」和「出处」分开记。若前一步没通过，后面的项目填「未测」，不要当成召回失败。
+
+复制这份回报模板到招测帖即可（仍然只用虚构测试）：
+
+```text
+模式：A 远程 / B Android 本机
+DSH Go / DSH / SoloPup 版本：
+导入（仅 B）、加载、写入、召回、出处、隔离：各填通过 / 失败 / 未测
+第一个卡住的步骤（可选，不贴日志或私人数据）：
+```
+
 ## English
 
 [SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) is an open-source text memory plugin for DSH. Can a new chat recall a corrected project rule and point to the source? You can try the fictional test below. The [dshfind index](https://api.dshfind.com/market/dsh-index.json) lists 0.30.0. DSH Go 1.6.1 reads this index for its All tab. A listing in the index is not an on-device test or approval of [official market PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277), which is still pending.
@@ -53,3 +64,14 @@ Do not enable another plugin that uses the `memory` slot (such as `dsh-fish-memo
 ### Three-minute test
 
 In a blank project, record “paper whale” as the codename, correct it to “blue paper whale,” and confirm the write. In a new chat, check whether it recalls the correction and cites the original wording. A different blank project should not inherit the codename. Tell us in [#12](https://github.com/OakcoderX/solopup-memory/issues/12) whether you used A or B, your versions, and which of **import/load, write, recall, source, and isolation** passed, failed, or were not tested. An assistant saying it remembered something does not confirm a write. Please do not share personal chats, stored memories, paths, accounts, or secrets.
+
+**Where did the test stop?** An installed package is not proof that the engine loaded it. First check that `memory_status` reports 0.30.0. Explicitly ask the assistant to remember the correction and wait for `memory_write` to report that it was recorded, not just proposed. Then open a new chat and ask: “What is this project’s codename? Which original message supports it?” If the name is right but the source is missing, report recall and attribution separately. If an earlier step fails, mark later steps “not tested,” not “recall failed.”
+
+Copy this report template into the test issue. Please use only the fictional test:
+
+```text
+Mode: A remote / B local Android
+DSH Go / DSH / SoloPup versions:
+Import (B only), load, write, recall, source, isolation: pass / fail / not tested
+First step that did not work (optional, no logs or private data):
+```
