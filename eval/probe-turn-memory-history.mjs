@@ -34,7 +34,8 @@ const driver = join(root, 'driver.mjs')
 writeFileSync(driver, `
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
-import { memoryContextProjection, setupMemoryHistory } from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
+import * as memoryHistory from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
+const { memoryContextProjection, setupMemoryHistory, registerMemoryContext, RETAINED_CONTEXT_NAME } = memoryHistory
 
 export const name = 'solopup-history-upgrade'
 export const inject = ['agents','llm','sessionProjections','systemPrompt','workingDirectory','tools','compaction','sessions']
@@ -54,12 +55,18 @@ export async function apply(ctx) {
       const run = stress.get(request.sessionId)
       if (run) {
         const sections = request.messages.flatMap(message => message.source?.sections ?? [])
+        const latest = request.messages.findLast(message=>message.source?.kind==='runtime-context')?.source.sections ?? []
         const memory = sections.filter(section => section.name === 'memory:index')
+        const markers = sections.filter(section=>section.name===RETAINED_CONTEXT_NAME)
         const content = request.messages.flatMap(message => message.content).filter(block => block.type === 'text')
         const owner = request.messages.find(message => message.source?.kind === 'user' && message.id === run.owner.id)
         run.requests.push({
           copies: memory.length,
           ownedContextBytes: memory.reduce((bytes, section) => bytes + Buffer.byteLength(section.text), 0),
+          retainedMarkerCount: markers.length,
+          retainedMarkerBytes: markers.reduce((bytes,section)=>bytes+Buffer.byteLength(section.text),0),
+          latestHasCurrentSection: latest.some(section=>section.name==='memory:index'),
+          latestHasRetentionMarker: latest.some(section=>section.name===RETAINED_CONTEXT_NAME),
           totalTextBytes: content.reduce((bytes, block) => bytes + Buffer.byteLength(block.text), 0),
           currentOnly: memory.every(section => section.text === run.current),
           containsWithdrawn: run.current !== run.previous && content.some(block => block.text.includes(run.previous)),
@@ -80,8 +87,9 @@ export async function apply(ctx) {
     const sessionId = 'solopup-upgrade-history-fixture'
     let current = 'current compact index'
     let foreign = 'foreign initially assembled'
+    let initialScope
     agentHandle = await ctx.agents.create({sessionId, agentOptions:route, setup(scope) {
-      scope.systemPrompt.context({name:'memory:index',order:30,required:false,interpolate:false,text:()=>current})
+      initialScope = scope
       scope.systemPrompt.context({name:'fixture:dynamic',order:31,required:false,interpolate:false,text:()=>foreign})
       scope.tools.restrict({allow:[]})
     }})
@@ -109,7 +117,13 @@ export async function apply(ctx) {
       const { copies, ownedContextBytes } = row
       const target = stress.get(row.session.id)?.receipts ?? receipts
       target.push({copies, ownedContextBytes})
-    },undefined,{pinSessionPrefix:true,retiredSections:retired,verifyEmptyRequests:true})
+    },undefined,{pinSessionPrefix:true,retiredSections:retired,verifyEmptyRequests:true,retainCurrent:true})
+    const addOwnedContext = (scope, text) => {
+      const definition = {name:'memory:index',order:30,required:true,interpolate:false,text}
+      if (typeof registerMemoryContext === 'function') registerMemoryContext(scope,definition,history)
+      else scope.systemPrompt.context(definition)
+    }
+    addOwnedContext(initialScope,()=>current)
     assert.equal(history.available,true)
     const submit = async (id,text, expected='completed')=>{
       agent.followup({id,role:'user',source:{kind:'user'},content:[{type:'text',text}]})
@@ -139,7 +153,7 @@ export async function apply(ctx) {
 
     let revoked = false
     ctx.on('llm/stream',(request,next)=>{
-      if (request.sessionId === sessionId && request.messages.some(message=>message.id==='late-revision')) {
+      if (!revoked && request.sessionId === sessionId && request.messages.some(message=>message.id==='late-revision')) {
         current = ''
         revoked = true
       }
@@ -180,12 +194,12 @@ export async function apply(ctx) {
     assert.equal(emptyCompaction == null,true)
     engine.summarize = async () => ({ summary: [{ type:'text', text:'Synthetic legal summary without project agreements.' }], ...route })
     try {
-      for (const variant of ['update-before-step','update-at-request','alternating-stable-and-dynamic']) {
+      for (const variant of ['update-before-step','update-at-request','alternating-stable-and-dynamic','no-foreign-changes']) {
         const id = 'solopup-foreign-stress-'+variant
         const run = { current:'fixed agreed marker before withdrawal', previous:'fixed agreed marker before withdrawal', foreign:'foreign initial marker', requests:[], receipts:[] }
         stress.set(id,run)
         const handle = await ctx.agents.create({ sessionId:id, agentOptions:route, setup(scope) {
-          scope.systemPrompt.context({name:'memory:index',order:30,required:false,interpolate:false,text:()=>run.current})
+          addOwnedContext(scope,()=>run.current)
           scope.systemPrompt.context({name:'fixture:dynamic',order:31,required:false,interpolate:false,text:()=>run.foreign})
           scope.tools.restrict({allow:[]})
         } })
@@ -226,11 +240,16 @@ export async function apply(ctx) {
             assert.ok(request.currentOnly && !request.containsWithdrawn && request.foreignPreserved && request.ownerPreserved,JSON.stringify({variant,round,request}))
             assert.equal(request.copies,verified.copies)
             if (verified.ownedContextBytes !== undefined) assert.equal(verified.ownedContextBytes,request.ownedContextBytes)
-            if (run.current) assert.ok(request.copies >= 1)
+            if (run.current) {
+              assert.ok(request.copies >= 1)
+              if (history.retainsCurrent) assert.ok(request.latestHasCurrentSection || request.latestHasRetentionMarker)
+            }
             else assert.equal(request.copies,0)
           }
           runs.push({variant,turns:run.requests.length,duplicateRequests:run.requests.filter(row=>row.copies>1).length,
             maxCopies:Math.max(...run.requests.map(row=>row.copies)),
+            firstRequestBytes:run.requests[0].totalTextBytes,lastRequestBytes:run.requests.at(-1).totalTextBytes,
+            totalRetainedMarkerBytes:run.requests.reduce((total,row)=>total+row.retainedMarkerBytes,0),
             rounds:run.requests.map((row,index)=>({round:index+1,...row}))})
         } finally {
           disposeRequest()
@@ -239,9 +258,28 @@ export async function apply(ctx) {
         }
       }
     } finally { engine.summarize = original }
+    let changedAfterCompaction
+    if (history.retainsCurrent) {
+      const oldAgreement = 'obsolete synthetic agreement after compacted history'
+      current = oldAgreement
+      await submit('before-copy-summary','Run a project check prior to compaction.')
+      engine.summarize = async () => ({summary:[{type:'text',text:'Historical writing: '+oldAgreement}],...route})
+      try { assert.ok((await compact(session))?.shadowedSeqs.length) }
+      finally { engine.summarize = original }
+      current = 'new explicitly valid agreement after compacted history'
+      await submit('after-copy-summary','Do a new project check using the valid agreement.')
+      const visible = output.at(-1)
+      const owned = visible.flatMap(message => message.source?.sections ?? []).filter(section=>section.name==='memory:index')
+      const oldInCheckpoint = visible.some(message=>message.source?.kind==='compact-checkpoint'
+        && message.content.some(block=>block.text?.includes(oldAgreement)))
+      assert.deepEqual(owned.map(section=>section.text),[current])
+      assert.equal(oldInCheckpoint,true)
+      changedAfterCompaction = { currentCanonicalCopies:owned.length, staleCanonicalCopies:0,
+        deterministicSummaryCopiedOldLiteral:oldInCheckpoint, actualDeliveryModelVerified:false }
+    }
     const singleCopyGate = { passed: foreignRefreshCopies === 1 && runs.every(run=>run.duplicateRequests===0),
-      officialCompactions:3, emptyCompaction:true, preDispatchCancels:3, runs }
-    writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:retired.includes('memory:closing-checklist'),foreignPreserved:true,rawPreserved:true,foreignRefreshCopies,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,receipts,adapterRequests:output.length,singleCopyGate}))
+      officialCompactions:runs.length, emptyCompaction:true, preDispatchCancels:runs.length, runs }
+    writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:retired.includes('memory:closing-checklist'),foreignPreserved:true,rawPreserved:true,foreignRefreshCopies,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,receipts,adapterRequests:output.length,singleCopyGate,changedAfterCompaction}))
   } catch (error) { writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:false,error:error.stack})) }
   finally { await agentHandle?.dispose() }
 }

@@ -4,6 +4,8 @@ import { optionalService } from './host-services.mjs'
 
 export const MEMORY_CONTEXT_NAME = 'memory:index'
 export const DAILY_CONTEXT_NAME = 'memory:daily'
+export const RETAINED_CONTEXT_NAME = 'memory:retained-version'
+export const RETAINED_CONTEXT_TEXT = 'SoloPup 本空间可见记忆仍有效。'
 const ownedName = name => name === MEMORY_CONTEXT_NAME || name === DAILY_CONTEXT_NAME
 const RETIRABLE_CONTEXTS = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol', 'memory:closing-checklist']
 const noRetiredSections = Object.freeze([])
@@ -137,8 +139,57 @@ export function assertCurrentMemoryRequest(messages,currentText, renderDaily = (
   return contexts.filter(context => context.memory).length
 }
 
+/** One native slot for the payload and a data-free continuation across shared reminders. */
+export function registerMemoryContext(ctx, definition, history) {
+  if (typeof history?.retainsCurrent !== 'function') return ctx.systemPrompt.context(definition)
+  const assemblies = new WeakMap()
+  const slots = (assembly, slot) => {
+    const scoped = typeof assembly === 'object' && assembly !== null
+    const cached = scoped ? assemblies.get(assembly) : undefined
+    if (cached && cached.slot !== slot) {
+      assemblies.delete(assembly)
+      return cached.current[slot]
+    }
+    const text = definition.text(assembly)
+    const retained = history.retainsCurrent(assembly?.agent?.session, text)
+    const current = { payload: retained ? '' : text, marker: retained ? RETAINED_CONTEXT_TEXT : '' }
+    if (scoped) assemblies.set(assembly,{slot,current})
+    return current[slot]
+  }
+  ctx.systemPrompt.context({ ...definition, text: assembly => slots(assembly,'payload') })
+  ctx.systemPrompt.context({ ...definition, name: RETAINED_CONTEXT_NAME, order: definition.order + 0.1,
+    interpolate: false, text: assembly => slots(assembly,'marker') })
+}
+
+function hasRetainedCurrent(session, currentText, retiredSections, stateOf) {
+  if (!currentText || typeof session?.deriveMessages !== 'function') return false
+  const state = stateOf(session)
+  if (!state || state.overflow) return false
+  // The projection tracks active native section events, including replacements and compaction.
+  const messages = typeof session.eventAt === 'function'
+    ? state.nodes.map(row=>session.eventAt(row.seq)?.data)
+    : session.deriveMessages()
+  let existing = false
+  for (const message of messages) {
+    const snapshot = ownedSnapshot(message, retiredSections)
+    if (!snapshot?.memory) continue
+    if (existing || snapshot.retired || snapshot.memory.text !== currentText) return false
+    existing = true
+  }
+  return existing
+}
+
+function assertRetainedContext(messages, currentText, copies) {
+  const latest = messages.findLast(message => message.source?.kind === 'runtime-context')
+  const sections = latest?.source.sections
+  const acknowledged = sections?.some(section =>
+    (section.name === MEMORY_CONTEXT_NAME && section.text === currentText) ||
+    (section.name === RETAINED_CONTEXT_NAME && section.text === RETAINED_CONTEXT_TEXT))
+  if (copies !== 1 || !acknowledged) fail('memory-context-retention-invalid')
+}
+
 export function setupMemoryHistory(ctx,render,onVerifiedRequest,renderDaily, {
-  pinSessionPrefix = false, retiredSections = noRetiredSections, verifyEmptyRequests = false,
+  pinSessionPrefix = false, retiredSections = noRetiredSections, verifyEmptyRequests = false, retainCurrent = false,
 } = {}) {
   const projections = optionalService(ctx, 'sessionProjections')
   if(typeof projections?.register!=='function')return{available:false,observe:()=>{}}
@@ -154,12 +205,12 @@ export function setupMemoryHistory(ctx,render,onVerifiedRequest,renderDaily, {
       ? session=>handle.stateOf(session)
       : typeof projections.stateOf==='function'
         ? session=>projections.stateOf(session,HISTORY_PROJECTION_KEY)
-        : undefined, onVerifiedRequest,renderDaily,{pinSessionPrefix, retiredSections:retired, verifyEmptyRequests})
+        : undefined, onVerifiedRequest,renderDaily,{pinSessionPrefix, retiredSections:retired, verifyEmptyRequests, retainCurrent})
   }
   return typeof registration?.then==='function'?Promise.resolve(registration).then(ready):ready(registration)
 }
 
-function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily,{pinSessionPrefix, retiredSections, verifyEmptyRequests}) {
+function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily,{pinSessionPrefix, retiredSections, verifyEmptyRequests, retainCurrent}) {
   if(!stateOf)fail('memory-context-reader-unavailable')
   const sessions=new Map()
   const foregroundSignals=new WeakMap()
@@ -196,6 +247,7 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily,{
         const old = snapshots.find(snapshot => snapshot.daily)?.daily.text
         return pinSessionPrefix && text && old && snapshots.every(snapshot => !snapshot.memory || snapshot.memory.text === text) && daily.includes(old) ? old : daily
       }, retiredSections)
+      if (retainCurrent && foreground && text) assertRetainedContext(request.messages, text, copies)
       const verified = (copies && text && rules) || (foreground && !text)
       if (verified && (!verifyEmptyRequests || foreground) && !request.signal?.aborted) {
         const sha256 = createHash('sha256').update(text).digest('hex')
@@ -205,7 +257,7 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily,{
     }
     return next()
   })
-  return{available:true,observe(session,cwd){
+  return{available:true,...(retainCurrent ? {retainsCurrent:(session,text)=>hasRetainedCurrent(session,text,retiredSections,stateOf)} : {}),observe(session,cwd){
     if(!session)return
     sessions.set(session.id,{ref:new WeakRef(session),cwd})
   }}

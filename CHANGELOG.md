@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0-dev.7
+
+- Internal milestone toward 0.32.0. Keep one copy of the current workspace memory when DSH refreshes other context. Preserve the existing native memory section format and verify it again before dispatch.
+- Verify each live delivery against the native request and both workspace inventories. Run isolated cases with one explicitly authorized DSH test account.
+
 ## 0.31.0-dev.6
 
 - Internal milestone toward 0.32.0. Use `/memory-turn pause` and `/memory-turn resume` to control optional conversation context for the current session. Project agreements still apply.

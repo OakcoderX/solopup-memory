@@ -45,6 +45,8 @@ if (live) assert.ok(upstreamKey?.length >= 12 && !/\s/.test(upstreamKey), 'DeepS
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'solopup-desktop-continuity-')))
 const env = { ...probeEnvironment(base), SOLOPUP_CONTINUITY_FIXTURE_KEY: 'fixture-only' }
 const home = env.DSH_HOME
+const electronProfile = join(base, 'electron')
+const desktopFatal = join(base, 'desktop-fatal.log')
 const fixtureRows = fixtureData.map(fixture => ({
   ...fixture, cwd: join(base, fixture.workspace), id: 'session-' + randomUUID(),
 }))
@@ -52,7 +54,7 @@ const report = {
   passed: false,
   frontend: gui ? 'native Electron desktop' : desktopWeb ? 'Desktop Electron host built-in web UI' : 'SDK via installed Desktop Electron',
   model: live ? 'DeepSeek Flash' : 'deterministic provider',
-  synthetic: true, isolatedHome: true, prompt, seed: [], providerRequests: [], runs: [],
+  synthetic: true, isolatedHome: true, prompt, seed: [], providerRequests: [], runs: [], phase: 'seed',
 }
 let host
 let server
@@ -121,10 +123,13 @@ async function until(read, ms) {
   while (Date.now() < expires) {
     const value = read()
     if (value) return value
-    if (host?.child.exitCode !== null) throw Error('host exited: ' + host?.logs())
+    if (host && (host.child.exitCode !== null || host.child.signalCode !== null)) {
+      const status = host.child.signalCode ?? host.child.exitCode
+      throw Error(`DSH host exited (${status}) during ${report.phase}: ${host.logs()}`)
+    }
     await sleep(200)
   }
-  throw Error('Timed out waiting for DSH evidence: ' + (host?.logs() ?? 'startup'))
+  throw Error(`Timed out waiting for DSH evidence during ${report.phase}: ${host?.logs() ?? ''}`)
 }
 
 const baseBundle = '@deepseek-ai/dsh-base'
@@ -346,6 +351,7 @@ try {
   }
   report.hostVersion = command('/usr/libexec/PlistBuddy', ['-c', 'Print CFBundleShortVersionString', join(application, 'Contents/Info.plist')])
   await seed()
+  report.phase = 'install'
   const url = await startProvider()
   const active = gui ? 'desktop' : 'continuity-acceptance'
   profile(active, [baseBundle, interactive ? webBundle : sdkBundle],
@@ -357,10 +363,11 @@ try {
   const profilePath = join(home, 'profiles', active, 'package.json')
   assert.ok(json(profilePath).dsh.profile.bundles.includes(pluginName))
 
+  report.phase = 'load-candidate'
   if (gui) {
-    const guiEnv = { ...env, CFFIXED_USER_HOME: env.HOME, DSH_DESKTOP_DIAGNOSTIC_FILE: join(base, 'desktop-fatal.log') }
+    const guiEnv = { ...env, CFFIXED_USER_HOME: env.HOME, DSH_DESKTOP_DIAGNOSTIC_FILE: desktopFatal }
     delete guiEnv.ELECTRON_RUN_AS_NODE
-    host = launch(executable, ['--user-data-dir=' + join(base, 'electron')], guiEnv)
+    host = launch(executable, ['--user-data-dir=' + electronProfile], guiEnv)
   } else if (desktopWeb) {
     host = launch(cli, ['--profile', active, '--port', '0', '--no-open'])
   } else {
@@ -372,6 +379,7 @@ try {
     return Array.isArray(stamp.tools) && stamp
   }, 45_000)
   assert.ok(report.plugin.tools.includes('memory_continue'), 'candidate continuity tool missing')
+  report.phase = 'deliver'
   if (interactive) {
     const url = desktopWeb ? await until(() => /^dsh web: (http:\/\/127\.0\.0\.1:\d+\/\?token=[A-Za-z0-9_-]+)$/mu.exec(host.logs())?.[1], 20_000) : undefined
     console.log(JSON.stringify({ phase: 'gui-ready', pid: host.child.pid, workspaces: fixtureRows.map(row => row.cwd), prompt, url }))
@@ -403,10 +411,18 @@ try {
     'project-first zero-hit fallback missing from persisted audit')
   }
   report.passed = true
+  report.phase = 'complete'
 } catch (error) {
   report.error = redact(error.message)
   process.exitCode = 1
 } finally {
+  if (gui) report.desktopStartup = {
+    electronProfileCreated: existsSync(electronProfile),
+    candidateLoaded: existsSync(marker),
+    nativeFatalDiagnostic: existsSync(desktopFatal),
+    exitCode: host?.child.exitCode ?? null,
+    signal: host?.child.signalCode ?? null,
+  }
   if (host) await host.close()
   if (server) { server.closeAllConnections(); await new Promise(done => server.close(done)) }
   const auditPath = join(home, 'memory', '.audit.jsonl')

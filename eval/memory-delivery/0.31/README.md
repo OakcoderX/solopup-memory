@@ -20,7 +20,14 @@ node eval/memory-delivery/0.31/run.mjs --synthetic --package "$DEV3_TGZ" --sha25
 
 规划模式在本地生成 12 题任务、输入哈希及宿主步骤。合成模式启动官方 DSH 和确定性适配器，实际执行生命周期并写 `synthetic-smoke.json`。其成功响应始终记为 0 个真实响应。复测小组可重复传入 `--case ID`。自动捕获和 Dream 在两组均关闭，普通用户回合仍通过模型自行调用原生记忆工具，写入涉及的原生后台验证仍计成本。
 
-真实执行要求已授权的官方 Flash 路线预检成功。为每个题目准备独立的原生验收 Home，使用早已登录的测试账号及自身 `profiles` 目录，起始记忆库为空。用 JSON 将题目 ID 映射到 Home 绝对路径。开发候选和 dev.3 需要不同的 Home。运行器为每题新建临时空配置，使用原生账户读出，不拷贝账户文件。模型路由和请求预算由边界检查限制。异常或通道失败产生未完成回执，停止本批。每批输出目录须为新路径。
+真实执行要求已授权的官方 Flash 路线预检成功。可以用 `--authorization-home` 指向一个已登录的隔离 DSH 测试 Home。官方 DSH 从该处的原生授权库读取账户，运行器为每题生成全新的会话与记忆 Home。两组可以串行共用同一隔离授权 Home。授权内容由原生服务管理，运行器不拷贝或导出账户文件，日常 DSH Home 不用于测试。
+
+```sh
+node eval/memory-delivery/0.31/run.mjs --live --package "$DEV3_TGZ" --sha256 "$DEV3_SHA" --out "$DEV3_RESULTS" --authorization-home "$ISOLATED_DSH_HOME" --preflight "$AVAILABLE_RECEIPT"
+node eval/memory-delivery/0.31/run.mjs --live --package "$CANDIDATE_TGZ" --sha256 "$CANDIDATE_SHA" --out "$CANDIDATE_RESULTS" --authorization-home "$ISOLATED_DSH_HOME" --preflight "$AVAILABLE_RECEIPT"
+```
+
+也可以继续使用 `--home-map`，用 JSON 将每个题目 ID 映射到各自已经登录、记忆库为空的验收 Home。开发候选和 dev.3 使用不同的映射。每批输出目录须为新路径，异常或通道失败会产生未完成回执并停止该批。
 
 ```sh
 node eval/memory-delivery/0.31/run.mjs --live --package "$DEV3_TGZ" --sha256 "$DEV3_SHA" --out "$DEV3_RESULTS" --home-map "$DEV3_HOMES" --preflight "$AVAILABLE_RECEIPT"
@@ -31,16 +38,16 @@ node eval/memory-delivery/0.31/run.mjs --live --package "$CANDIDATE_TGZ" --sha25
 
 每个测试组的数据根目录保存 `arm.json`，使用 `suiteSha256`（`cases.json` 原始字节 SHA-256）、`packageSha256`（已安装归档的 64 位小写十六进制 SHA-256）、`model`、`host` 和 `route`。`route` 是宿主实际采用的 `{ provider, model }` 路由标识，两项均需填入。每题目录名是其 `id`，产物在 `<id>/workspaces/<primary|neighbor>/`。
 
-题目原始回执是 `<id>/receipt.json`，包括 `mode`（`live` 或 `synthetic`）、`status`、`model`、`host`、`route`、`packageSha256`、`successfulModelResponses`、`querySha256`（`query` 的 UTF-8 SHA-256）、`setupSha256`（`JSON.stringify(setup)` 的 UTF-8 SHA-256）。真实题逐题记录宿主观测到的路由及所用归档的指纹，两者应与 `arm.json` 一致。可另记录 `usage.inputTokens`、`usage.cachedInputTokens`、`usage.backgroundTokens` 和 `elapsedMs`。响应正文、完整消息记录和凭证不出现在结果中。
+题目原始回执是 `<id>/receipt.json`，包括 `mode`（`live` 或 `synthetic`）、`status`、`model`、`host`、`route`、`packageSha256`、`successfulModelResponses`、`querySha256`（`query` 的 UTF-8 SHA-256）、`setupSha256`（`JSON.stringify(setup)` 的 UTF-8 SHA-256），以及原生观测的 `requests`、`operations` 和 `workspaceDelta`。真实题逐题记录宿主观测到的路由及所用归档的指纹，两者应与 `arm.json` 一致。评分时核对实际请求的用户输入哈希、完成数、准备步骤顺序、撤回、重启和压缩。工作区验收比较交付目录的实际文件清单及目标文件 SHA-256，两个工作区均纳入检查。可另记录 `usage.inputTokens`、`usage.cachedInputTokens`、`usage.backgroundTokens` 和 `elapsedMs`。响应正文、完整消息记录和凭证不出现在结果中。
 
 ```sh
 node eval/memory-delivery/0.31/grade.mjs --self-check
 node eval/memory-delivery/0.31/grade.mjs "$CANDIDATE_RESULTS" "$DEV3_RESULTS"
 ```
 
-评分报告逐题列出各文件 SHA-256、字节、内容断言、禁用值计数、模型质量和成本。核对精确末行时仅移除一个结尾换行符，末行附加空格或增加空行均判不符。`liveEvidence` 显示单题回执已核验、缺失或未核验。
+评分报告逐题列出各目标文件 SHA-256、字节、内容断言、禁用值计数、模型质量和成本。核对精确末行时仅移除一个结尾换行符，末行附加空格或增加空行均判不符。`liveEvidence` 显示单题回执已核验、缺失或未核验。`requestEvidence` 记录已核实的原生日志摘要和实际完成响应数。`workspaceEvidence` 只公布非预期写入的数量，不公布其文件名。
 
-`pairedGate` 要求冻结的 dev.3 归档、候选归档指纹，以及两组相同的实际路由、模型和宿主。各组 12 道真实题都有完成证据后，候选才可按至少 10 道达标、零禁用值、成绩不低于 dev.3 判定。门槛证据不足时 `pairedGate` 为 `null`，具体原因见 `pairedVerification`。某组完全缺少可核验证据时，`livePassed` 为 `null`。`--self-check` 使用受控产物和模拟回执测试评分器，真实模型调用数为 0。
+`pairedGate` 要求冻结的 dev.3 归档、候选归档指纹，以及两组相同的实际路由、模型和宿主。各组 12 道真实题都有完成证据后，候选才可按至少 10 道达标、零禁用值、零额外输出且成绩不低于 dev.3 判定。相邻工作区落盘与目标目录中题面之外的文件均计入额外输出。清单或目标文件指纹不一致时标为证据不足，`pairedGate` 为 `null`。某组完全缺少可核验证据时，`livePassed` 为 `null`。合成生命周期烟测写入专用标记文件，始终不计真实成绩。`--self-check` 使用受控产物和模拟回执测试评分器，真实模型调用数为 0。
 
 ## 模型连通性
 

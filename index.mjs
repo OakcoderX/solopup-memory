@@ -57,11 +57,11 @@ import {prepareEpisodes,historyRows,EPISODE_FILE,episodeSnapshot,HISTORY_SCHEMA,
 import {buildCaptureDiagnostic,captureDiagnosticOutcome,captureDiagnosticReason} from './capture-diagnostics.mjs'
 import {captureJobStatus,CAPTURE_STATUS_SCHEMA} from './capture-jobs.mjs'
 import { claimCaptureJob, assertCaptureClaim, finishCaptureJob, recoverCaptureJobs, retryBusyWrite } from './capture-jobs.mjs'
-import { setupMemoryHistory } from './context-history.mjs'
+import { registerMemoryContext, setupMemoryHistory } from './context-history.mjs'
 import { captureSessionEligible, captureInputDescriptor, enqueueCaptureInput, bindCaptureInput, blockCaptureInput, pendingCaptureInputs, listCaptureInputs, reconstructCaptureInput, observeCaptureSource } from './capture-inputs.mjs'
 import { basename, isAbsolute, join, resolve, relative } from 'node:path'
 import { DEFAULT_AUTO_CAPTURE, normalizePluginConfig } from './plugin-config.mjs'
-import { optionalService } from './host-services.mjs'
+import { optionalService, supportsRetainedMemoryContext } from './host-services.mjs'
 import { classifyCasualWorkspace, projectStoreDir, inspectProjectStore, migrateProjectStore, recoverProjectStore, linkWorktreeProject, unlinkWorktreeProject } from './project-stores.mjs'
 import { watchOptionalService } from './service-readiness.mjs'
 import { createDreamRuntime } from './dream-runtime.mjs'
@@ -3468,7 +3468,8 @@ export function apply(ctx, config = {}) {
       requestContextBytes: ownedContextBytes, entries: plan.entries, reasons: plan.reasons }
     sent.set(session, { latest: { turn: plan.turn, epoch: plan.epoch, receipt },
       previous: prior?.latest?.turn === plan.turn ? prior?.previous : prior?.latest })
-  }, undefined, { pinSessionPrefix: true, retiredSections: RETIRED_CONTEXTS, verifyEmptyRequests: true })
+  }, undefined, { pinSessionPrefix: true, retiredSections: RETIRED_CONTEXTS, verifyEmptyRequests: true,
+    retainCurrent: startup.state === 'managed' && supportsRetainedMemoryContext(ctx) })
   // The host waits for apply(): no contexts, tools or success marker are
   // published until an asynchronous projection registration has succeeded.
   return typeof history?.then === 'function' ? history.then(activate) : activate(history)
@@ -3571,7 +3572,7 @@ export function apply(ctx, config = {}) {
     interpolate: false, text: context => memoryProtocol(ctx, context)+'\n'+PRIVATE_MEMORY_NOTICE,
   })
 
-  ctx.systemPrompt.context({
+  registerMemoryContext(ctx, {
     name: CONTEXT_NAME,
     order: CONTEXT_ORDER,
     required: true,
@@ -3606,7 +3607,7 @@ export function apply(ctx, config = {}) {
         return ''
       }
     },
-  })
+  }, memoryHistory)
 
   const inputTracker = createToolInputTracker({workingDirectory:session=>ctx.workingDirectory?.get?.(session)})
   const observations=createObservationTracker((session,callId)=>{const exec={agent:{session},callId};return{...inputTracker.forExecution(exec),contextCwdHash:inputTracker.forValidation(exec).contextCwdHash}})
@@ -3723,7 +3724,7 @@ export function apply(ctx, config = {}) {
             node: process.versions.node,
             contextName: CONTEXT_NAME,
             order: CONTEXT_ORDER,
-            memoryHistory: { available: memoryHistory.available },
+            memoryHistory: { available: memoryHistory.available, retainedContext: typeof memoryHistory.retainsCurrent === 'function' },
             turnCommand,
             sourceControl: runtimeSourceControl(startup),
             tools,

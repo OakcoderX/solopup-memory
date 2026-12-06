@@ -51,6 +51,13 @@ Inspect both exact and ranked tool results, including note excerpts. The absence
 of a formal record alone does not pass this check if a note returns the original
 value. Keep the other workspace as a scope control.
 
+For 0.32, exercise the default and exception again after a native context
+refresh that retains the earlier SoloPup payload and emits the continuation
+marker. Read both deliverables back. For the withdrawal check, also compact
+prior history that refers to the old value, then confirm the model follows the
+current rule. Record which requests used the marker and which followed
+compaction as observations in the desktop receipt.
+
 The desktop operator records a sanitized `release-evidence/<version>.json`
 with `passed`, `pluginVersion`, `archiveSha256`, `hostVersion`,
 `frontend: "native-macos-dsh"`, `liveModel: true`, `model`, `modelCalls`,

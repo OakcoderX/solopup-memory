@@ -99,10 +99,12 @@ test('0.32.0 requires the frozen suite completed twice under one route and the e
   const arm=(packageSha256,livePassed)=>({
     packageSha256,suiteSha256,host:suite.baseline.host,model:'deepseek-flash',
     route:{provider:'deepseek-account',model:'deepseek-flash'},
-    total:suite.cases.length,liveScored:suite.cases.length,livePassed,forbiddenCount:0,
+    total:suite.cases.length,liveScored:suite.cases.length,livePassed,forbiddenCount:0,unexpectedWriteCount:0,
     cases:suite.cases.map(({id},idx)=>({
       id,artifactPassed:idx<livePassed,liveResult:idx<livePassed?'pass':'fail',
       sameInputs:true,liveEvidence:{status:'verified'},forbiddenCount:0,
+      requestEvidence:{status:'verified',digest:'b'.repeat(64),completedDeliveryResponses:1},
+      workspaceEvidence:{status:'verified',unexpectedWrites:0},
     })),
   })
   const receipt={
@@ -120,6 +122,13 @@ test('0.32.0 requires the frozen suite completed twice under one route and the e
     value=>{value.baseline.cases[1].id=value.baseline.cases[0].id},
     value=>{value.candidate.cases[0].liveEvidence.status='unverified'},
     value=>{value.candidate.cases[0].sameInputs=false},
+    value=>{delete value.candidate.cases[0].requestEvidence},
+    value=>{value.baseline.cases[0].requestEvidence.completedDeliveryResponses=0},
+    value=>{value.candidate.cases[0].workspaceEvidence.status='unverified'},
+    value=>{
+      value.candidate.cases[11].workspaceEvidence.unexpectedWrites=1
+      value.candidate.unexpectedWriteCount=1
+    },
     value=>{value.candidate=arm(manifest.sha256,9)},
     value=>{value.baseline=arm(suite.baseline.archiveSha256,11)},
     value=>{value.candidate.cases[0].forbiddenCount=value.candidate.forbiddenCount=1},
@@ -130,21 +139,22 @@ test('0.32.0 requires the frozen suite completed twice under one route and the e
     assert.throws(()=>checkLiveParity(copy,manifest),/completed live parity receipt/)
   }
 })
-test('0.32.0 requires the exact archive to deliver at most one current copy on all 120 native rounds',()=>{
+test('0.32.0 requires the exact archive to deliver at most one current copy on all 160 native rounds',()=>{
   const manifest={version:'0.32.0',sha256:'f'.repeat(64)}
-  const variants=['update-before-step','update-at-request','alternating-stable-and-dynamic']
+  const variants=['update-before-step','update-at-request','alternating-stable-and-dynamic','no-foreign-changes']
   const runs=variants.map(variant=>({
     variant,turns:40,duplicateRequests:0,maxCopies:1,
     rounds:Array.from({length:40},(_,index)=>({
       round:index+1,copies:index===10?0:1,currentOnly:true,containsWithdrawn:false,
-      foreignPreserved:true,ownerPreserved:true,
+      foreignPreserved:true,ownerPreserved:true,latestHasCurrentSection:index===0,
+      latestHasRetentionMarker:index!==0&&index!==10,
     })),
   }))
   const receipt={
     version:manifest.version,archiveSha256:manifest.sha256,hostVersion:'0.2.3',officialDSH:true,realModel:false,paidRequests:0,
     passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:true,foreignPreserved:true,rawPreserved:true,
     foreignRefreshCopies:1,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,
-    singleCopyGate:{passed:true,officialCompactions:3,emptyCompaction:true,preDispatchCancels:3,runs},
+    singleCopyGate:{passed:true,officialCompactions:4,emptyCompaction:true,preDispatchCancels:4,runs},
   }
   checkNativeParity(receipt,manifest)
   const corruptions=[
@@ -166,6 +176,7 @@ test('0.32.0 requires the exact archive to deliver at most one current copy on a
     value=>{value.singleCopyGate.runs[0].rounds.pop()},
     value=>{value.singleCopyGate.runs[0].rounds[0].copies=2},
     value=>{value.singleCopyGate.runs[0].rounds[10].copies=1},
+    value=>{value.singleCopyGate.runs[0].rounds[1].latestHasRetentionMarker=false},
     value=>{value.singleCopyGate.runs[0].rounds[11].containsWithdrawn=true},
     value=>{value.singleCopyGate.runs[0].rounds[11].ownerPreserved=false},
   ]

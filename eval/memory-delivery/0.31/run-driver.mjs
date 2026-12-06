@@ -24,7 +24,23 @@ function safeUsage(usage) {
     reasoningTokens: boundedInt(usage?.reasoningTokens),
   }
 }
-const safeError = code => allowedErrors.has(code) ? code : 'NATIVE_TURN'
+const safeError = (code, fallback = 'NATIVE_TURN') => allowedErrors.has(code) ? code : fallback
+const localCompactionFailures = new Map([
+  ['memory-context-stale-request', 'COMPACTION_STALE_MEMORY'],
+  ['memory-context-retention-invalid', 'COMPACTION_INVALID_RETENTION'],
+  ['memory-context-session-unavailable', 'COMPACTION_SESSION_UNAVAILABLE'],
+])
+function compactionError(error) {
+  // The native manual engine wraps the failure. Preserve only known codes or
+  // exact SoloPup boundary messages, never the provider or transcript text.
+  for (let depth = 0; error && depth < 4; error = error.cause, depth++) {
+    const known = localCompactionFailures.get(error.message)
+    if (known) return known
+    const code = [error.code, error.failure?.code].find(value => allowedErrors.has(value))
+    if (code) return code
+  }
+  return 'COMPACTION'
+}
 const ownerText = (message, id) => message?.id === id && message.role === 'user' && message.source?.kind === 'user' &&
   message.content?.length === 1 && message.content[0]?.type === 'text' ? message.content[0].text : undefined
 function stop(code) {
@@ -91,6 +107,7 @@ function auditStreams(ctx, { route, requestBudget, maxTokens }, requests, active
     if (foreground && ownerText(dispatchedOwner, active.messageId) !== active.text) stop('REQUEST_BOUNDARY')
     const row = {
       phase: foreground ? active.phase : 'background',
+      ...(request.purpose === 'compaction' ? { purpose: 'compaction' } : {}),
       ...(foreground ? { ownerSha256: hash(ownerText(dispatchedOwner, active.messageId)) } : {}),
       requestSha256: hash(JSON.stringify(request.messages)),
       textBytes: (request.messages ?? []).reduce((sum, message) => sum + (message.content ?? []).reduce(
@@ -193,19 +210,15 @@ export async function apply(ctx) {
         case 'compact': {
           const { agent } = await getHandle(step.workspace, false)
           const signal = AbortSignal.timeout(30_000)
-          const engine = ctx.compaction
-          const summarize = engine.summarize
-          if (mode === 'synthetic') engine.summarize = async () => ({
-            summary: [{ type: 'text', text: 'Synthetic lifecycle checkpoint.' }], ...route,
-          })
-          try {
-            const result = await engine.compactNow({ session: agent.session, runMaintenance: run => run(signal) }, signal)
-            if (!result?.shadowedSeqs?.length) stop('COMPACTION')
-            await ctx.sessions.flush(agent.session)
-            operations.push({ type: 'compact', workspace: step.workspace, shadowedEvents: result.shadowedSeqs.length })
-          } finally {
-            if (mode === 'synthetic') engine.summarize = summarize
-          }
+          const requestOffset = requests.length
+          let result
+          try { result = await ctx.compaction.compactNow(agent, signal) }
+          catch (error) { stop(compactionError(error)) }
+          if (!result?.shadowedSeqs?.length) stop('COMPACTION')
+          const summaryRequests = requests.slice(requestOffset).filter(row => row.purpose === 'compaction')
+          if (!summaryRequests.some(row => row.completed)) stop('COMPACTION')
+          await ctx.sessions.flush(agent.session)
+          operations.push({ type: 'compact', workspace: step.workspace, shadowedEvents: result.shadowedSeqs.length, summaryRequests: summaryRequests.length })
           break
         }
         default: assert.fail('Unknown delivery operation')
@@ -213,7 +226,7 @@ export async function apply(ctx) {
     }
   } catch (error) {
     status = 'blocked'
-    code = safeError(error?.code)
+    code = [...localCompactionFailures.values()].includes(error?.code) ? error.code : safeError(error?.code)
   } finally {
     for (const handle of handles.values()) await handle.dispose().catch(() => {})
     const result = { status, ...(code ? { code } : {}), operations, sources, requests }

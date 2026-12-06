@@ -1,0 +1,37 @@
+{
+  "host": "0.2.2-rc.5",
+  "localDate": "2026-12-06",
+  "timeZone": "Asia/Shanghai",
+  "desktop": {
+    "localMinute": "12:06",
+    "frontend": "native-macos-dsh",
+    "modelAsDisplayed": "DeepSeek-V4.1-Flash",
+    "reasoningAsDisplayed": "Off",
+    "syntheticPrompt": true,
+    "confirmedCompletedResponses": 1,
+    "acknowledgment": "DSH_DESKTOP_OK",
+    "displayedElapsedSeconds": 1,
+    "exactCandidateArchiveVerified": false
+  },
+  "isolatedCli": {
+    "checkedAt": "2026-12-06T04:05:20.756Z",
+    "route": { "provider": "deepseek-account", "model": "deepseek-flash" },
+    "status": "blocked",
+    "code": "TRANSPORT",
+    "completed": 0,
+    "elapsedMs": 3125
+  },
+  "isolatedContinuity": {
+    "archiveSha256": "ca505db93b2ee72c2b00542b24ac3a314b7475bf5fa5d44579946f70a27d1878",
+    "synthetic": true,
+    "commandLaunchedGui": {
+      "phase": "load-candidate",
+      "candidateLoaded": false,
+      "signal": "SIGABRT",
+      "nativeFatalDiagnostic": false,
+      "crashFrames": ["HIServices: _RegisterApplication", "AppKit: -[NSApplication init]"],
+      "completed": 0
+    },
+    "installedElectronSdk": { "passed": true, "workspaces": 2, "fixtureRequests": 2 }
+  }
+}

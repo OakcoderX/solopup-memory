@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Synthetic proof that an interrupted owned recall requires managed retirement before rollback. */
+/** Verify rollback after an interrupted native request, with or without the released transport. */
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
@@ -20,9 +20,10 @@ const unclean = 'unclean-owned-context-proof'
 const baselineSha = '79fd307b6efaca8672ea3db2a054b54b44a8d5a91b1dde6a34454145df3c8049'
 const marker = {kind:'solopup:turn-memory',form:'recall'}
 const owns = message => message?.source?.kind===marker.kind && message.source.form===marker.form
-const shows = message => owns(message) && message.content[0].text===label
-const active = session => session.deriveMessages().filter(shows).length
-const retained = session => session.snapshotEvents().filter(event=>event.type==='user/message' && shows(event.data)).length
+const nativeSections = message => message?.source?.kind === 'runtime-context' ? message.source.sections ?? [] : []
+const syntheticSource = { sessionId:'seeded-cold-native-rule', messageId:'cold-native-rule-owner' }
+const rule = 'Irrigation release procedure uses ' + label + ' as the delivery tag.'
+const digest = text => createHash('sha256').update(text).digest('hex')
 function retire(session) {
   const old = session.surface.nodes.map(seq=>({seq,event:session.eventAt(seq)}))
     .filter(row=>row.event?.type==='user/message' && owns(row.event.data))
@@ -32,12 +33,18 @@ function retire(session) {
   },{surfaceOp:{op:'replace',startSeq:seq,endSeq:seq},sourceEventSeqs:[seq]})
 }
 function submit(agent,id) {
-  agent.followup({id,role:'user',source:{kind:'user'},content:[{type:'text',text:'Run a synthetic project check.'}]})
+  agent.followup({id,role:'user',source:{kind:'user'},content:[{type:'text',text:'Continue the irrigation release using the established convention.'}]})
   return agent.whenIdle()
 }
 export async function apply(ctx) {
   const root=dirname(process.env.DSH_HOME)
-  const {phase,project,baselineEntry}=JSON.parse(readFileSync(join(root,'settings.json'),'utf8'))
+  const {phase,project,baselineEntry,candidateEntry}=JSON.parse(readFileSync(join(root,'settings.json'),'utf8'))
+  const native = typeof candidateEntry === 'string'
+  const shows = native
+    ? message => nativeSections(message).some(section=>section.name==='memory:index' && section.text.includes(label))
+    : message => owns(message) && message.content[0].text===label
+  const active = session => session.deriveMessages().filter(shows).length
+  const retained = session => session.snapshotEvents().filter(event=>event.type==='user/message' && shows(event.data)).length
   const observations=new Map(), lifecycle={}
   const save = result => writeFileSync(join(root,'result.json'),JSON.stringify(result),{mode:0o600})
   try {
@@ -47,7 +54,8 @@ export async function apply(ctx) {
       resolveModel:async(provider,id)=>({provider,id,name:id}),
       async prepareCall(provider,model){return {model:await this.resolveModel(provider,model),stream:options=>this.stream(options)}},
       async* stream(request) {
-        observations.set(request.sessionId,{visible:request.messages.filter(shows).length, adapterReached:true})
+        observations.set(request.sessionId,{visible:request.messages.filter(shows).length, adapterReached:true,
+          retainedContextMarker:request.messages.some(message=>nativeSections(message).some(section=>section.name==='memory:retained-version'))})
         yield {type:'block-start',index:0,blockType:'text'}
         yield {type:'text-delta',index:0,text:'fixture'}
         yield {type:'block-end',index:0,block:{type:'text',text:'fixture'}}
@@ -56,8 +64,23 @@ export async function apply(ctx) {
     })
     const agents=new Map()
     const settings = {agentOptions:route,setup(scoped){scoped.tools.restrict({allow:[]})}}
+    const mount = async entry => {
+      const memory = await import(pathToFileURL(entry).href)
+      const plugin = await ctx.plugin(memory,{dream:{enabled:false},autoCapture:{enabled:false},dailyNotes:{enabled:false}})
+      if (typeof plugin?.await==='function') await plugin.await()
+      return memory
+    }
     if (phase==='seed') {
-      ctx.on('agent/pre-step',async(input,next)=>{
+      if (native) {
+        const memory = await mount(candidateEntry)
+        const loaded = JSON.parse(readFileSync(join(process.env.DSH_HOME,'memory','.loaded.json'),'utf8'))
+        assert.equal(loaded.memoryHistory?.retainedContext,true,'Exact candidate did not activate the native retention path: ' + JSON.stringify({memoryHistory:loaded.memoryHistory,sourceControl:loaded.sourceControl}))
+        const dir = memory.storeDirFor('project',project)
+        memory.writeMemory({dir,scope:'project',type:'feedback',summary:rule,
+          line:memory.indexLine('feedback',rule,undefined,false),meaning:{kind:'preference'},
+          provenance:{basis:'tool-context',sessionId:syntheticSource.sessionId,callHash:digest('retained-cold-source'),
+            evidence:[{messageId:syntheticSource.messageId,hash:digest(rule),quote:rule}]}})
+      } else ctx.on('agent/pre-step',async(input,next)=>{
         const decision=await next()
         if (decision.kind!=='enter'||!agents.has(input.agent.session.id)||input.signal.aborted||!input.messages.some(message=>message.source.kind==='user')) return decision
         return {...decision,messages:[...decision.messages,{id:randomUUID(),role:'user',source:marker,content:[{type:'text',text:label}]}]}
@@ -76,27 +99,37 @@ export async function apply(ctx) {
             await new Promise(()=>{})
             return
           }
-          retire(session)
+          if (!native) retire(session)
           await ctx.sessions.flush(session)
           lifecycle.clearedBeforeAdapter = active(session)===0 && request.messages.some(shows)
           lifecycle.rawOwnedRetained = retained(session)===1
           yield* next()
         })()
-      })
+      },{prepend:true})
       for(const sessionId of [completed,unclean]){
         const handle=await ctx.agents.create({...settings,sessionId,meta:{cwd:project}})
         agents.set(sessionId,handle)
         await submit(handle.agent,sessionId+'-initial')
         if(sessionId===completed){
           assert.equal(observations.get(completed)?.visible,1)
-          assert.equal(active(handle.agent.session),0)
+          assert.equal(active(handle.agent.session),native?1:0)
+          if (native) {
+            await submit(handle.agent,sessionId+'-steady')
+            assert.equal(observations.get(completed)?.visible,1)
+            assert.equal(observations.get(completed)?.retainedContextMarker,true)
+            lifecycle.retainedContextMarker = true
+          }
           lifecycle.completedAdapterSawOwned=observations.get(completed).visible===1
           await ctx.sessions.flush(handle.agent.session)
         }
       }
     } else {
-      const fallback = await ctx.plugin(await import(pathToFileURL(baselineEntry).href),{dream:{enabled:false},autoCapture:{enabled:false}})
-      if (typeof fallback?.await==='function') await fallback.await()
+      const fallback = await mount(baselineEntry)
+      if (native) {
+        const args = [fallback.storeDirFor('project',project),syntheticSource.sessionId,syntheticSource.messageId]
+        const preview = fallback.withdrawManagedSource(...args)
+        assert.equal(fallback.withdrawManagedSource(...args,{apply:true,controlReview:preview.controlReview}).applied,true)
+      }
       for(const sessionId of [completed,unclean]){
         const handle=await ctx.agents.resume({...settings,resumeSessionId:sessionId})
         const session=handle.agent.session
@@ -104,9 +137,12 @@ export async function apply(ctx) {
         try {
           await submit(handle.agent,sessionId+'-cold')
           const visible = observations.get(sessionId)?.visible
-          assert.equal(visible,sessionId===unclean?1:0)
+          assert.equal(before.active,native||sessionId===unclean?1:0)
+          assert.equal(before.raw,1)
+          assert.equal(visible,!native&&sessionId===unclean?1:0)
           lifecycle[sessionId]={before,visible}
-          if(sessionId===unclean){
+          if(native) lifecycle[sessionId].rawCanonicalRemains = retained(session)
+          else if(sessionId===unclean){
             retire(session)
             await ctx.sessions.flush(session)
             await submit(handle.agent,sessionId+'-after-retirement')
@@ -121,33 +157,43 @@ export async function apply(ctx) {
   } catch(error){save({phase,passed:false,error:error.stack})}
 }
 async function main() {
-  const {values} = parseArgs({options:{baseline:{type:'string'},report:{type:'string'}}})
-  assert.ok(values.baseline && values.report, 'Supply --baseline DEV4.tgz --report PATH.json')
+  const {values} = parseArgs({options:{baseline:{type:'string'},candidate:{type:'string'},report:{type:'string'}}})
+  assert.ok(values.baseline && values.report, 'Supply --baseline DEV4.tgz [--candidate ACTUAL.tgz] --report PATH.json')
   const baseline = realpathSync(values.baseline)
   assert.equal(createHash('sha256').update(readFileSync(baseline)).digest('hex'),baselineSha,'Expected the frozen dev.4 archive')
   const dsh=process.env.DSH_CLI??'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
   const hostVersion=(spawnSync('/usr/libexec/PlistBuddy',['-c','Print CFBundleShortVersionString',resolve(dirname(dsh),'../../../../Info.plist')],{encoding:'utf8'}).stdout??'').trim()
   assert.equal(hostVersion,'0.2.2-rc.5','Expected the same official DSH host as the normal parity fixture')
   const here=fileURLToPath(import.meta.url)
-  const root=mkdtempSync(join(tmpdir(),'solopup-owned-cold-'))
+  const root=realpathSync(mkdtempSync(join(tmpdir(),'solopup-owned-cold-')))
   const home=join(root,'home'), tmp=join(root,'tmp'), project=join(root,'project'), profile=join(home,'profiles','probe')
   const labelPath=join(root,'result.json')
-  for(const dir of [tmp,profile,project]) mkdirSync(dir,{recursive:true})
+  for(const dir of [tmp,profile,project]) mkdirSync(dir,{recursive:true,mode:0o700})
   writeFileSync(join(project,'.dsh-root'),'')
   const unpack = spawnSync('tar',['-xzf',baseline,'-C',root],{encoding:'utf8'})
   assert.equal(unpack.status,0,unpack.stderr)
   const baselineEntry=join(root,'package','index.mjs')
+  let candidateEntry, candidateSha256
+  if (values.candidate) {
+    const archive = realpathSync(values.candidate)
+    const path = join(root,'candidate')
+    mkdirSync(path)
+    const extracted = spawnSync('tar',['-xzf',archive,'-C',path],{encoding:'utf8'})
+    assert.equal(extracted.status,0,extracted.stderr)
+    candidateEntry=join(path,'package','index.mjs')
+    candidateSha256=digest(readFileSync(archive))
+  }
   writeFileSync(join(profile,'package.json'),JSON.stringify({name,private:true,dependencies:{},dsh:{profile:{bundles:['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app']}}}))
   writeFileSync(join(profile,'cordis.yml'),'[]\n')
   writeFileSync(join(profile,'cordis.patch.yml'),JSON.stringify([
     {id:'session-title-llm',disabled:true},{id:'telemetry',disabled:true},{insert:[{id:name,name:pathToFileURL(here).href}]},
   ]))
   const env=probeEnvironment(root)
-  const report={hostVersion,baselineSha256:baselineSha,officialDSH:true,realModel:false,paidRequests:0,separateNativeProcesses:true,passed:false}
+  const report={hostVersion,baselineSha256:baselineSha,candidateSha256,officialDSH:true,realModel:false,paidRequests:0,separateNativeProcesses:true,passed:false}
   try {
     for(const phase of ['seed','fallback']){
       if(existsSync(labelPath)) rmSync(labelPath)
-      writeFileSync(join(root,'settings.json'),JSON.stringify({phase,project,baselineEntry}))
+      writeFileSync(join(root,'settings.json'),JSON.stringify({phase,project,baselineEntry,candidateEntry}))
       const child=spawn(dsh,['--profile','probe','--port','0','--no-open'],{env,cwd:root,stdio:['ignore','pipe','pipe']})
       let logs=''
       for(const pipe of [child.stdout,child.stderr]) pipe.on('data',chunk=>{logs=(logs+chunk).slice(-4500)})

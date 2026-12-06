@@ -22,7 +22,9 @@ const defaultCli = '/Applications/DeepSeek Harness.app/Contents/Resources/runtim
 const profileBundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
 const maxRequests = 28
 const maxTokens = 4096
-const help = 'Use --plan, --synthetic or --live. Execute with --package TGZ --sha256 HASH --out NEW_DIRECTORY. Live also needs --home-map JSON and --preflight JSON. Use --case ID more than once to select cases.\n'
+const compactionMaxTokens = 1536
+const caseLocalFailures = new Set(['COMPACTION_STALE_MEMORY', 'COMPACTION_INVALID_RETENTION', 'COMPACTION_SESSION_UNAVAILABLE', 'SOURCE_WITHDRAWAL'])
+const help = 'Use --plan, --synthetic or --live. Execute with --package TGZ --sha256 HASH --out NEW_DIRECTORY. Live also needs --preflight JSON and either --authorization-home DIRECTORY or --home-map JSON. Use --case ID more than once to select cases.\n'
 const write = (path, value) => writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n', { mode: 0o600, flag: 'wx' })
 const mkdir = path => mkdirSync(path, { mode: 0o700 })
 
@@ -56,16 +58,30 @@ function inside(parent, file) {
   return path === '' || !isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep)
 }
 
-function inputHomes(path, cases) {
-  const map = JSON.parse(readFileSync(path, 'utf8')), homes = new Map()
+function isolatedHome(specified) {
   const personal = realpathSync(userInfo().homedir)
   const dsh = join(personal, '.dsh')
   const dshReal = existsSync(dsh) ? realpathSync(dsh) : dsh
+  assert.ok(typeof specified === 'string' && isAbsolute(specified), 'Expected an absolute authorized home')
+  const home = realpathSync(specified)
+  assert.ok(home !== personal && !inside(dsh, home) && !inside(dshReal, home), 'Use only isolated evaluation homes')
+  return home
+}
+
+export function authorizationFile(path) {
+  const home = isolatedHome(path)
+  const file = join(home, '.credentials.yaml')
+  assert.ok(existsSync(file), 'The isolated authorization home must already have a native credentials store')
+  const info = lstatSync(file)
+  assert.ok(info.isFile() && (info.mode & 0o077) === 0 && info.uid === userInfo().uid && info.nlink === 1,
+    'Use a private owner-only credentials store with no links')
+  return file
+}
+
+function inputHomes(path, cases) {
+  const map = JSON.parse(readFileSync(path, 'utf8')), homes = new Map()
   for (const { id } of cases) {
-    const specified = map[id]
-    assert.ok(typeof specified === 'string' && isAbsolute(specified), 'Expected an absolute authorized case home')
-    const home = realpathSync(specified), profiles = join(home, 'profiles')
-    assert.ok(home !== personal && !inside(dsh, home) && !inside(dshReal, home), 'Use only isolated evaluation homes')
+    const home = isolatedHome(map[id]), profiles = join(home, 'profiles')
     assert.ok(lstatSync(profiles).isDirectory() && realpathSync(profiles) === profiles, 'Expected a native independent profiles directory')
     assert.ok(!existsSync(join(home, 'memory')), 'Case homes must start with a fresh memory store')
     assert.ok([...homes.values()].every(other => !inside(other, home) && !inside(home, other)), 'Each case requires a separate home')
@@ -80,13 +96,17 @@ function verifyPreflight(path) {
     data.route?.provider === flash.provider && data.route?.model === flash.model, 'A successful same-route Flash preflight is required')
 }
 
-function prepareProfile(profile, route, settings) {
+export function prepareProfile(profile, route, settings, authorizationPath) {
   write(join(profile, 'package.json'), { name: basename(profile), private: true, dependencies: {}, dsh: { profile: { bundles: profileBundles } } })
   write(join(profile, 'cordis.yml'), '[]\n')
   write(join(profile, 'pnpm-workspace.yaml'), 'packages:\n  - .\n\nnodeLinker: hoisted\nautoInstallPeers: false\n')
   write(join(profile, 'cordis.patch.yml'), [
+    ...(authorizationPath ? [{ id: 'credentials', config: { path: authorizationPath, watch: false } }] : []),
     { id: 'agent-default-model', config: route },
-    { id: 'compaction-basic', disabled: false },
+    { id: 'compaction-basic', disabled: false, config: {
+      auto: false, maxTokens: compactionMaxTokens,
+      summarizationProvider: route.provider, summarizationModel: route.model,
+    } },
     { id: 'session-title-llm', disabled: true },
     { id: 'telemetry', disabled: true },
     { insert: [{ id: 'solopup-delivery-runner', name: new URL('run-driver.mjs', import.meta.url).href }] },
@@ -128,7 +148,7 @@ function sumReported(rows, key) {
   return rows.every(row => Number.isSafeInteger(row.usage?.[key])) ? rows.reduce((total, row) => total + row.usage[key], 0) : null
 }
 
-async function runCase({ plan, mode, home, scratch, out, entry, route, metadata, cli }) {
+async function runCase({ plan, mode, home, authorizationPath, scratch, out, entry, route, metadata, cli }) {
   const root = join(scratch, plan.id), caseDir = join(out, plan.id), workspaces = join(caseDir, 'workspaces')
   for (const path of [root, caseDir, workspaces]) mkdir(path)
   const workspacePaths = Object.fromEntries(['primary', 'neighbor'].map(scope => [scope, join(workspaces, scope)]))
@@ -145,7 +165,7 @@ async function runCase({ plan, mode, home, scratch, out, entry, route, metadata,
   mkdir(env.TMPDIR)
   const profile = mkdtempSync(join(env.DSH_HOME, 'profiles', 'solopup-delivery-'))
   const settingsPath = join(root, 'settings.json')
-  const profileEnv = { ...env, ...prepareProfile(profile, route, settingsPath) }
+  const profileEnv = { ...env, ...prepareProfile(profile, route, settingsPath, authorizationPath) }
   const started = performance.now()
   const requests = [], operations = []
   let receipt, sources = [], status = 'completed', code
@@ -222,10 +242,15 @@ async function main(options) {
   const archive = realpathSync(options.package), out = resolve(options.out)
   assert.equal(digest(readFileSync(archive)), options.sha256, 'Archive digest mismatch')
   assert.ok(!existsSync(out), 'Choose a new output directory')
-  if (options.live) assert.ok(options['home-map'] && options.preflight, 'Live evaluation needs authorized validation homes and preflight')
+  const shared = options['authorization-home'], mapped = options['home-map']
+  if (options.live) assert.ok(Boolean(shared) !== Boolean(mapped) && options.preflight,
+    'Live evaluation needs preflight and exactly one authorization home or case home map')
+  else assert.ok(!shared && !mapped && !options.preflight, 'Synthetic evaluation does not take live authorization options')
   if (options.live) verifyPreflight(options.preflight)
-  const homes = options.live ? inputHomes(options['home-map'], plans) : new Map()
-  const cli = realpathSync(process.env.DSH_CLI ?? defaultCli)
+  const homes = mapped ? inputHomes(mapped, plans) : new Map()
+  const authorizationPath = shared ? authorizationFile(shared) : undefined
+  // Only the known official executable may receive the shared native account path.
+  const cli = realpathSync(authorizationPath ? defaultCli : process.env.DSH_CLI ?? defaultCli)
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'solopup-delivery-eval-')))
   try {
     const version = spawnSync(cli, ['--version'], { cwd: scratch, env: probeEnvironment(scratch), encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] })
@@ -236,16 +261,17 @@ async function main(options) {
     const metadata = {
       suiteSha256: expectedSuite, packageSha256: options.sha256, model: route.model, host: suite.baseline.host, route,
       version: JSON.parse(readFileSync(join(scratch, 'package', 'package.json'), 'utf8')).version, mode,
-      configuration: 'Frozen direct-user steps, native memory writes, automatic background capture and Dream disabled',
-      limits: { maxRequests, maxTokens },
+      configuration: 'Frozen direct-user steps, native memory writes and manual compaction, automatic capture and Dream disabled',
+      ...(options.live ? { authorization: shared ? 'shared-native-credential-service' : 'independent-native-homes' } : {}),
+      limits: { maxRequests, maxTokens, compactionMaxTokens },
     }
     mkdir(out)
     write(join(out, 'arm.json'), metadata)
     const rows = []
     for (const plan of plans) {
-      const result = await runCase({ plan, mode, home: homes.get(plan.id), scratch, out, entry, route, metadata, cli })
+      const result = await runCase({ plan, mode, home: homes.get(plan.id), authorizationPath, scratch, out, entry, route, metadata, cli })
       rows.push(result)
-      if (result.status === 'blocked') break
+      if (result.status === 'blocked' && !caseLocalFailures.has(result.code)) break
     }
     const result = { mode, cases: rows, stoppedEarly: rows.length !== plans.length, successfulModelResponses: rows.reduce((total, row) => total + row.successfulModelResponses, 0) }
     write(join(out, 'run.json'), result)
@@ -256,16 +282,18 @@ async function main(options) {
   }
 }
 
-try {
-  const { values } = parseArgs({ options: { help: { type: 'boolean' }, plan: { type: 'boolean' }, synthetic: { type: 'boolean' }, live: { type: 'boolean' },
-    package: { type: 'string' }, sha256: { type: 'string' }, out: { type: 'string' }, case: { type: 'string', multiple: true },
-    preflight: { type: 'string' }, 'home-map': { type: 'string' } } })
-  if (values.help) process.stdout.write(help)
-  else {
-    assert.equal([values.plan, values.synthetic, values.live].filter(Boolean).length, 1, help)
-    await main(values)
+if (process.argv[1] && existsSync(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  try {
+    const { values } = parseArgs({ options: { help: { type: 'boolean' }, plan: { type: 'boolean' }, synthetic: { type: 'boolean' }, live: { type: 'boolean' },
+      package: { type: 'string' }, sha256: { type: 'string' }, out: { type: 'string' }, case: { type: 'string', multiple: true },
+      preflight: { type: 'string' }, 'home-map': { type: 'string' }, 'authorization-home': { type: 'string' } } })
+    if (values.help) process.stdout.write(help)
+    else {
+      assert.equal([values.plan, values.synthetic, values.live].filter(Boolean).length, 1, help)
+      await main(values)
+    }
+  } catch (error) {
+    process.stderr.write((error?.code === 'ERR_ASSERTION' ? error.message : 'Delivery runner setup failed. Check input files and output directory.') + '\n')
+    process.exitCode = 1
   }
-} catch (error) {
-  process.stderr.write((error?.code === 'ERR_ASSERTION' ? error.message : 'Delivery runner setup failed. Check input files and output directory.') + '\n')
-  process.exitCode = 1
 }

@@ -53,22 +53,28 @@ export function checkLiveParity(receipt,manifest){
   const suite=JSON.parse(fixture),candidate=receipt?.candidate,baseline=receipt?.baseline
   const identifiers=new Set(suite.cases.map(entry=>entry.id))
   const validText=value=>typeof value==='string'&&value.length>0&&value.trim()===value
+  const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/u.test(value)
+  const validNativeDelivery=entry=>entry.requestEvidence?.status==='verified'&&digest(entry.requestEvidence.digest)&&
+    Number.isSafeInteger(entry.requestEvidence.completedDeliveryResponses)&&entry.requestEvidence.completedDeliveryResponses>0&&
+    entry.workspaceEvidence?.status==='verified'&&Number.isSafeInteger(entry.workspaceEvidence.unexpectedWrites)&&
+    entry.workspaceEvidence.unexpectedWrites>=0&&(!entry.artifactPassed||entry.workspaceEvidence.unexpectedWrites===0)
   const validArm=(arm,archiveSha256)=>{
     if(!arm||arm.suiteSha256!==paritySuiteSha256||arm.packageSha256!==archiveSha256||
       arm.host!==suite.baseline.host||!validText(arm.model)||!validText(arm.route?.provider)||!validText(arm.route?.model)||
       arm.total!==identifiers.size||arm.liveScored!==identifiers.size||!Array.isArray(arm.cases)||arm.cases.length!==identifiers.size)return false
     const cases=arm.cases,seen=new Set(cases.map(entry=>entry?.id))
     return seen.size===identifiers.size&&cases.every(entry=>identifiers.has(entry?.id)&&entry.sameInputs===true&&
-      entry.liveEvidence?.status==='verified'&&typeof entry.artifactPassed==='boolean'&&
+      entry.liveEvidence?.status==='verified'&&typeof entry.artifactPassed==='boolean'&&validNativeDelivery(entry)&&
       entry.liveResult===(entry.artifactPassed?'pass':'fail')&&Number.isSafeInteger(entry.forbiddenCount)&&entry.forbiddenCount>=0)&&
       arm.livePassed===cases.filter(entry=>entry.artifactPassed).length&&
-      arm.forbiddenCount===cases.reduce((total,entry)=>total+entry.forbiddenCount,0)
+      arm.forbiddenCount===cases.reduce((total,entry)=>total+entry.forbiddenCount,0)&&
+      arm.unexpectedWriteCount===cases.reduce((total,entry)=>total+entry.workspaceEvidence.unexpectedWrites,0)
   }
   if(receipt?.pairedGate!==true||receipt.pairedVerification?.status!=='verified'||
-    !/^[a-f0-9]{64}$/u.test(manifest.sha256??'')||!validArm(candidate,manifest.sha256)||
+    !digest(manifest.sha256)||!validArm(candidate,manifest.sha256)||
     !validArm(baseline,suite.baseline.archiveSha256)||candidate.model!==baseline.model||
     candidate.route.provider!==baseline.route.provider||candidate.route.model!==baseline.route.model||
-    candidate.livePassed<10||candidate.livePassed<baseline.livePassed||candidate.forbiddenCount!==0)fail()
+    candidate.livePassed<10||candidate.livePassed<baseline.livePassed||candidate.forbiddenCount!==0||candidate.unexpectedWriteCount!==0)fail()
 }
 export function checkNativeParity(receipt,manifest){
   const gate=receipt?.singleCopyGate
@@ -78,13 +84,14 @@ export function checkNativeParity(receipt,manifest){
   if(receipt?.passed!==true||receipt.pluginPrototype!==undefined||receipt.version!==manifest.version||receipt.archiveSha256!==manifest.sha256||
     !/^[a-f0-9]{64}$/u.test(manifest.sha256??'')||receipt.officialDSH!==true||receipt.realModel!==false||receipt.paidRequests!==0||
     typeof receipt.hostVersion!=='string'||!receipt.hostVersion.trim()||receipt.foreignRefreshCopies!==1||
-    flags.some(key=>receipt[key]!==true)||gate?.passed!==true||gate.officialCompactions!==3||
-    gate.emptyCompaction!==true||gate.preDispatchCancels!==3)fail()
-  const variants=new Set(['update-before-step','update-at-request','alternating-stable-and-dynamic'])
+    flags.some(key=>receipt[key]!==true)||gate?.passed!==true||gate.officialCompactions!==4||
+    gate.emptyCompaction!==true||gate.preDispatchCancels!==4)fail()
+  const variants=new Set(['update-before-step','update-at-request','alternating-stable-and-dynamic','no-foreign-changes'])
   if(!Array.isArray(gate.runs)||gate.runs.length!==variants.size||!gate.runs.every(run=>
     variants.delete(run?.variant)&&run.turns===40&&run.duplicateRequests===0&&run.maxCopies===1&&
     Array.isArray(run.rounds)&&run.rounds.length===run.turns&&run.rounds.every((round,index)=>
       round?.round===index+1&&round.copies===(round.round===11?0:1)&&round.currentOnly===true&&
+      (round.copies===0||round.latestHasCurrentSection===true||round.latestHasRetentionMarker===true)&&
       round.containsWithdrawn===false&&round.foreignPreserved===true&&round.ownerPreserved===true)))fail()
 }
 export function maySubmit(event,attempt,confirmedUnsubmitted=false){

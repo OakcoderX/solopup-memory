@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {memoryContextProjection,reconcileMemoryContext,assertCurrentMemoryRequest,setupMemoryHistory,HISTORY_PROJECTION_KEY} from '../context-history.mjs'
+import {memoryContextProjection,reconcileMemoryContext,assertCurrentMemoryRequest,registerMemoryContext,setupMemoryHistory,HISTORY_PROJECTION_KEY,RETAINED_CONTEXT_NAME,RETAINED_CONTEXT_TEXT} from '../context-history.mjs'
 const header='Current runtime context. This snapshot supersedes earlier runtime-context snapshots.'
 const snapshot=(id,sections)=>({id,role:'user',source:{kind:'runtime-context',form:'snapshot',sections},content:[{type:'text',text:header+'\n\n'+sections.map(s=>s.text).join('\n\n')}]})
 const context=(id,text,extra=[])=>snapshot(id,[{name:'memory:index',text},...extra])
@@ -204,4 +204,46 @@ test('opt-in receipts require a paired native request even when a background cal
   send({...request,messages:[...modelMessages,context('current-repeated',current,foreign)],signal:duplicate.signal})
   assert.deepEqual(observed.map(event=>event.copies),[0,1,2])
   assert.deepEqual(observed.map(event=>event.ownedContextBytes),[0,7,14])
+})
+
+test('only an attributable current section can use a data-free continuation in a fresh reminder', () => {
+  const session = fixture([context('same-body','current')])
+  session.id = 'retained'
+  const handlers = new Map(), providers = new Map(), observed = []
+  const ctx = {
+    sessionProjections: { register() { return { stateOf: () => session.state } } },
+    systemPrompt: { context: definition => providers.set(definition.name,definition) },
+    on: (name,callback) => handlers.set(name,callback),
+  }
+  let current = 'current', reads = 0
+  const history = setupMemoryHistory(ctx,(_cwd,_session,observe)=>{observe?.([]);return current},event=>observed.push(event),
+    undefined,{pinSessionPrefix:true,verifyEmptyRequests:true,retainCurrent:true})
+  registerMemoryContext(ctx,{name:'memory:index',order:12,required:true, text:()=>{reads++;return current}},history)
+  const pair = {agent:{session}}
+  const index = providers.get('memory:index'), marker = providers.get(RETAINED_CONTEXT_NAME)
+  assert.equal(marker.required,true)
+  assert.equal(marker.text(pair),RETAINED_CONTEXT_TEXT)
+  assert.equal(index.text(pair),'')
+  assert.equal(reads,1)
+  const foreign = {name:'foreign:fixture',text:'foreign value'}
+  const memory = context('same-body','current')
+  const continued = snapshot('continuation',[foreign,{name:RETAINED_CONTEXT_NAME,text:RETAINED_CONTEXT_TEXT}])
+  const send = messages => {
+    const {signal} = new AbortController()
+    handlers.get('agent/request')({agent:{session},signal},()=>{})
+    return handlers.get('llm/stream')({sessionId:session.id,messages,signal},()=> 'continued')
+  }
+  assert.equal(send([memory,continued]),'continued')
+  assert.equal(observed[0].copies,1)
+  assert.equal(observed[0].ownedContextBytes,Buffer.byteLength('current'))
+  assert.throws(()=>send([memory,snapshot('no-marker',[foreign])]),/memory-context-retention-invalid/)
+  assert.throws(()=>send([memory,context('duplicate','current',[foreign])]),/memory-context-retention-invalid/)
+  assert.throws(()=>send([continued]),/memory-context-retention-invalid/)
+  current = 'replacement'
+  assert.equal(index.text(pair),'replacement')
+  assert.equal(marker.text(pair),'')
+  assert.equal(reads,2)
+  assert.throws(()=>send([memory,continued]),/memory-context-stale-request/)
+  assert.equal(send([context('latest','replacement',[foreign])]),'continued')
+  assert.deepEqual(observed.map(event=>event.copies),[1,1])
 })

@@ -420,8 +420,10 @@ async function probeRepeatedTurnMemory(ctx) {
     arrivedAt = performance.now()
     const text = messages.map(message => (message.content ?? []).filter(block => block.type === 'text').map(block => block.text).join()).join()
     const copies = text.split(marker).length - 1
-    const memorySections = messages.flatMap(message => message.source?.sections ?? []).filter(section => section.name === 'memory:index').length
-    requests.push({ copies, memorySections, bytes: Buffer.byteLength(text) })
+    const sections = messages.flatMap(message => message.source?.sections ?? [])
+    const memorySections = sections.filter(section => section.name === 'memory:index').length
+    const retentionMarker = sections.some(section => section.name === 'memory:retained-version')
+    requests.push({ copies, memorySections, retentionMarker, bytes: Buffer.byteLength(text) })
     if (cancel) agent.cancel({ kind: 'user' })
   })
   const handle = await ctx.agents.create({ sessionId, meta: { cwd }, agentOptions: route, setup(scoped) { scoped.tools.restrict({ allow: [] }) } })
@@ -470,6 +472,7 @@ async function probeRepeatedTurnMemory(ctx) {
   }
   return { checkedTurns: 40, compactions, emptyCompaction: true, cancelledAndRecovered: true,
     duplicateRequests: requests.filter(row => row.copies > 1 || row.memorySections > 1).length,
+    retentionMarkerObserved: requests.some(row => row.retentionMarker),
     firstRequestBytes: requests[0].bytes, lastRequestBytes: requests.at(-1).bytes,
     syntheticTimings: { cold: timings[0], warm: timings[1], long: timings[39] }, paidRequests: 0 }
 }

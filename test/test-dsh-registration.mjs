@@ -76,6 +76,7 @@ for (const success of [true, false]) test(`apply awaits registration before tool
       const status = JSON.parse(readFileSync(marker))
       const managed = status.sourceControl?.state === 'managed'
       assert.deepEqual(prompts.map(prompt => prompt.name), ['memory:index'])
+      assert.equal(status.memoryHistory.retainedContext, false)
       assert.equal(status.memoryHistory.available, true)
       assert.equal(tools.length, managed ? 12 : 7)
       assert.equal(tools.some(tool => tool.name === 'memory_working_state'), true)
