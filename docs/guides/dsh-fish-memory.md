@@ -14,7 +14,9 @@ alternate_en: /guides/dsh-fish-memory.en.html
 
 这是一个用**虚构称呼**测试长期记忆的练习，不是一次已完成的实机评测。SoloPup Memory 是 DSH 原生文字会话的开源文字记忆插件（MIT），不是桌宠，不会接管 QQ、B 站机器人或其他插件自己的记忆库。如果你用的桌宠已经有独立记忆，可以先拿下面的步骤测现有方案，不用同时安装两套记忆插件。
 
-## 0.29.0 的插件兼容与互斥关系
+## 插件兼容与互斥：0.29.0 历史记录
+
+前三项是 0.29.0 的历史记录，不代表已经在 0.30.0 或 Android 上重新实测。`memory` 槽位仍只选一个插件。
 
 | 插件 | Cordis ID | 与 `solopup-memory` 的关系 |
 | --- | --- | --- |
@@ -27,10 +29,10 @@ alternate_en: /guides/dsh-fish-memory.en.html
 
 ## 先准备一个空白工作区
 
-当前稳定版为 0.29.0。可以用下面的命令安装，也可以直接用现有的记忆插件做自测。 [可直接阅读的 0.29 自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [快速上手](quickstart.md) · [历史预览版 0.29.0-beta.2 发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
+本教程以稳定版 [0.30.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.30.0) 为准，也可以直接用现有的记忆插件做自测。如果你用的是手机端，先看 [DSH Go 安装与招测](dsh-go.md)：远程模式装在 DSH 主机，Android 本机仍待真机验收。 [可直接阅读的 0.29 自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [快速上手](quickstart.md) · [历史预览版 0.29.0-beta.2 发布附件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
 
 ```sh
-dsh plugin --profile desktop add solopup-memory --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
 ```
 
 重启同一个 DSH profile，让助手调用 `memory_status` 核对加载版本。已有记忆库或旧插件的用户，先看[备份说明](backup.md)与[升级步骤](quickstart.md)，不要直接叠装或迁移。只用合成对话，不放密钥、真人聊天或个人资料。
@@ -67,6 +69,6 @@ dsh plugin --profile desktop add solopup-memory --ignore-scripts
 
 给关闭插件和启用插件的两组使用**独立的临时 DSH 用户目录**，保持宿主版本、模型和输入一致，不共用记忆库或旧会话。启用组中的第二个测试工作区用于查项目串读，不能代替关闭组。脚本化的固定模型回复，只能测插件有没有把信息交给宿主，不能证明真实模型会自主用对。
 
-欢迎[下载发行包或源码](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0)、[Fork](https://github.com/OakcoderX/solopup-memory/fork) 或[用复现模板反馈](../../.github/ISSUE_TEMPLATE/semantic_report.md)。给出 DSH、模型和插件版本、虚构步骤，以及成功或失败发生在哪一步。不需要提交完整聊天。
+欢迎[下载 0.30.0 发行包或源码](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)、[Fork](https://github.com/OakcoderX/solopup-memory/fork) 或[用复现模板反馈](../../.github/ISSUE_TEMPLATE/semantic_report.md)。给出 DSH、模型和插件版本、虚构步骤，以及成功或失败发生在哪一步。不需要提交完整聊天。
 
 [如何验收换聊天的召回](fresh-chat.md) · [如何明确更正一条记忆](corrections.md) · [当前能力与限制](limits.md)
