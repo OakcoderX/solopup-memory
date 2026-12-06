@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { installMemoryTurnCommand } from '../memory-turn-command.mjs'
+import { createCompanionSessionPause, installMemoryTurnCommand } from '../memory-turn-command.mjs'
 
-function mounted(receiptFor) {
+function mounted(receiptFor, options) {
   let definition
   const service = { register(value) { definition = value } }
   const ctx = { get: name => name === 'commands' ? service : undefined }
-  assert.equal(installMemoryTurnCommand(ctx, receiptFor), true)
+  assert.equal(installMemoryTurnCommand(ctx, receiptFor, options), true)
   assert.equal(definition.name, 'memory-turn')
   assert.equal(definition.recordInput, false)
   assert.notEqual(definition.input.attachments, true)
@@ -66,7 +66,7 @@ test('unsupported sessions, invalid input and cancellation never reach receipt l
   assert.deepEqual(read, { kind: 'success', text: '当前暂无可核对的发送回执。' })
   assert.deepEqual(run({ agent: undefined, rawInput: '' }), read)
   assert.deepEqual(run({ agent, rawInput: 'project private-query' }), { kind: 'error', text: '用法 /memory-turn [current | previous]' })
-  assert.deepEqual(run({ agent, rawInput: '', signal: AbortSignal.abort('inactive-secret') }), { kind: 'error', text: '已取消查看发送回执。' })
+  assert.deepEqual(run({ agent, rawInput: '', signal: AbortSignal.abort('inactive-secret') }), { kind: 'error', text: '已取消记忆命令。' })
 })
 
 test('older hosts or an optional command name collision leave the rest of the plugin usable', () => {
@@ -78,4 +78,60 @@ test('command surfaces adapter-observed duplicate packets as a count without inc
   const run = mounted(() => ({ status: 'sent', entries: [], copies: 2, requestContextBytes: 84561, sha256: 'digest' }))
   const result = run({ agent: { session: { id: 'sample' } }, rawInput: '' })
   assert.equal(result.text, '已核对原生请求，包含 0 条记忆。\n宿主请求包含 2 份此记忆段。')
+})
+
+test('pause and resume are scoped to the receiving session and fixed authorization result', () => {
+  const primary = { id: 'synthetic-primary' }, other = { id: primary.id }
+  const scope = 'private-canonical-path'
+  const companionPause = createCompanionSessionPause()
+  const lookups = []
+  const run = mounted(() => { assert.fail('control must not access the receipt') }, {
+    companionPause,
+    companionScopeFor(session) { lookups.push(session); return scope },
+  })
+  const agent = { session: primary }
+  const start = run({ agent, rawInput: ' pause ' })
+  assert.deepEqual(start, { kind: 'success', text: '本会话已暂停自动接话，项目约定继续生效。' })
+  assert.equal(companionPause.isPaused(primary, scope), true)
+  assert.equal(companionPause.isPaused(other, scope), false)
+  assert.deepEqual(run({ agent, rawInput: 'resume' }), { kind: 'success', text: '本会话已恢复自动接话。' })
+  assert.equal(companionPause.isPaused(primary, scope), false)
+  assert.deepEqual(lookups, [primary, primary])
+})
+
+test('changing workspace or disposing a session clears the temporary pause', () => {
+  const session = { id: 'synthetic-session' }
+  const companionPause = createCompanionSessionPause()
+  assert.equal(companionPause.setPaused(session, 'workspace-a', true), true)
+  assert.equal(companionPause.isPaused(session, 'workspace-a'), true)
+  assert.equal(companionPause.isPaused(session, 'workspace-b'), false)
+  assert.equal(companionPause.isPaused(session, 'workspace-a'), false)
+  assert.equal(companionPause.setPaused(session, 'workspace-b', true), true)
+  companionPause.clear(session)
+  assert.equal(companionPause.isPaused(session, 'workspace-b'), false)
+})
+
+test('invalid pause, ineligible session, stale authorization, and cancellation disclose no workspace details', () => {
+  const session = { id: 'workspace-member' }
+  const agent = { session }
+  const companionPause = createCompanionSessionPause()
+  const controller = new AbortController()
+  let mode = 'deny', readCount = 0
+  const run = mounted(() => undefined, { companionPause, companionScopeFor() {
+    readCount++
+    if (mode === 'throw') throw Error('private-policy-path')
+    if (mode === 'cancel') { controller.abort('private-cancellation-reason'); return 'workspace-a' }
+  } })
+  assert.equal(companionPause.setPaused(session, undefined, true), false)
+  const deny = { kind: 'error', text: '当前无法更改自动接话设置。' }
+  assert.deepEqual(run({ agent: { session: { id: 'child', header: { delegationDepth: 1 } } }, rawInput: 'pause' }), deny)
+  assert.equal(readCount, 0)
+  assert.deepEqual(run({ agent, rawInput: 'pause private-other-workspace' }), { kind: 'error', text: '用法 /memory-turn [current | previous | pause | resume]' })
+  assert.equal(readCount, 0)
+  assert.deepEqual(run({ agent, rawInput: 'pause' }), deny)
+  mode = 'throw'
+  assert.deepEqual(run({ agent, rawInput: 'pause' }), deny)
+  mode = 'cancel'
+  assert.deepEqual(run({ agent, rawInput: 'pause', signal: controller.signal }), { kind: 'error', text: '已取消记忆命令。' })
+  assert.equal(companionPause.isPaused(session, 'workspace-a'), false)
 })

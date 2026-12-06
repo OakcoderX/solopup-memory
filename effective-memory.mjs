@@ -60,7 +60,11 @@ export function renderEffectiveRule(rule, { compact = false } = {}) {
   const excluded = formatTerms(rule.except).join(' 或 ')
   const qualifiers = [required && `条件 ${required}`, excluded && `例外 ${excluded}`].filter(Boolean)
   const scope = rule.scope === 'project' ? '本项目' : '全局'
-  const marker = label => compact ? `[${label ? `${label}，` : ''}${scope}]` : `[${label}，${scope}，${rule.id.slice(0, 12)}]`
+  const marker = label => {
+    if (!compact) return `[${label}，${scope}，${rule.id.slice(0, 12)}]`
+    if (label) return `[${label}，${scope}]`
+    return rule.scope === 'project' ? '项目' : scope
+  }
   if (rule.applicability === 'unknown' && [...rule.conditions, ...rule.except].some(term => term.dimension === 'edition')) {
     const hint = compact ? '' : '。可用 memory_search 查询适用条件和来源。'
     return `- ${marker('条件待核对')} ${qualifiers.join('，')}${hint}`

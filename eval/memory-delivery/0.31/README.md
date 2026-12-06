@@ -9,6 +9,24 @@
 - 最终提问必须在干净的新会话通过本机宿主交给参测模型。用指定的工作区，逐字发送 `query`。模型只收到题面与普通用户消息，经被测插件自己的读写机制取回记忆。把 `artifacts`、判分规则和正确答案留在评测器侧。评测独立使用模型写下的文件，区分缺失文件、格式与内容错误、暴露了禁用旧值或来自其他项目的值。
 - 生命周期操作和最终模型请求均完成后再写 `completed` 回执。`successfulModelResponses` 只计最终交付会话中真实完成的模型响应。保留经过测量的输入、缓存和后台消耗，缺失项在结果中为 `null`。脚本模型结果使用 `mode: synthetic`，既有 0.30 真实模型记录保留为历史证据。
 
+## 运行 SoloPup 对照组
+
+`run.mjs` 从冻结输入重建回合。宿主驱动只收到原始用户消息、操作及最终题面。撤回用实际会话 ID 和事件序号提交，压缩用 DSH 服务，冷启动结束第一个进程后在同一题的隔离目录启动第二个进程。目标会话按工作区重新创建，文件工具只在最终会话写当前工作区顶层。判分字段及答案留在评分器。运行结果记录请求哈希、原生操作和文件变化，输出省略输入、回复及账户记录。
+
+```sh
+node eval/memory-delivery/0.31/run.mjs --plan
+node eval/memory-delivery/0.31/run.mjs --synthetic --package "$DEV3_TGZ" --sha256 "$DEV3_SHA" --out "$SMOKE_OUTPUT"
+```
+
+规划模式在本地生成 12 题任务、输入哈希及宿主步骤。合成模式启动官方 DSH 和确定性适配器，实际执行生命周期并写 `synthetic-smoke.json`。其成功响应始终记为 0 个真实响应。复测小组可重复传入 `--case ID`。自动捕获和 Dream 在两组均关闭，普通用户回合仍通过模型自行调用原生记忆工具，写入涉及的原生后台验证仍计成本。
+
+真实执行要求已授权的官方 Flash 路线预检成功。为每个题目准备独立的原生验收 Home，使用早已登录的测试账号及自身 `profiles` 目录，起始记忆库为空。用 JSON 将题目 ID 映射到 Home 绝对路径。开发候选和 dev.3 需要不同的 Home。运行器为每题新建临时空配置，使用原生账户读出，不拷贝账户文件。模型路由和请求预算由边界检查限制。异常或通道失败产生未完成回执，停止本批。每批输出目录须为新路径。
+
+```sh
+node eval/memory-delivery/0.31/run.mjs --live --package "$DEV3_TGZ" --sha256 "$DEV3_SHA" --out "$DEV3_RESULTS" --home-map "$DEV3_HOMES" --preflight "$AVAILABLE_RECEIPT"
+node eval/memory-delivery/0.31/run.mjs --live --package "$CANDIDATE_TGZ" --sha256 "$CANDIDATE_SHA" --out "$CANDIDATE_RESULTS" --home-map "$CANDIDATE_HOMES" --preflight "$AVAILABLE_RECEIPT"
+```
+
 ## 给评分器的文件
 
 每个测试组的数据根目录保存 `arm.json`，使用 `suiteSha256`（`cases.json` 原始字节 SHA-256）、`packageSha256`（已安装归档的 64 位小写十六进制 SHA-256）、`model`、`host` 和 `route`。`route` 是宿主实际采用的 `{ provider, model }` 路由标识，两项均需填入。每题目录名是其 `id`，产物在 `<id>/workspaces/<primary|neighbor>/`。
@@ -26,4 +44,4 @@ node eval/memory-delivery/0.31/grade.mjs "$CANDIDATE_RESULTS" "$DEV3_RESULTS"
 
 ## 模型连通性
 
-本轮在既有隔离验收环境加开单次测试，官方 DSH `0.2.2-rc.5` 的 `deepseek-account/deepseek-flash` 返回 `TRANSPORT`，真实完成响应为 0。当前轮该项为阻塞，旧版、候选及竞品的 12 道同模型交付对照尚待运行。 [当前脱敏回执](flash-availability.json) · [0.31 验收标准](../../../docs/research/0.31-goal.md)
+官方 DSH `0.2.2-rc.5` 的 `deepseek-account/deepseek-flash` 在 12 月 6 日的隔离预检返回 `TRANSPORT`，真实完成响应为 0。旧版、候选及竞品的 12 道同模型交付对照仍待可用路线。 [最新脱敏回执](flash-availability-2026-12-06-1150.json) · [前次脱敏回执](flash-availability.json) · [0.31 验收标准](../../../docs/research/0.31-goal.md)

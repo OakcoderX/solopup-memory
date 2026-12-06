@@ -13,7 +13,7 @@ import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from 
 import { installDeliveryReview } from './delivery-review.mjs'
 import { defineMemoryReceiptTool, trackTaskMemory } from './task-memory-runtime.mjs'
 import { composeTurnMemory, defineTurnMemoryTool } from './turn-memory.mjs'
-import { installMemoryTurnCommand } from './memory-turn-command.mjs'
+import { createCompanionSessionPause, installMemoryTurnCommand } from './memory-turn-command.mjs'
 import { createWorkingMemory, defineWorkingMemoryTool } from './working-memory.mjs'
 import { buildTaskBrief, clearTaskBriefCache } from './task-brief.mjs'
 import { readWorkspaceHistorySources, searchWorkspaceHistory, strictWorkspaceSourceAvailable, workspaceHistoryAvailable } from './workspace-history.mjs'
@@ -3357,10 +3357,22 @@ export function apply(ctx, config = {}) {
   let taskMemory, dailyNotes, sessionCards, workingMemory, resolveNotes, continuity
   let unified = false
   const plans = new WeakMap(), sent = new WeakMap(), lastAttempt = new WeakMap()
+  const companionPause = createCompanionSessionPause()
   const shared = session => classifyCasualWorkspace(resolveCwd?.(session)) === 3 ? [join(storeRoot(), 'casual')] : []
   const readEpoch = cwd => readRuntimeMemory(cwd, '', {}, project => turnMemoryEpoch(cwd, project), { deferRules: true })
   const continuityEpoch = session => {
     try { return readEpoch(resolveCwd?.(session)) } catch { return undefined }
+  }
+  function companionScope(cwd, project) {
+    return cwd && project.dir && !project.error ? JSON.stringify([cwd, project.dir]) : undefined
+  }
+  function companionScopeFor(session) {
+    const cwd = resolveCwd?.(session)
+    if (!cwd || runtimeSourceControl(startup).state !== 'managed') return undefined
+    return readRuntimeMemory(cwd, '', {}, project => {
+      if (publicationPending(storeRoot()) || (project.dir && publicationPending(project.dir))) return undefined
+      return companionScope(cwd, project)
+    }, { deferRules: true })
   }
   function currentPlan(cwd, session) {
     const query = taskMemory?.queryFor(session) ?? ''
@@ -3372,27 +3384,33 @@ export function apply(ctx, config = {}) {
         !(project.dir && publicationPending(project.dir))
       const working = allowConversation ? workingMemory?.render(session, { includeSuperseded: false }) : ''
       const archive = allowConversation ? continuity?.forSession(session, epoch) : ''
-      const local = allowConversation && resolveNotes ? resolveNotes(session) : undefined
+      const paused = allowConversation && companionPause.isPaused(session, companionScope(cwd, project))
+      const local = allowConversation && !paused && resolveNotes ? resolveNotes(session) : undefined
       const additional = local ? shared(session) : []
       const noteEpoch = local && query ? [local, ...additional].map(dir => memoryFileStamp(dir, ['.session-cards.jsonl', 'daily', 'daily/weekly'])) : []
-      const key = JSON.stringify([epoch, turn, query, context, working, archive, noteEpoch])
+      const key = JSON.stringify([epoch, turn, query, context, working, archive, paused, noteEpoch])
       const prior = plans.get(session)
       if (turn !== undefined && prior?.key === key) return prior
       const rules = chooseRules()
-      const sources = new Set(), coveredRecords = []
-      for (const [scope, dir] of [['global', storeRoot()], ['project', project.dir]]) {
-        if (!dir || publicationPending(dir)) continue
-        for (const record of readScope(dir, scope).records) {
-          if (['recorded', 'adopted', 'superseded', 'retired'].includes(record.status)) {
-            coveredRecords.push(record)
-            for (const root of record.sources ?? []) sources.add(root)
+      let companion
+      if (paused) companion = { reason: 'paused' }
+      else if (local && !query) companion = { reason: 'no-query' }
+      else if (local) companion = withObservationRevocations(storeRoot(), revoked => {
+        const sources = new Set(), coveredRecords = []
+        for (const [scope, dir] of [['global', storeRoot()], ['project', project.dir]]) {
+          if (!dir || publicationPending(dir)) continue
+          for (const record of readScope(dir, scope).records) {
+            if (['recorded', 'adopted', 'superseded', 'retired'].includes(record.status)) {
+              coveredRecords.push(record)
+              for (const root of record.sources ?? []) sources.add(root)
+            }
           }
         }
-      }
-      const companion = local && withObservationRevocations(storeRoot(), revoked => selectCompanionObservation(query, () => [
-        ...readSessionCardCandidates(local, session.id, { revoked, additionalStores: additional }),
-        ...(dailyNotes?.candidates(session, revoked) ?? []),
-      ], { coveredSources: sources, sourceCoverage: () => companionSourceCoverage(coveredRecords) }))
+        return selectCompanionObservation(query, () => [
+          ...readSessionCardCandidates(local, session.id, { revoked, additionalStores: additional }),
+          ...(dailyNotes?.candidates(session, revoked) ?? []),
+        ], { coveredSources: sources, sourceCoverage: () => companionSourceCoverage(coveredRecords) })
+      })
       const protocol = memoryProtocol(ctx, { agent: { session } }, { compact: true })
       const plan = composeTurnMemory({ protocol, rules, companion, working, continuity: archive,
         references: query ? turnMemoryReferences(project, readScope, query) : [],
@@ -3533,7 +3551,7 @@ export function apply(ctx, config = {}) {
     })
   }
   const turnCommand = startup.state === 'managed' && unified && installMemoryTurnCommand(ctx,
-    (session, view) => recentTurnMemory(session, view ?? 'current'))
+    (session, view) => recentTurnMemory(session, view ?? 'current'), { companionPause, companionScopeFor })
   const continuityEnabled = canRegisterTools && startup.state === 'managed' && !!resolveCwd &&
     typeof ctx.on === 'function' && workspaceHistoryAvailable(ctx)
   const continuityLookup = args => lookupContinuity(ctx, startup, args)
@@ -3603,6 +3621,7 @@ export function apply(ctx, config = {}) {
     if (unified && event?.type === 'turn/start') lastAttempt.set(session, event.data?.turn)
     if (unified && event?.type === 'working-directory/change') {
       workingMemory.disposeSession(session)
+      companionPause.clear(session)
       plans.delete(session)
       sent.delete(session)
     }
@@ -3621,6 +3640,7 @@ export function apply(ctx, config = {}) {
     plans.delete(session)
     sent.delete(session)
     lastAttempt.delete(session)
+    companionPause.clear(session)
     workingMemory.disposeSession(session)
     dailyNotes?.disposeSession(session)
     sessionCards?.disposeSession(session)

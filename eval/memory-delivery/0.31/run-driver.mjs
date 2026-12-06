@@ -1,0 +1,223 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { constants, lstatSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { normalizeDreamUsage } from '../../../dream-ordinary.mjs'
+
+export const name = 'solopup-delivery-runner'
+export const inject = ['agents', 'sessions', 'workspaceRegistry', 'llm', 'tools', 'compaction']
+
+const compileSettings = () => JSON.parse(readFileSync(process.env.SOLUPUP_DELIVERY_EVAL_SETTINGS, 'utf8'))
+const hash = text => createHash('sha256').update(text).digest('hex')
+const boundedInt = value => Number.isSafeInteger(value) && value >= 0 ? value : undefined
+const allowedErrors = new Set(['TRANSPORT', 'TIMEOUT', 'AUTH', 'RATE_LIMIT', 'ACCOUNT_SIGN_IN_REQUIRED',
+  'ACCOUNT_TOKEN_INVALID', 'UNKNOWN_MODEL', 'PROVIDER_MODEL_NOT_FOUND', 'REQUEST_BOUNDARY', 'SOURCE_WITHDRAWAL',
+  'COMPACTION', 'NATIVE_TURN', 'PROFILE_ISOLATION'])
+const setupTools = ['memory_write', 'memory_search', 'memory_source', 'memory_continue', 'memory_working_state']
+const deliveryTools = [...setupTools, 'memory_check_delivery', 'file_write']
+function safeUsage(usage) {
+  const totals = normalizeDreamUsage(usage)
+  const cacheReadTokens = boundedInt(usage?.cacheReadTokens)
+  return { ...totals,
+    outputTokens: totals?.outputTokens ?? boundedInt(usage?.outputTokens),
+    cachedInputTokens: cacheReadTokens ?? (totals ? 0 : undefined),
+    reasoningTokens: boundedInt(usage?.reasoningTokens),
+  }
+}
+const safeError = code => allowedErrors.has(code) ? code : 'NATIVE_TURN'
+const ownerText = (message, id) => message?.id === id && message.role === 'user' && message.source?.kind === 'user' &&
+  message.content?.length === 1 && message.content[0]?.type === 'text' ? message.content[0].text : undefined
+function stop(code) {
+  throw Object.assign(Error(code), { code })
+}
+
+async function* textResponse(text) {
+  yield { type: 'block-start', index: 0, blockType: 'text' }
+  yield { type: 'text-delta', index: 0, text }
+  yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+  yield { type: 'finish', reason: 'stop' }
+}
+
+function registerFixture(ctx, route) {
+  let issued = false
+  ctx.llm.registerAdapter([route.provider], {
+    providerInfo: id => ({ id, name: id }), providerRetryPolicy: () => undefined,
+    imageRequestPricing: () => undefined, listModels: async () => [],
+    resolveModel: async (provider, id) => ({ provider, id, name: id }),
+    async prepareCall(provider, model) {
+      return { model: await this.resolveModel(provider, model), stream: options => this.stream(options) }
+    },
+    async* stream(request) {
+      if (!issued && request.sessionId === 'solopup-frozen-deliver') {
+        issued = true
+        const call = { type: 'tool-call', id: 'synthetic-file', name: 'file_write',
+          arguments: JSON.stringify({ path: 'synthetic-smoke.json', content: '{"syntheticLifecycleOnly":true}\n' }) }
+        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+        yield { type: 'tool-call-delta', index: 0, id: call.id, name: call.name, argumentsDelta: call.arguments }
+        yield { type: 'block-end', index: 0, block: call }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+      } else yield* textResponse('Synthetic runner acknowledgment.')
+    },
+  })
+}
+
+function installFileTool(ctx, rootFor) {
+  ctx.tools.register({
+    name: 'file_write',
+    description: '将 UTF-8 文本写入当前项目顶层文件。请使用相对于本项目目录的文件名。',
+    parameters: { type: 'object', required: ['path', 'content'], additionalProperties: false,
+      properties: { path: { type: 'string' }, content: { type: 'string' } } },
+    output: { schema: { type: 'object', required: ['wrote'], properties: { wrote: { type: 'boolean' } } },
+      render: (_args, result) => [{ type: 'text', text: result.wrote ? '已写入文件。' : '写入被拒绝。' }] },
+    execute(args, { agent }) {
+      const root = rootFor(agent?.session)
+      if (!root || typeof args?.path !== 'string' || !/^[\p{L}\p{N}_-][\p{L}\p{N}_.-]{0,95}$/u.test(args.path) ||
+          typeof args.content !== 'string' || Buffer.byteLength(args.content) > 32_768 || !lstatSync(root).isDirectory()) return { wrote: false }
+      writeFileSync(join(root, args.path), args.content, {
+        flag: constants.O_CREAT | constants.O_WRONLY | constants.O_TRUNC | constants.O_NOFOLLOW, mode: 0o600,
+      })
+      return { wrote: true }
+    },
+  })
+}
+
+function auditStreams(ctx, { route, requestBudget, maxTokens }, requests, active) {
+  ctx.on('llm/stream', (request, next) => {
+    const foreground = typeof active.sessionId === 'string' && request.sessionId === active.sessionId && !request.purpose
+    const allotted = boundedInt(request.maxTokens)
+    if (request.provider !== route.provider || request.model !== route.model || requests.length >= requestBudget ||
+        allotted === undefined || !allotted || allotted > maxTokens || request.signal?.aborted) stop('REQUEST_BOUNDARY')
+    const dispatchedOwner = foreground ? request.messages.find(message => ownerText(message, active.messageId) !== undefined) : undefined
+    if (foreground && ownerText(dispatchedOwner, active.messageId) !== active.text) stop('REQUEST_BOUNDARY')
+    const row = {
+      phase: foreground ? active.phase : 'background',
+      ...(foreground ? { ownerSha256: hash(ownerText(dispatchedOwner, active.messageId)) } : {}),
+      requestSha256: hash(JSON.stringify(request.messages)),
+      textBytes: (request.messages ?? []).reduce((sum, message) => sum + (message.content ?? []).reduce(
+        (bytes, block) => bytes + (block.type === 'text' ? Buffer.byteLength(block.text) : 0), 0), 0),
+      maxTokens: allotted, completed: false,
+    }
+    requests.push(row)
+    const stream = next(), started = foreground ? active.submitted : performance.now()
+    return (async function* () {
+      for await (const chunk of stream) {
+        if (row.firstTokenMs === undefined && ['text-delta', 'reasoning-delta', 'tool-call-delta'].includes(chunk.type)) {
+          row.firstTokenMs = Math.round(performance.now() - started)
+        }
+        if (['usage', 'finish'].includes(chunk.type) && chunk.usage !== undefined) row.usage = safeUsage(chunk.usage)
+        if (chunk.type === 'finish') {
+          const reason = typeof chunk.reason === 'string' ? chunk.reason : chunk.reason?.kind
+          if (['error', 'aborted'].includes(reason)) row.code = safeError(chunk.reason?.failure?.code ?? chunk.reason?.error?.code)
+          else if (typeof reason === 'string') row.completed = true
+        }
+        yield chunk
+      }
+    })()
+  })
+}
+
+export async function apply(ctx) {
+  const settings = compileSettings()
+  const { entry, route, mode, workspacePaths, phaseIndex, steps, sources, resultPath } = settings
+  const requests = [], operations = [], active = {}
+  const handles = new Map(), filePermission = new WeakMap()
+  let status = 'completed', code
+
+  async function getHandle(workspace, deliver) {
+    const id = 'solopup-frozen-' + (deliver ? 'deliver' : workspace)
+    if (!handles.has(id)) {
+      const handle = await ctx.agents.create({ sessionId: id, meta: { cwd: workspacePaths[workspace] },
+        agentOptions: { ...route, maxTokens: 1792, temperature: 0 },
+        setup(scoped) { scoped.tools.restrict({ allow: deliver ? deliveryTools : setupTools }) },
+      })
+      if (deliver) filePermission.set(handle.agent.session, workspacePaths[workspace])
+      handles.set(id, handle)
+    }
+    return handles.get(id)
+  }
+
+  async function send(step) {
+    const deliver = step.type === 'deliver'
+    const { agent } = await getHandle(step.workspace, deliver)
+    const session = agent.session
+    if (deliver && session.snapshotEvents().some(event => event.type === 'user/message')) stop('PROFILE_ISOLATION')
+    const id = deliver ? 'frozen-delivery-final' : 'frozen-source-' + step.number
+    Object.assign(active, { phase: deliver ? 'deliver' : 'setup', sessionId: session.id, messageId: id, text: step.text, submitted: performance.now() })
+    const offset = session.snapshotEvents().length
+    const requestOffset = requests.length
+    try {
+      agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: step.text }] })
+      await agent.whenIdle()
+      const events = session.snapshotEvents().slice(offset)
+      const finished = events.findLast(event => event.type === 'turn/end')?.data?.reason
+      if (finished?.kind !== 'completed') stop(safeError(finished?.error?.code))
+      if (!requests.slice(requestOffset).some(row => row.phase === active.phase && row.completed)) stop('NATIVE_TURN')
+      await ctx.sessions.flush(session)
+      const message = events.find(event => event.type === 'user/message' && ownerText(event.data, id) === step.text)
+      if (!message || !Number.isSafeInteger(message.seq)) stop('NATIVE_TURN')
+      const pointer = { number: step.number, workspace: step.workspace, sessionId: session.id, seq: message.seq }
+      if (!deliver) sources.push(pointer)
+      operations.push({ type: step.type, workspace: step.workspace, seq: message.seq, ownerSha256: hash(step.text) })
+    } finally {
+      delete active.sessionId
+    }
+  }
+
+  try {
+    if (mode === 'synthetic') registerFixture(ctx, route)
+    auditStreams(ctx, settings, requests, active)
+    installFileTool(ctx, session => filePermission.get(session))
+    if (phaseIndex === 0) {
+      for (const [scope, path] of Object.entries(workspacePaths)) await ctx.workspaceRegistry.create(path, 'Synthetic ' + scope)
+    }
+    const memory = await import(entry)
+    const plugin = await ctx.plugin(memory, { autoCapture: { ...route, enabled: false }, dream: { ...route, enabled: false } })
+    if (typeof plugin?.await === 'function') await plugin.await()
+    for (const step of steps) {
+      switch (step.type) {
+        case 'user':
+        case 'deliver':
+          await send(step)
+          break
+        case 'revoke': {
+          const pointer = sources.find(source => source.number === step.number)
+          if (!pointer) stop('SOURCE_WITHDRAWAL')
+          const dir = memory.storeDirFor('project', workspacePaths[pointer.workspace])
+          const args = [dir, pointer.sessionId, pointer.sessionId + ':' + pointer.seq]
+          const plan = memory.withdrawManagedSource(...args)
+          const result = memory.withdrawManagedSource(...args, { apply: true, controlReview: plan.controlReview })
+          if (result.applied !== true) stop('SOURCE_WITHDRAWAL')
+          operations.push({ type: 'revoke', sourceNumber: step.number, seq: pointer.seq, applied: true })
+          break
+        }
+        case 'compact': {
+          const { agent } = await getHandle(step.workspace, false)
+          const signal = AbortSignal.timeout(30_000)
+          const engine = ctx.compaction
+          const summarize = engine.summarize
+          if (mode === 'synthetic') engine.summarize = async () => ({
+            summary: [{ type: 'text', text: 'Synthetic lifecycle checkpoint.' }], ...route,
+          })
+          try {
+            const result = await engine.compactNow({ session: agent.session, runMaintenance: run => run(signal) }, signal)
+            if (!result?.shadowedSeqs?.length) stop('COMPACTION')
+            await ctx.sessions.flush(agent.session)
+            operations.push({ type: 'compact', workspace: step.workspace, shadowedEvents: result.shadowedSeqs.length })
+          } finally {
+            if (mode === 'synthetic') engine.summarize = summarize
+          }
+          break
+        }
+        default: assert.fail('Unknown delivery operation')
+      }
+    }
+  } catch (error) {
+    status = 'blocked'
+    code = safeError(error?.code)
+  } finally {
+    for (const handle of handles.values()) await handle.dispose().catch(() => {})
+    const result = { status, ...(code ? { code } : {}), operations, sources, requests }
+    writeFileSync(resultPath + '.pending', JSON.stringify(result), { mode: 0o600, flag: 'wx' })
+    renameSync(resultPath + '.pending', resultPath)
+  }
+}

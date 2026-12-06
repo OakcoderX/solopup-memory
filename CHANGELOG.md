@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0-dev.6
+
+- Internal milestone toward 0.32.0. Use `/memory-turn pause` and `/memory-turn resume` to control optional conversation context for the current session. Project agreements still apply.
+- Shorten the fixed memory prompt and the labels of rules without conditions. Keep explicit applicability, source tools and request receipts.
+
 ## 0.31.0-dev.5
 
 - Internal milestone toward 0.32.0. Keep delivery review in the same memory view, with a separate check action after file writes.

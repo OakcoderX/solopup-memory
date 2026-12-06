@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util'
 import { probeEnvironment } from '../scripts/probe-env.mjs'
 
 export const name = 'solopup-memory-turn-command-probe'
-export const inject = ['agents', 'commands', 'llm', 'sessions']
+export const inject = ['agents', 'commands', 'llm', 'sessions', 'workingDirectory']
 const route = { provider: 'solopup-memory-turn-command-fixture', model: 'fixture' }
 const query = '周末还想聊翡翠青梧桐木门。'
 const memoryCanary = '周末给翡翠青梧桐木门录了推门的碰撞声。'
@@ -20,7 +20,7 @@ const typedCanary = 'unexpected-private-input-2897'
 
 export async function apply(ctx) {
   const root = dirname(process.env.DSH_HOME)
-  const { source, project } = JSON.parse(readFileSync(join(root, 'settings.json'), 'utf8'))
+  const { source, project, nearby, requirePause } = JSON.parse(readFileSync(join(root, 'settings.json'), 'utf8'))
   const settings = { dream: { enabled: false }, autoCapture: { enabled: false }, dailyNotes: { enabled: false } }
   const messages = []
   const handles = []
@@ -32,16 +32,20 @@ export async function apply(ctx) {
     const memoryHandle = await ctx.plugin(memory, settings)
     if (typeof memoryHandle?.await === 'function') await memoryHandle.await()
     const dir = memory.storeDirFor('project', project)
-    const sourceSession = ctx.sessions.create('command-probe-synthetic-source', { meta: { cwd: project } })
-    const sourceMessage = { id: 'source', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: memoryCanary }] }
-    const sourceEvent = sourceSession.append('user/message', sourceMessage, { surfaceOp: 'append' })
-    recordSessionCard(dir, {
-      sessionId: sourceSession.id,
-      at: new Date(Date.now() - 60_000).toISOString(),
-      cwd: project,
-      topics: [memoryCanary],
-      topicSources: [observationRoots(sourceSession, sourceEvent, sourceMessage)],
-    })
+    const seedNote = (id, note) => {
+      const session = ctx.sessions.create(id, { meta: { cwd: project } })
+      const message = { id: 'source', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: note }] }
+      const event = session.append('user/message', message, { surfaceOp: 'append' })
+      recordSessionCard(dir, {
+        sessionId: session.id,
+        at: new Date(Date.now() - 60_000).toISOString(),
+        cwd: project,
+        topics: [note],
+        topicSources: [observationRoots(session, event, message)],
+      })
+      return [dir, session.id, session.id + ':' + event.seq]
+    }
+    const target = seedNote('command-probe-synthetic-source', memoryCanary)
 
     ctx.llm.registerAdapter([route.provider], {
       providerInfo: id => ({ id, name: id }),
@@ -64,25 +68,38 @@ export async function apply(ctx) {
       const handle = await ctx.agents.create({ sessionId, meta: { cwd: project }, agentOptions: route,
         setup(scoped) { scoped.tools.restrict({ allow: [] }) } })
       handles.push(handle)
-      return handle.agent
+      return handle
     }
-    const showcase = await create('solopup-memory-command-main')
-    const other = await create('solopup-memory-command-other')
-    assert.ok(ctx.commands.list(showcase).some(command => command.name === 'memory-turn'))
-    const execute = (agent, name = '/memory-turn') => ctx.commands.execute(agent, name, [], new AbortController().signal)
-    const dispatch = async (id, text) => {
-      showcase.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] })
-      await showcase.whenIdle()
-      assert.equal(showcase.session.snapshotEvents().findLast(event => event.type === 'turn/end')?.data?.reason?.kind, 'completed')
+    const { agent: showcase } = await create('solopup-memory-command-main')
+    const { agent: other } = await create('solopup-memory-command-other')
+    const definition = ctx.commands.list(showcase).find(command => command.name === 'memory-turn')
+    assert.ok(definition)
+    const pauseSupported = definition.input?.hint.includes('pause')
+    assert.ok(pauseSupported || !requirePause, 'Native automatic-companion control is unavailable')
+    let commandInvocations = 0
+    const execute = async (agent, name = '/memory-turn') => {
+      const prior = messages.length
+      const outcome = await ctx.commands.execute(agent, name, [], new AbortController().signal)
+      assert.equal(messages.length, prior, 'a slash command never requests the model')
+      commandInvocations++
+      return outcome
     }
-    await dispatch('one', query)
+    const dispatch = async (agent, id, text) => {
+      const prior = messages.length
+      agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] })
+      await agent.whenIdle()
+      assert.equal(agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')?.data?.reason?.kind, 'completed')
+      assert.equal(messages.length, prior + 1)
+      return messages[prior]
+    }
+    await dispatch(showcase, 'one', query)
     const mainFirst = await execute(showcase)
     assert.match(mainFirst.result.text, /包含 1 条记忆/)
     assert.match(mainFirst.result.text, /本地接话/)
     assert.equal(messages.length, 1, 'slash command does not reach the adapter')
     assert.ok(messages[0].includes(memoryCanary), 'fixture first sent the private companion text')
 
-    await dispatch('two', '你好')
+    await dispatch(showcase, 'two', '你好')
     assert.ok(!messages[1].includes(memoryCanary), 'fresh context must not retain the companion note')
     const surfaceBefore = JSON.stringify(showcase.session.deriveMessages())
     const current = await execute(showcase, '/memory-turn current')
@@ -91,7 +108,6 @@ export async function apply(ctx) {
     assert.equal(previous.result.text, mainFirst.result.text)
     assert.match((await execute(other)).result.text, /暂无可核对/)
     assert.equal((await execute(showcase, '/memory-turn ' + typedCanary)).result.kind, 'error')
-    const target = [dir, sourceSession.id, sourceSession.id + ':' + sourceEvent.seq]
     const reviewed = memory.withdrawManagedSource(...target)
     assert.equal(memory.withdrawManagedSource(...target, { apply: true, controlReview: reviewed.controlReview }).applied, true)
     assert.match((await execute(showcase, '/memory-turn previous')).result.text, /暂无可核对/)
@@ -104,9 +120,10 @@ export async function apply(ctx) {
     const serialized = JSON.stringify(events)
     assert.ok(!serialized.includes(memoryCanary) && !serialized.includes(typedCanary))
     await ctx.sessions.flush(showcase.session)
-    result = { passed: true, providerRequestsFromTwoUserTurns: messages.length, commandModelRequests: 0,
-      commandInvocations: 6, currentAndPrevious: true, receivingSessionIsolated: true, noSensitiveCommandEvents: true,
-      withdrawalInvalidatesReceipt: true,
+    const pause = pauseSupported ? await probePause({ ctx, memory, dir, nearby, project, create, dispatch, execute, seedNote, handles }) : null
+    result = { passed: true, providerRequestsFromUserTurns: messages.length, commandModelRequests: 0,
+      commandInvocations, currentAndPrevious: true, receivingSessionIsolated: true, noSensitiveCommandEvents: true,
+      withdrawalInvalidatesReceipt: true, pause,
       surfaceUnchanged: true, realModel: false, paidRequests: 0 }
   } catch (error) {
     result = { passed: false, error: error.stack }
@@ -116,8 +133,68 @@ export async function apply(ctx) {
   }
 }
 
+async function probePause({ ctx, memory, dir, nearby, project, create, dispatch, execute, seedNote, handles }) {
+  const note = '翡翠青梧桐木门昨天新录了三组雨滴声。'
+  const marker = '琥珀牌-819'
+  const rule = '翡翠青梧桐录像交付的标签使用' + marker + '。'
+  const query = '按已确认约定检查翡翠青梧桐录像交付的标签，接着聊梧桐木门。'
+  const hash = text => createHash('sha256').update(text).digest('hex')
+  seedNote('command-pause-synthetic-source', note)
+  memory.writeMemory({ dir, scope: 'project', type: 'feedback',
+    summary: rule, line: memory.indexLine('feedback', rule, undefined, false), meaning: { kind: 'preference' },
+    provenance: { basis: 'tool-context', sessionId: 'command-pause-rule-source', callHash: hash('rule-call'),
+      evidence: [{ messageId: 'verified-rule-source', hash: hash(rule), quote: rule }] },
+  })
+
+  const id = 'solopup-memory-command-pause'
+  const primary = await create(id)
+  const { agent } = primary
+  const { agent: peer } = await create('solopup-memory-command-pause-peer')
+  const turn = async (agent, phase, visible) => {
+    const payload = await dispatch(agent, phase, query)
+    assert.equal(/近期接话背景|共享闲聊背景/u.test(payload), visible, phase + ' companion visibility')
+    assert.ok(payload.includes(marker), phase + ' formal project rule remains active')
+  }
+  const toggle = async (agent, value) => {
+    const before = JSON.stringify(agent.session.deriveMessages())
+    const outcome = await execute(agent, '/memory-turn ' + value)
+    assert.equal(outcome.result.kind, 'success', JSON.stringify(outcome.result))
+    assert.equal(JSON.stringify(agent.session.deriveMessages()), before, 'native toggle remains outside model surface')
+    assert.doesNotMatch(outcome.result.text, /琥珀牌|录像|雨滴声|command-pause|\/Users\//u)
+    return outcome
+  }
+  await toggle(agent, 'pause')
+  await turn(agent, 'paused', false)
+  const pausedReceipt = await execute(agent)
+  assert.match(pausedReceipt.result.text, /暂停自动接话/)
+  assert.match(pausedReceipt.result.text, /本项目/)
+  await turn(peer, 'peer-unaffected', true)
+  await toggle(agent, 'resume')
+  await turn(agent, 'resumed', true)
+
+  await toggle(agent, 'pause')
+  await ctx.workingDirectory.set(agent, nearby)
+  await ctx.workingDirectory.set(agent, project)
+  await turn(agent, 'workspace-reset', true)
+  const commands = agent.session.snapshotEvents().filter(event => ['command/run', 'command/done'].includes(event.type))
+  assert.equal(commands.length, 8)
+  assert.ok(commands.filter(event => event.type === 'command/run').every(event => event.data.args === undefined))
+  assert.ok(!JSON.stringify(commands).includes(note) && !JSON.stringify(commands).includes(marker))
+
+  await toggle(agent, 'pause')
+  await ctx.sessions.flush(agent.session)
+  await primary.dispose()
+  handles.splice(handles.indexOf(primary), 1)
+  const reopened = await ctx.agents.resume({ resumeSessionId: id, agentOptions: route,
+    setup(scoped) { scoped.tools.restrict({ allow: [] }) } })
+  handles.push(reopened)
+  await turn(reopened.agent, 'teardown-reset', true)
+  return { tested: true, pausePreservesProjectRule: true, otherSessionUnaffected: true, resumeRestoresCompanion: true,
+    workspaceChangeClearsPause: true, teardownClearsPause: true, safeCommandEvents: true }
+}
+
 async function main() {
-  const { values } = parseArgs({ options: { candidate: { type: 'string' }, report: { type: 'string' } } })
+  const { values } = parseArgs({ options: { candidate: { type: 'string' }, report: { type: 'string' }, 'require-pause': { type: 'boolean' } } })
   const input = realpathSync(values.candidate ?? fileURLToPath(new URL('..', import.meta.url)))
   const cli = process.env.DSH_CLI ?? '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
   assert.ok(existsSync(cli), 'Set DSH_CLI to the installed native DSH executable')
@@ -127,9 +204,9 @@ async function main() {
   try {
     let source = input
     const profile = join(env.DSH_HOME, 'profiles', 'probe')
-    const project = join(root, 'project')
-    mkdirSync(profile, { recursive: true }); mkdirSync(project); mkdirSync(env.TMPDIR)
-    writeFileSync(join(project, '.dsh-root'), '')
+    const project = join(root, 'project'), nearby = join(root, 'nearby')
+    mkdirSync(profile, { recursive: true }); mkdirSync(env.TMPDIR)
+    for (const dir of [project, nearby]) { mkdirSync(dir); writeFileSync(join(dir, '.dsh-root'), '') }
     if (!statSync(input).isDirectory()) {
       const extracted = spawnSync('tar', ['-xzf', input, '-C', root], { encoding: 'utf8' })
       assert.equal(extracted.status, 0, extracted.stderr)
@@ -138,7 +215,7 @@ async function main() {
     const { version } = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'))
     const driver = join(root, 'driver.mjs')
     writeFileSync(driver, `export { name, inject, apply } from ${JSON.stringify(import.meta.url)}\n`)
-    writeFileSync(join(root, 'settings.json'), JSON.stringify({ source, project }), { mode: 0o600 })
+    writeFileSync(join(root, 'settings.json'), JSON.stringify({ source, project, nearby, requirePause: values['require-pause'] }), { mode: 0o600 })
     writeFileSync(join(profile, 'package.json'), JSON.stringify({ name, private: true, dependencies: {}, dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } } }))
     writeFileSync(join(profile, 'cordis.yml'), '[]\n')
     writeFileSync(join(profile, 'cordis.patch.yml'), JSON.stringify([
@@ -172,4 +249,4 @@ async function main() {
   }
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await main()
+if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) await main()

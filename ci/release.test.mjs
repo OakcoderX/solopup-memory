@@ -151,6 +151,7 @@ test('0.32.0 requires the exact archive to deliver at most one current copy on a
     value=>{value.archiveSha256='a'.repeat(64)},
     value=>{value.hostVersion=' '},
     value=>{value.foreignRefreshCopies=2},
+    value=>{value.pluginPrototype='separate transport experiment'},
     value=>{value.rawPreserved=false},
     value=>{value.foreignPreserved=false},
     value=>{value.lateChangeRejectedBeforeDispatch=false},

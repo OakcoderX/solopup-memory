@@ -14,8 +14,32 @@ const companionReasons = new Map([
   ['no-related', '可见范围内没有相关的接话背景。'],
   ['covered', '相关内容已有现行约定覆盖。'],
   ['budget', '本轮优先保留任务所需的记忆。'],
+  ['paused', '这一轮已暂停自动接话。'],
 ])
 const unavailable = '当前暂无可核对的发送回执。'
+const controlUnavailable = Object.freeze({ kind: 'error', text: '当前无法更改自动接话设置。' })
+const cancelled = Object.freeze({ kind: 'error', text: '已取消记忆命令。' })
+
+/** In-memory control bound to the receiving session object and its active workspace. */
+export function createCompanionSessionPause() {
+  const scopes = new WeakMap()
+  return Object.freeze({
+    isPaused(session, scope) {
+      const pausedScope = scopes.get(session)
+      if (!pausedScope) return false
+      if (pausedScope === scope) return true
+      scopes.delete(session)
+      return false
+    },
+    setPaused(session, scope, paused) {
+      if (!captureSessionEligible(session) || typeof scope !== 'string' || !scope || typeof paused !== 'boolean') return false
+      if (paused) scopes.set(session, scope)
+      else scopes.delete(session)
+      return true
+    },
+    clear(session) { scopes.delete(session) },
+  })
+}
 
 function renderSummary(receipt) {
   if (receipt?.status !== 'sent' || !Array.isArray(receipt.entries)) return unavailable
@@ -30,22 +54,34 @@ function renderSummary(receipt) {
 }
 
 /** Direct DSH slash command. Both its input and private receipt fields stay out of durable command events. */
-export function installMemoryTurnCommand(ctx, receiptFor) {
+export function installMemoryTurnCommand(ctx, receiptFor, { companionPause, companionScopeFor } = {}) {
   const commands = optionalService(ctx, 'commands')
   if (typeof commands?.register !== 'function') return false
+  const canControl = typeof companionScopeFor === 'function' && typeof companionPause?.setPaused === 'function'
+  const hint = canControl ? '[current | previous | pause | resume]' : '[current | previous]'
   try {
     commands.register({
       name: 'memory-turn',
-      description: '查看本会话最近一次已核对的记忆发送摘要',
-      input: { hint: '[current | previous]' },
+      description: canControl ? '查看本会话的记忆发送摘要，或暂停和恢复自动接话' : '查看本会话最近一次已核对的记忆发送摘要',
+      input: { hint },
       recordInput: false,
       handler({ agent, rawInput, signal }) {
-        if (signal?.aborted) return { kind: 'error', text: '已取消查看发送回执。' }
+        if (signal?.aborted) return cancelled
         const view = rawInput?.trim()
-        if (view && view !== 'current' && view !== 'previous') {
-          return { kind: 'error', text: '用法 /memory-turn [current | previous]' }
-        }
         const session = agent?.session
+        if (canControl && (view === 'pause' || view === 'resume')) {
+          if (!captureSessionEligible(session)) return controlUnavailable
+          const paused = view === 'pause'
+          try {
+            const scope = companionScopeFor(session)
+            if (signal?.aborted) return cancelled
+            if (!companionPause.setPaused(session, scope, paused)) return controlUnavailable
+          } catch { return controlUnavailable }
+          return { kind: 'success', text: paused ? '本会话已暂停自动接话，项目约定继续生效。' : '本会话已恢复自动接话。' }
+        }
+        if (view && view !== 'current' && view !== 'previous') {
+          return { kind: 'error', text: '用法 /memory-turn ' + hint }
+        }
         let receipt
         if (captureSessionEligible(session)) {
           try { receipt = receiptFor(session, view || undefined) } catch { /* Unreadable scope remains unavailable. */ }

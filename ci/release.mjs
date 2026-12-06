@@ -75,7 +75,7 @@ export function checkNativeParity(receipt,manifest){
   const fail=()=>{throw Error('matching single-copy native DSH receipt is required for 0.32.0 publication')}
   const flags=['retiredOnlyProjectionReplay','retiredClosingChecklist','foreignPreserved','rawPreserved',
     'lateChangeRejectedBeforeDispatch','cancelBeforeDispatch','recovery']
-  if(receipt?.passed!==true||receipt.version!==manifest.version||receipt.archiveSha256!==manifest.sha256||
+  if(receipt?.passed!==true||receipt.pluginPrototype!==undefined||receipt.version!==manifest.version||receipt.archiveSha256!==manifest.sha256||
     !/^[a-f0-9]{64}$/u.test(manifest.sha256??'')||receipt.officialDSH!==true||receipt.realModel!==false||receipt.paidRequests!==0||
     typeof receipt.hostVersion!=='string'||!receipt.hostVersion.trim()||receipt.foreignRefreshCopies!==1||
     flags.some(key=>receipt[key]!==true)||gate?.passed!==true||gate.officialCompactions!==3||

@@ -53,6 +53,7 @@ const labels = {
   'no-related': '当前可见范围内没有合适的接话背景。',
   covered: '相关内容已有现行约定覆盖。',
   budget: '本轮预算优先保留任务所需的记忆。',
+  paused: '本会话的陪伴接话已暂停。',
 }
 
 /** A single receipt for the last native dispatch, bounded to this session and live scope. */

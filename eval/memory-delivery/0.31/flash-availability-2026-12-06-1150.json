@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-12-06T03:50:26.536Z",
+  "host": "0.2.2-rc.5",
+  "environment": "Explicitly authorized isolated DSH home and a temporary synthetic-only profile",
+  "route": {
+    "provider": "deepseek-account",
+    "model": "deepseek-flash"
+  },
+  "requestKind": "One synthetic ASCII acknowledgment, 16 output tokens maximum, no tools",
+  "status": "blocked",
+  "completed": 0,
+  "code": "TRANSPORT",
+  "error": "DeepSeek Messages transport failed",
+  "elapsedMs": 2728
+}
