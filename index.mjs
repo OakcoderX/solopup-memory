@@ -13,6 +13,7 @@ import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from 
 import { installDeliveryReview } from './delivery-review.mjs'
 import { defineMemoryReceiptTool, trackTaskMemory } from './task-memory-runtime.mjs'
 import { composeTurnMemory, defineTurnMemoryTool } from './turn-memory.mjs'
+import { installMemoryTurnCommand } from './memory-turn-command.mjs'
 import { createWorkingMemory, defineWorkingMemoryTool } from './working-memory.mjs'
 import { buildTaskBrief, clearTaskBriefCache } from './task-brief.mjs'
 import { readWorkspaceHistorySources, searchWorkspaceHistory, strictWorkspaceSourceAvailable, workspaceHistoryAvailable } from './workspace-history.mjs'
@@ -35,7 +36,7 @@ import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { rankLines } from './retrieval.mjs'
 import { createMemoryIndexCache, sqliteAvailable } from './sqlite-index.mjs'
-import { createDailyNotesTracker, searchRecentNotes, selectCompanionObservation } from './daily-notes.mjs'
+import { companionSourceCoverage, createDailyNotesTracker, searchRecentNotes, selectCompanionObservation } from './daily-notes.mjs'
 import { normalizeQuery } from './query-normalize.mjs'
 import { stageCandidate, candidateSnapshot, sourceLedgerStatus, prepareToolWrite, toolSupersessionLine, candidateReview, publishReviewedCandidate, sourceWithdrawalReview, sourceWithdrawalReviewKey, publishSourceWithdrawal, publishSourceWithdrawalKey, withdrawalPolicy, evidenceWithdrawn } from './candidates.mjs'
 import {assertRelationTargets} from './belief-revision.mjs'
@@ -100,7 +101,7 @@ export const inject = ['systemPrompt', 'workingDirectory', 'tools']
 
 /** 上下文条目名。 */
 const CONTEXT_NAME = 'memory:index'
-const RETIRED_CONTEXTS = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol']
+const RETIRED_CONTEXTS = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol', 'memory:closing-checklist']
 
 /** 排在 WORKING_DIRECTORY(100) / HARNESS_SOURCE(200) / WEB_SURFACE(210) 之后。 */
 const CONTEXT_ORDER = 250
@@ -3355,7 +3356,7 @@ export function apply(ctx, config = {}) {
   const startup=startManagedRuntime(storeRoot())
   let taskMemory, dailyNotes, sessionCards, workingMemory, resolveNotes, continuity
   let unified = false
-  const plans = new WeakMap(), sent = new WeakMap()
+  const plans = new WeakMap(), sent = new WeakMap(), lastAttempt = new WeakMap()
   const shared = session => classifyCasualWorkspace(resolveCwd?.(session)) === 3 ? [join(storeRoot(), 'casual')] : []
   const readEpoch = cwd => readRuntimeMemory(cwd, '', {}, project => turnMemoryEpoch(cwd, project), { deferRules: true })
   const continuityEpoch = session => {
@@ -3378,11 +3379,12 @@ export function apply(ctx, config = {}) {
       const prior = plans.get(session)
       if (turn !== undefined && prior?.key === key) return prior
       const rules = chooseRules()
-      const sources = new Set()
+      const sources = new Set(), coveredRecords = []
       for (const [scope, dir] of [['global', storeRoot()], ['project', project.dir]]) {
         if (!dir || publicationPending(dir)) continue
         for (const record of readScope(dir, scope).records) {
           if (['recorded', 'adopted', 'superseded', 'retired'].includes(record.status)) {
+            coveredRecords.push(record)
             for (const root of record.sources ?? []) sources.add(root)
           }
         }
@@ -3390,7 +3392,7 @@ export function apply(ctx, config = {}) {
       const companion = local && withObservationRevocations(storeRoot(), revoked => selectCompanionObservation(query, () => [
         ...readSessionCardCandidates(local, session.id, { revoked, additionalStores: additional }),
         ...(dailyNotes?.candidates(session, revoked) ?? []),
-      ], { coveredSources: sources }))
+      ], { coveredSources: sources, sourceCoverage: () => companionSourceCoverage(coveredRecords) }))
       const protocol = memoryProtocol(ctx, { agent: { session } }, { compact: true })
       const plan = composeTurnMemory({ protocol, rules, companion, working, continuity: archive,
         references: query ? turnMemoryReferences(project, readScope, query) : [],
@@ -3404,11 +3406,11 @@ export function apply(ctx, config = {}) {
   function recentTurnMemory(session, view) {
     try {
       const history = sent.get(session)
-      const turn = taskMemory?.turnFor(session)
+      const turn = taskMemory?.turnFor(session) ?? lastAttempt.get(session)
       const latest = history?.latest
-      const previous = latest?.turn === turn ? history?.previous : latest
-      const checked = view === 'current' ? (latest?.turn === turn ? latest : undefined) :
-        view === 'previous' ? previous : previous ?? latest
+      const current = latest?.turn === turn ? latest : undefined
+      const previous = current ? history.previous : latest
+      const checked = view === 'current' ? current : view === 'previous' ? previous : previous ?? current
       if (checked && checked.epoch === readEpoch(resolveCwd?.(session))) return checked.receipt
     } catch { /* Changed workspace or unavailable authority invalidates the receipt. */ }
   }
@@ -3439,12 +3441,13 @@ export function apply(ctx, config = {}) {
     }
   }
 
-  const history = setupMemoryHistory(ctx, renderForRuntime, ({ session, sha256, rules, copies }) => {
+  const history = setupMemoryHistory(ctx, renderForRuntime, ({ session, sha256, rules, copies, ownedContextBytes }) => {
     taskMemory?.observeContext(session, sha256, rules)
     const plan = plans.get(session)
     if (!unified || plan?.sha256 !== sha256 || (!copies && plan.text)) return
     const prior = sent.get(session)
-    const receipt = { status: 'sent', sha256, contextBytes: plan.contextBytes, entries: plan.entries, reasons: plan.reasons }
+    const receipt = { status: 'sent', sha256, contextBytes: plan.contextBytes, copies,
+      requestContextBytes: ownedContextBytes, entries: plan.entries, reasons: plan.reasons }
     sent.set(session, { latest: { turn: plan.turn, epoch: plan.epoch, receipt },
       previous: prior?.latest?.turn === plan.turn ? prior?.previous : prior?.latest })
   }, undefined, { pinSessionPrefix: true, retiredSections: RETIRED_CONTEXTS, verifyEmptyRequests: true })
@@ -3491,6 +3494,7 @@ export function apply(ctx, config = {}) {
       trackContext: memoryHistory.available,
     })
     if (memoryHistory.available && config.deliveryReview) installDeliveryReview(ctx, {
+      unifiedRules: unified,
       contextOrder: CONTEXT_ORDER + 5,
       rulesFor(session) {
         const query = taskMemory.queryFor(session)
@@ -3528,6 +3532,8 @@ export function apply(ctx, config = {}) {
       workSummaryFor: taskMemory.workSummaryFor,
     })
   }
+  const turnCommand = startup.state === 'managed' && unified && installMemoryTurnCommand(ctx,
+    (session, view) => recentTurnMemory(session, view ?? 'current'))
   const continuityEnabled = canRegisterTools && startup.state === 'managed' && !!resolveCwd &&
     typeof ctx.on === 'function' && workspaceHistoryAvailable(ctx)
   const continuityLookup = args => lookupContinuity(ctx, startup, args)
@@ -3594,6 +3600,7 @@ export function apply(ctx, config = {}) {
   ctx.on?.('agent/pre-step', (input, next) => { if (inputsActive && captureSessionEligible(input?.agent?.session)) {inputTracker.preStep(input);observations.preStep(input)} return next() })
   ctx.on?.('session/event', (session, event) => {
     if (!inputsActive || !captureSessionEligible(session)) return
+    if (unified && event?.type === 'turn/start') lastAttempt.set(session, event.data?.turn)
     if (unified && event?.type === 'working-directory/change') {
       workingMemory.disposeSession(session)
       plans.delete(session)
@@ -3613,6 +3620,7 @@ export function apply(ctx, config = {}) {
     taskMemory?.disposeSession(session)
     plans.delete(session)
     sent.delete(session)
+    lastAttempt.delete(session)
     workingMemory.disposeSession(session)
     dailyNotes?.disposeSession(session)
     sessionCards?.disposeSession(session)
@@ -3696,6 +3704,7 @@ export function apply(ctx, config = {}) {
             contextName: CONTEXT_NAME,
             order: CONTEXT_ORDER,
             memoryHistory: { available: memoryHistory.available },
+            turnCommand,
             sourceControl: runtimeSourceControl(startup),
             tools,
             degraded: startup.state==='managed'?health.degrade:[...health.degrade,'sourceControl: '+startup.code],

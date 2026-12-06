@@ -144,7 +144,7 @@ jobs:
           retention-days: 7
 
   github-and-market:
-    needs: publish
+    needs: [resolve, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -162,6 +162,11 @@ jobs:
         with:
           name: verified-published-release
           path: release/
-      - run: node ci/release.mjs finalize
+      - name: Finalize with the tested release source
+        run: |
+          git fetch --no-tags origin "$RELEASE_COMMIT"
+          git worktree add --detach "$RUNNER_TEMP/solopup-release-source" "$RELEASE_COMMIT"
+          node "$RUNNER_TEMP/solopup-release-source/ci/release.mjs" finalize
         env:
+          RELEASE_COMMIT: ${{ needs.resolve.outputs.commit }}
           GH_TOKEN: ${{ github.token }}

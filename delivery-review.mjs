@@ -6,16 +6,17 @@ import { captureSessionEligible } from './capture-inputs.mjs'
 const SOURCE = 'solopup-delivery-review'
 
 function hasReviewRules(rows) {
-  return Array.isArray(rows) && rows.some(row =>
-    typeof row?.id === 'string' && row.id.length > 0 &&
-    typeof row.text === 'string' && row.text.length > 0)
+  return Array.isArray(rows) && rows.some(isReviewRule)
 }
+
+const isReviewRule = row => typeof row?.id === 'string' && row.id.length > 0 &&
+  typeof row.text === 'string' && row.text.length > 0 && !row.private && !row.withdrawn
 
 function reviewMessage({ includeCheckDelivery = true, editedFiles = true, externalCalls = true } = {}) {
   // The notice is persisted. Current rules and any later withdrawals remain
   // owned by the live memory projection rather than being copied here.
   const lines = [
-    'SoloPup 交付复核。按现行用户约定。',
+    '本轮交付复核。按现行用户约定。',
   ]
   if (externalCalls) {
     lines.push('成功的外部写入不得重做；核最新值、必含与排除项，勿用旧值；核对参数、必填项与后续动作，及已有返回值或只读查询，无法核实就说明。')
@@ -42,34 +43,45 @@ export function installDeliveryReview(ctx, {
   hasMarkdownRef = () => true,
   workSummaryFor,
   contextOrder = 255,
+  unifiedRules = false,
 }) {
   const reviewedTurns = new WeakMap()
-  const closing = new WeakSet()
-  const clear = value => {
-    const session = value?.agent?.session ?? value?.session ?? value
-    if (session && typeof session === 'object') closing.delete(session)
-  }
-  ctx.on?.('turn/end', clear)
-  ctx.on?.('session/disposed', clear)
-  ctx.systemPrompt?.context?.({
-    name: 'memory:closing-checklist', order: contextOrder, required: false, interpolate: false,
-    text(context) {
-      const session = context?.session ?? context?.agent?.session
-      if (!active || !session || !closing.has(session)) return ''
-      const lines = []
-      for (const row of rulesFor(session) ?? []) {
-        if (!row?.id || typeof row.text !== 'string' || row.private || row.withdrawn) continue
-        const text = sanitizeForInjection(row.text).replace(/[<>&]/g, ' ').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()
-        if (!text) continue
-        const next = [...lines, '- ' + text].join('\n')
-        if (Buffer.byteLength(next, 'utf8') > 900) continue
-        lines.push('- ' + text)
-        if (lines.length === 3) break
-      }
-      return lines.join('\n')
-    },
-  })
   let active = true
+  // The unified view owns rule content. Only hosts using the legacy split
+  // path need a separate ephemeral checklist.
+  const closing = unifiedRules ? undefined : new WeakMap()
+  if (closing) {
+    const clearTurn = (session, turn) => {
+      if (turn === undefined || closing.get(session) === turn) closing.delete(session)
+    }
+    ctx.on?.('session/event', (session, event) => {
+      if (event?.type === 'turn/end') clearTurn(session, event.data?.turn)
+      if (event?.type === 'turn/start' || event?.type === 'working-directory/change') closing.delete(session)
+    })
+    ctx.on?.('turn/end', value => clearTurn(value?.agent?.session ?? value?.session ?? value, value?.turn))
+    ctx.on?.('session/disposed', session => closing.delete(session))
+    ctx.systemPrompt?.context?.({
+      name: 'memory:closing-checklist', order: contextOrder, required: false, interpolate: false,
+      text(context) {
+        const session = context?.session ?? context?.agent?.session
+        if (!active || !session || !closing.has(session)) return ''
+        const lines = []
+        let bytes = 0
+        for (const row of rulesFor(session) ?? []) {
+          if (!isReviewRule(row)) continue
+          const text = sanitizeForInjection(row.text).replace(/[<>&]/g, ' ').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()
+          if (!text) continue
+          const line = '- ' + text
+          const size = Buffer.byteLength(line) + (lines.length ? 1 : 0)
+          if (bytes + size > 900) continue
+          bytes += size
+          lines.push(line)
+          if (lines.length === 3) break
+        }
+        return lines.join('\n')
+      },
+    })
+  }
   ctx.effect?.(() => () => { active = false })
   ctx.on?.('agent/turn-stopping', ({ agent, turn, signal } = {}) => {
     const session = agent?.session
@@ -98,9 +110,10 @@ export function installDeliveryReview(ctx, {
       // Steering may synchronously publish events. Reserve first so another
       // stopping callback for the same turn cannot open a second review step.
       reviewedTurns.set(session, turn)
-      closing.add(session)
+      closing?.set(session, turn)
       agent.steer(reviewMessage({ includeCheckDelivery, editedFiles, externalCalls }))
     } catch {
+      if (closing?.get(session) === turn) closing?.delete(session)
       // Optional review must never convert a completed turn into an error.
     }
   })

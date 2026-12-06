@@ -1,7 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {releaseIdentity,checkDigest,checkFiles,checkLongHistory,checkDesktopAcceptance,maySubmit} from './release.mjs'
+import {spawnSync} from 'node:child_process'
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {releaseIdentity,checkDigest,checkFiles,checkLongHistory,checkDesktopAcceptance,checkLiveParity,checkNativeParity,maySubmit} from './release.mjs'
 test('unknown prior submissions cannot be automatically repeated after a 404',()=>{
   assert.equal(maySubmit('push',1),true)
   assert.equal(maySubmit('push',2),false)
@@ -32,6 +37,36 @@ test('only an exact version tag in the official repository determines the npm ch
   }
   for(const [version,ref,repo] of [['0.26.0-dev.1','v0.26.0-dev.1'],['0.21.0-beta.4','main'],['0.21.0-beta.4','v0.21.0-beta.3'],['0.21.0-beta.4','v0.21.0-beta.4','someone/else']])assert.throws(()=>releaseIdentity(version,ref,repo))
 })
+test('this release train permits only stable 0.32.0 for publication',()=>{
+  for(const version of ['0.31.0-dev.5','0.31.0-beta.1','0.31.0-rc.1','0.31.0','0.31.12','0.32.0-beta.1','0.32.0-rc.1','0.32.1']){
+    assert.throws(()=>releaseIdentity(version,`v${version}`),/internal build/)
+    assert.equal(releaseIdentity(version,`v${version}`,undefined,{verificationOnly:true}).channel,'internal')
+  }
+  assert.equal(releaseIdentity('0.32.0','v0.32.0').channel,'latest')
+  assert.equal(releaseIdentity('0.30.0','v0.30.0').channel,'latest')
+  assert.equal(releaseIdentity('0.33.0-rc.1','v0.33.0-rc.1').channel,'next')
+})
+test('public release paths refuse an internal build before packaging or publication',()=>{
+  const root=mkdtempSync(join(tmpdir(),'solopup-release-policy-'))
+  const script=fileURLToPath(new URL('./release.mjs',import.meta.url))
+  const version='0.31.0-rc.1',tag=`v${version}`
+  const run=(command,dry)=>spawnSync(process.execPath,[script,command],{
+    cwd:root,encoding:'utf8',
+    env:{...process.env,GITHUB_REPOSITORY:'OakcoderX/solopup-memory',GITHUB_ACTIONS:'true',RELEASE_REF:tag,RELEASE_DRY_RUN:String(dry)},
+  })
+  try{
+    writeFileSync(join(root,'package.json'),JSON.stringify({version}))
+    assert.match(run('prepare',false).stderr,/internal build: this train publishes only 0.32.0/)
+    assert.match(run('prepare',true).stderr,/internal build archives must be verified locally/)
+    const release=join(root,'release')
+    assert.equal(existsSync(release),false)
+    mkdirSync(release)
+    writeFileSync(join(release,'manifest.json'),JSON.stringify({version,tag,repository:'OakcoderX/solopup-memory'}))
+    for(const command of ['publish','finalize'])assert.match(run(command,false).stderr,/internal build: this train publishes only 0.32.0/)
+  }finally{
+    rmSync(root,{recursive:true,force:true})
+  }
+})
 test('archive verification refuses modified bytes and mismatched independent digests',()=>{
   const b=Buffer.from('synthetic public archive'),m={sha256:createHash('sha256').update(b).digest('hex'),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')}
   checkDigest(b,m);assert.throws(()=>checkDigest(Buffer.from('changed'),m));assert.throws(()=>checkDigest(b,{...m,integrity:'sha512-wrong'}))
@@ -56,6 +91,88 @@ test('stable publishing requires all real-desktop checks on the exact stable arc
   assert.throws(()=>checkDesktopAcceptance({...receipt,pluginVersion:'0.26.0-rc.1'},manifest))
   assert.throws(()=>checkDesktopAcceptance({...receipt,archiveSha256:'another-archive'},manifest))
   assert.throws(()=>checkDesktopAcceptance({...receipt,checks:{...checks,rollback_readback:false}},manifest))
+})
+test('0.32.0 requires the frozen suite completed twice under one route and the exact candidate archive',()=>{
+  const fixture=readFileSync(new URL('../eval/memory-delivery/0.31/cases.json',import.meta.url))
+  const suite=JSON.parse(fixture),suiteSha256=createHash('sha256').update(fixture).digest('hex')
+  const manifest={version:'0.32.0',sha256:'f'.repeat(64)}
+  const arm=(packageSha256,livePassed)=>({
+    packageSha256,suiteSha256,host:suite.baseline.host,model:'deepseek-flash',
+    route:{provider:'deepseek-account',model:'deepseek-flash'},
+    total:suite.cases.length,liveScored:suite.cases.length,livePassed,forbiddenCount:0,
+    cases:suite.cases.map(({id},idx)=>({
+      id,artifactPassed:idx<livePassed,liveResult:idx<livePassed?'pass':'fail',
+      sameInputs:true,liveEvidence:{status:'verified'},forbiddenCount:0,
+    })),
+  })
+  const receipt={
+    pairedGate:true,pairedVerification:{status:'verified'},
+    candidate:arm(manifest.sha256,10),baseline:arm(suite.baseline.archiveSha256,10),
+  }
+  checkLiveParity(receipt,manifest)
+  const corruptions=[
+    value=>{value.pairedGate=null},
+    value=>{value.candidate.packageSha256='a'.repeat(64)},
+    value=>{value.candidate.suiteSha256='a'.repeat(64)},
+    value=>{value.baseline.packageSha256='a'.repeat(64)},
+    value=>{value.baseline.route.provider='other-provider'},
+    value=>{value.baseline.liveScored=11},
+    value=>{value.baseline.cases[1].id=value.baseline.cases[0].id},
+    value=>{value.candidate.cases[0].liveEvidence.status='unverified'},
+    value=>{value.candidate.cases[0].sameInputs=false},
+    value=>{value.candidate=arm(manifest.sha256,9)},
+    value=>{value.baseline=arm(suite.baseline.archiveSha256,11)},
+    value=>{value.candidate.cases[0].forbiddenCount=value.candidate.forbiddenCount=1},
+  ]
+  for(const corrupt of corruptions){
+    const copy=structuredClone(receipt)
+    corrupt(copy)
+    assert.throws(()=>checkLiveParity(copy,manifest),/completed live parity receipt/)
+  }
+})
+test('0.32.0 requires the exact archive to deliver at most one current copy on all 120 native rounds',()=>{
+  const manifest={version:'0.32.0',sha256:'f'.repeat(64)}
+  const variants=['update-before-step','update-at-request','alternating-stable-and-dynamic']
+  const runs=variants.map(variant=>({
+    variant,turns:40,duplicateRequests:0,maxCopies:1,
+    rounds:Array.from({length:40},(_,index)=>({
+      round:index+1,copies:index===10?0:1,currentOnly:true,containsWithdrawn:false,
+      foreignPreserved:true,ownerPreserved:true,
+    })),
+  }))
+  const receipt={
+    version:manifest.version,archiveSha256:manifest.sha256,hostVersion:'0.2.3',officialDSH:true,realModel:false,paidRequests:0,
+    passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:true,foreignPreserved:true,rawPreserved:true,
+    foreignRefreshCopies:1,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,
+    singleCopyGate:{passed:true,officialCompactions:3,emptyCompaction:true,preDispatchCancels:3,runs},
+  }
+  checkNativeParity(receipt,manifest)
+  const corruptions=[
+    value=>{value.archiveSha256='a'.repeat(64)},
+    value=>{value.hostVersion=' '},
+    value=>{value.foreignRefreshCopies=2},
+    value=>{value.rawPreserved=false},
+    value=>{value.foreignPreserved=false},
+    value=>{value.lateChangeRejectedBeforeDispatch=false},
+    value=>{value.cancelBeforeDispatch=false},
+    value=>{value.recovery=false},
+    value=>{value.singleCopyGate.passed=false},
+    value=>{value.singleCopyGate.officialCompactions=2},
+    value=>{value.singleCopyGate.emptyCompaction=false},
+    value=>{value.singleCopyGate.preDispatchCancels=2},
+    value=>{value.singleCopyGate.runs.pop()},
+    value=>{value.singleCopyGate.runs[1].variant=value.singleCopyGate.runs[0].variant},
+    value=>{value.singleCopyGate.runs[0].rounds.pop()},
+    value=>{value.singleCopyGate.runs[0].rounds[0].copies=2},
+    value=>{value.singleCopyGate.runs[0].rounds[10].copies=1},
+    value=>{value.singleCopyGate.runs[0].rounds[11].containsWithdrawn=true},
+    value=>{value.singleCopyGate.runs[0].rounds[11].ownerPreserved=false},
+  ]
+  for(const corrupt of corruptions){
+    const copy=structuredClone(receipt)
+    corrupt(copy)
+    assert.throws(()=>checkNativeParity(copy,manifest),/single-copy native DSH receipt/)
+  }
 })
 test('private stores, research, credentials and traversal cannot enter the release',()=>{
   checkFiles([{path:'index.mjs'},{path:'README.md'}])

@@ -6,12 +6,11 @@ import { frameIntegrity, normalizeText, sanitizeForInjection } from './security.
 const OPEN = '<memory-store>\n'
 const CLOSE = '\n</memory-store>'
 const MAX_BYTES = 2550
-const CONTEXT_HINT = '资料以现行约定和用户要求为准。引用原话请核对来源。'
 const EXCEPTION_HINT = '例外情形另查适用约定。'
 
 export function composeTurnMemory({ protocol, rules, references, companion, working, continuity, unavailable }) {
   const lines = [], entries = [], sentRules = []
-  let bytes = Buffer.byteLength(protocol + '\n\n' + OPEN + CLOSE + CONTEXT_HINT)
+  let bytes = Buffer.byteLength(protocol + '\n\n' + OPEN + CLOSE) - 1
   const append = (line, entry) => {
     const size = Buffer.byteLength(line) + 1
     if (!line || bytes + size > MAX_BYTES || !frameIntegrity(line).ok) return false
@@ -23,10 +22,10 @@ export function composeTurnMemory({ protocol, rules, references, companion, work
   if (rules.some(rule => rule.except.length)) append(EXCEPTION_HINT)
   for (const rule of rules) {
     const entry = { kind: 'rule', scope: rule.scope, recordId: rule.id, applicability: rule.applicability }
-    const line = renderEffectiveRule(rule)
+    const line = renderEffectiveRule(rule, { compact: true })
     if (append(line, { ...entry, text: line.slice(2) })) sentRules.push(rule)
     else if (rule.detail) {
-      const brief = renderEffectiveRule({ ...rule, detail: undefined })
+      const brief = renderEffectiveRule({ ...rule, detail: undefined }, { compact: true })
       if (append(brief, { ...entry, text: brief.slice(2) })) sentRules.push(rule)
     }
   }
@@ -42,7 +41,7 @@ export function composeTurnMemory({ protocol, rules, references, companion, work
     if (append(`- [${title}，仅供参考] ${text}`, { kind: 'companion', scope: selected.scope, text })) companionReason = 'selected'
     else companionReason = 'budget'
   }
-  const text = lines.length ? protocol + '\n\n' + OPEN + CONTEXT_HINT + '\n' + lines.join('\n') + CLOSE : protocol
+  const text = lines.length ? protocol + '\n\n' + OPEN + lines.join('\n') + CLOSE : protocol
   return { text, rules: sentRules, entries, reasons: { companion: companionReason }, contextBytes: Buffer.byteLength(text),
     sha256: createHash('sha256').update(text).digest('hex') }
 }
@@ -66,7 +65,7 @@ export function defineTurnMemoryTool(receiptFor) {
     } },
     output: { schema: { type: 'object', required: ['status'], additionalProperties: false, properties: {
       status: { type: 'string', enum: ['sent', 'unavailable'] },
-      sha256: { type: 'string' }, contextBytes: { type: 'integer' },
+      sha256: { type: 'string' }, contextBytes: { type: 'integer' }, copies: { type: 'integer' }, requestContextBytes: { type: 'integer' },
       reasons: { type: 'object', additionalProperties: false, required: ['companion'], properties: { companion: { type: 'string' } } },
       entries: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['kind'], properties: {
         kind: { type: 'string', enum: ['rule', 'companion', 'continuity', 'reference', 'working'] },

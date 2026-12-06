@@ -1,11 +1,13 @@
 /** Short-lived workspace observations, stored separately from source-backed memory. */
+import { createHash } from 'node:crypto'
 import { lstatSync, readdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import { assertRegularFile, ensureStoreDir, findSecrets, normalizeText, readSafely, sanitizeForInjection, withLock, writeSafely } from './security.mjs'
+import { assertRegularFile, ensureStoreDir, findSecrets, isSmelly, normalizeText, readSafely, sanitizeForInjection, withLock, writeSafely } from './security.mjs'
 import { privateMemory } from './privacy.mjs'
 import { extractEntities, normalizeQuery } from './query-normalize.mjs'
 import { captureSessionEligible } from './capture-inputs.mjs'
 import { rootsFor } from './managed-access.mjs'
+import { inheritedRoots } from './field-lineage.mjs'
 
 export const DEFAULT_DAILY_NOTES = Object.freeze({
   enabled: true, retentionDays: 7, maxDaysInContext: 3, maxEntriesPerDay: 20, maxContextBytes: 1200,
@@ -16,6 +18,9 @@ const ENTRY = /^- \[([01]\d|2[0-3]):([0-5]\d)\] (.+)$/u
 const NOTE_SOURCE = / <!-- src:([a-f0-9]{64}(?:,[a-f0-9]{64})?) -->$/
 const DAY_MS = 86_400_000
 const MAX_FILE_BYTES = 48 * 1024
+const COVERED_RECORD_STATES = new Set(['recorded', 'adopted', 'superseded', 'retired'])
+const INDEPENDENT_NOTE = /(?:[。！？]|[.!?]\s)\s*(?:日常随记|随记|daily note)[:：] *([^:：。！？.!?]+[。.])$/iu
+const DEPENDENT_NOTE = /^(?:这(?:个|些|种|件)|那(?:个|些|种|件)|它们?|前者|后者|上述|以上|同上|依旧|照旧|still\b|that\b|those\b|it\b|they\b|same\b|as above\b)/iu
 const pad = number => String(number).padStart(2, '0')
 const dateKey = date => `${String(date.getFullYear()).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 const calendarDay = now => Date.parse(dateKey(new Date(now))) / DAY_MS
@@ -84,8 +89,61 @@ function observationTime(candidate) {
   return Date.parse(candidate.at ?? `${candidate.date}T${candidate.time}:00`)
 }
 
+/** Index exact quotes from records already authorized in one managed read. */
+export function companionSourceCoverage(records) {
+  const relevant = records.filter(record => COVERED_RECORD_STATES.has(record.status))
+  const byId = new Map(relevant.map(record => [record.id, record]))
+  const coverage = new Map()
+  for (const record of relevant) {
+    const matches = new Map((record.evidence ?? []).map(evidence => [rootsFor(record.sessionId, [evidence])[0], evidence]))
+    const parent = byId.get(record.fieldLineage?.parentId)
+    const inherited = new Set(parent?.scope === record.scope ? inheritedRoots(record.fieldLineage) : [])
+    const opaque = record.status === 'retired' || !['tool-context', 'quoted-extraction'].includes(record.origin) || record.observation || privateMemory(record)
+    for (const source of record.sources ?? []) {
+      const row = coverage.get(source) ?? { quotes: [], ruleText: [], opaque: false }
+      const direct = matches.get(source)
+      if (opaque || (!direct && !(inherited.has(source) && parent.sources.includes(source)))) row.opaque = true
+      if (direct) row.quotes.push({ ...direct, sessionId: record.sessionId })
+      row.ruleText.push(record.summary, record.detail, ...['conditions', 'except'].flatMap(key => (record.meaning?.[key] ?? []).map(item => item.value)))
+      coverage.set(source, row)
+    }
+  }
+  return coverage
+}
+
+function observationLexemes(text) {
+  return text.toLowerCase().match(/\p{Script=Han}|[^\p{Script=Han}\p{P}\p{Z}\p{S}\p{C}\s]+/gu) ?? []
+}
+
+// Keep only one literal, owner-marked sentence from a complete, short local
+// source. A partial excerpt or ambiguous citation cannot prove that split.
+function independentCompanion(candidate, resolveCoverage, roots) {
+  if (candidate.scope !== 'local') return
+  const marked = INDEPENDENT_NOTE.exec(candidate.text)
+  if (!marked) return
+  const note = marked[1].trim()
+  if (DEPENDENT_NOTE.test(note) || cleanNote(note) !== note || isSmelly(note)) return
+  const hash = createHash('sha256').update(candidate.text).digest('hex')
+  const formal = candidate.text.slice(0, marked.index + 1)
+  const used = new Set(observationLexemes(formal))
+  const coverage = resolveCoverage()
+  if (!coverage) return
+  for (const root of roots) {
+    const proof = coverage.get(root)
+    if (!proof?.quotes.length || proof.opaque) return
+    for (const { sessionId, hash: sourceHash, quote } of proof.quotes) {
+      const at = candidate.text.indexOf(quote)
+      if (candidate.sessionId !== sessionId || sourceHash !== hash || at < 0 ||
+          at !== candidate.text.lastIndexOf(quote) || at + quote.length > formal.length) return
+    }
+    for (const lexeme of observationLexemes(proof.ruleText.filter(Boolean).join(' '))) used.add(lexeme)
+  }
+  if (observationLexemes(note).some(lexeme => used.has(lexeme))) return
+  return { ...candidate, text: note }
+}
+
 /** Only related owner material is admitted as optional background, never as instructions. */
-export function selectCompanionObservation(query, candidates, { coveredSources, now = Date.now() } = {}) {
+export function selectCompanionObservation(query, candidates, { coveredSources, sourceCoverage, now = Date.now() } = {}) {
   if (typeof query !== 'string' || !query.trim()) return { reason: 'no-query' }
   const text = normalizeText(query.slice(0, 2048)).trim()
   const utterance = comparableUtterance(text)
@@ -93,12 +151,13 @@ export function selectCompanionObservation(query, candidates, { coveredSources, 
   if (SUBJECT_CHANGE.test(text)) return { reason: 'no-related' }
   const explicitContinuation = CONTINUE_TOPIC.test(utterance)
   const observations = typeof candidates === 'function' ? candidates() : candidates
+  const isCovered = source => coveredSources?.has(source) || sourceCoverage?.has?.(source)
   if (explicitContinuation) {
     const candidate = observations.find(entry => entry.kind === 'bridge' && entry.scope === 'local')
     if (!candidate) return { reason: 'no-related' }
     const age = now - observationTime(candidate)
     if (!(age >= 0 && age <= 7 * DAY_MS)) return { reason: 'no-related' }
-    if (candidate.sources.some(source => coveredSources?.has(source))) return { reason: 'covered' }
+    if (candidate.sources.some(isCovered)) return { reason: 'covered' }
     return { candidate, reason: 'selected' }
   }
   const normalized = normalizeQuery(text)
@@ -106,17 +165,23 @@ export function selectCompanionObservation(query, candidates, { coveredSources, 
     .filter(term => !GENERIC_TERMS.has(term) && (/\p{Script=Han}/u.test(term) ? [...term].length >= 2 : term.length >= 3)).slice(0, 64)
   const namedWorks = extractEntities(text).filter(entity => entity.kind === 'work' && !entity.negated).map(entity => entity.entity.toLowerCase())
   let covered = false
+  let coverage
   const ranked = []
-  for (const candidate of observations) {
+  const resolveCoverage = () => coverage ??= typeof sourceCoverage === 'function' ? sourceCoverage() : sourceCoverage
+  const scoreFor = candidate => {
     const body = candidate.text.toLowerCase()
-    const at = observationTime(candidate)
     const eligible = !namedWorks.length || namedWorks.some(work => body.includes(work))
     const englishTerms = new Set(body.match(/[\p{L}\p{N}]+(?:[-_.][\p{L}\p{N}]+)*/gu) ?? [])
-    const score = eligible ? terms.reduce((count, term) => count + (/\p{Script=Han}/u.test(term) ? Number(body.includes(term)) : Number(englishTerms.has(term))), 0) : 0
-    if (!score) continue
-    // A source contributing a current or superseded field can be read through evidence. Replaying the whole raw observation can recreate the stale rule.
-    if (candidate.sources.some(source => coveredSources?.has(source))) { covered = true; continue }
-    ranked.push({ candidate, score, at })
+    return eligible ? terms.reduce((count, term) => count + (/\p{Script=Han}/u.test(term) ? Number(body.includes(term)) : Number(englishTerms.has(term))), 0) : 0
+  }
+  for (const observation of observations) {
+    const rawScore = scoreFor(observation)
+    if (!rawScore) continue
+    const roots = observation.sources.filter(isCovered)
+    const candidate = roots.length ? independentCompanion(observation, resolveCoverage, roots) : observation
+    const score = candidate && (roots.length ? scoreFor(candidate) : rawScore)
+    if (!score) { covered = true; continue }
+    ranked.push({ candidate, score, at: observationTime(candidate) })
   }
   const winner = ranked.sort((a, b) => Number(a.candidate.scope === 'shared') - Number(b.candidate.scope === 'shared') || b.score - a.score || b.at - a.at)[0]
   return winner ? { candidate: winner.candidate, reason: 'selected' } : { reason: covered ? 'covered' : 'no-related' }

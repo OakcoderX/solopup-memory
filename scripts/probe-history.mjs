@@ -225,7 +225,7 @@ async function probeSessionBridge(ctx, unified) {
       { id: 'scheduler', cwd: shortProject, query: 'SYSTEM_WAKE_UP: 继续聊壁灯的开场设计。' },
     ] : []),
   ]
-  async function runCase({ id, cwd, topic, query }) {
+  async function runCase({ id, cwd, topic, query, excluded = [] }) {
     const sessionId = prefix + id
     monitored.add(sessionId)
     const handle = await ctx.agents.create({ sessionId, meta: { cwd }, agentOptions: route,
@@ -240,6 +240,7 @@ async function probeSessionBridge(ctx, unified) {
       assert.ok(requests.has(sessionId), id + ': the request must reach the in-process adapter')
       const bridge = requests.get(sessionId)
       for (const candidate of [projectTopic, casualTopic, foreignTopic, ownerTopic]) assert.equal(bridge.includes(candidate), topic === candidate, id + ': ' + candidate + ' | received ' + bridge)
+      for (const candidate of excluded) assert.ok(!bridge.includes(candidate), id + ': unexpected carried content for ' + candidate)
       if (!unified) {
         assert.equal(bridge.includes('共享闲聊背景'), id === 'shared-background', id + ': shared context label')
         if (id === 'shared-background') assert.doesNotMatch(bridge, /上一会话/u)
@@ -250,6 +251,8 @@ async function probeSessionBridge(ctx, unified) {
         assert.equal(receipt?.status, 'sent', id + ': receipt reflects native dispatch')
         assert.equal(receipt.sha256, createHash('sha256').update(bridge).digest('hex'), id + ': receipt matches adapter bytes')
         assert.equal(receipt.contextBytes, Buffer.byteLength(bridge), id + ': receipt reports adapter length')
+        assert.equal(receipt.copies, 1, id + ': receipt reports one adapter-observed copy')
+        assert.equal(receipt.requestContextBytes, receipt.contextBytes, id + ': receipt includes all adapter-observed copies')
         const companion = receipt.entries.filter(row => row.kind === 'companion')
         assert.equal(companion.length, topic ? 1 : 0, id + ': only a single relevant companion background may be sent')
         if (topic) assert.ok(companion[0].text.includes(topic) && companion[0].scope === (id === 'shared-background' ? 'shared' : 'local'))
@@ -282,7 +285,7 @@ async function probeSessionBridge(ctx, unified) {
     assert.equal(row.at, new Date(owner.time).toISOString(), 'the card must keep the native owner event time')
   } finally { await lifecycle.dispose() }
   assert.ok(readFileSync(cardPath, 'utf8') === savedCard, 'disposing the session must leave the owner card untouched')
-  let withdrawalDropsCompanion
+  let withdrawalDropsCompanion, mixedOwnerObservation
   if (unified) {
     const before = { id: 'before-withdrawal', cwd: marked, topic: ownerTopic, query: '继续' }
     const after = { id: 'after-withdrawal', cwd: marked, query: 'Could we continue the watercolor storyboard?' }
@@ -294,9 +297,46 @@ async function probeSessionBridge(ctx, unified) {
     await runCase(after)
     cases.push(before, after)
     withdrawalDropsCompanion = true
+
+    const mixedId = prefix + 'mixed-owner'
+    const mixed = await ctx.agents.create({ sessionId: mixedId, meta: { cwd: marked }, agentOptions: route })
+    const quote = '正式回执填松鹤，试映填白鹭。'
+    const note = '咖啡豆到办公室了。'
+    const hash = value => createHash('sha256').update(value).digest('hex')
+    async function seed(id, raw, exactQuote, summary, supersedes) {
+      const { agent } = mixed
+      agent.followup({ id, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: raw }] })
+      await agent.whenIdle()
+      const event = agent.session.snapshotEvents().find(event => event.type === 'user/message' && event.data.id === id)
+      assert.ok(event, 'the exact mixed-source owner input must be recorded by the host')
+      const messageId = mixedId + ':' + event.seq
+      memory.writeMemory({ dir, scope: 'project', type: 'feedback', summary, supersedes,
+        line: memory.indexLine('feedback', summary, undefined, false), meaning: { kind: 'preference' },
+        provenance: { basis: 'tool-context', sessionId: mixedId, callHash: hash(id),
+          evidence: [{ messageId, hash: hash(raw), quote: exactQuote }] },
+      })
+      return messageId
+    }
+    let mixedMessageId
+    try {
+      mixedMessageId = await seed('mixed-original', quote + '随记：' + note, quote, '正式回执填松鹤。')
+      await seed('mixed-revision', '更正：正式回执填青榕。', '更正：正式回执填青榕。', '正式回执填青榕。', '正式回执填松鹤。')
+    } finally { await mixed.dispose() }
+    // A two-character probe is a valid query and will not itself create a new note.
+    const related = { id: 'mixed-related', cwd: marked, topic: note, query: '咖啡', excluded: ['松鹤', '白鹭'] }
+    const foreign = { id: 'mixed-foreign', cwd: foreignProject, query: related.query, excluded: [note, '松鹤', '青榕'] }
+    const revoked = { id: 'mixed-revoked', cwd: marked, query: related.query, excluded: [note, '松鹤'] }
+    await runCase(related)
+    await runCase(foreign)
+    const revokeMixed = [dir, mixedId, mixedMessageId]
+    const preview = memory.withdrawManagedSource(...revokeMixed)
+    assert.equal(memory.withdrawManagedSource(...revokeMixed, { apply: true, controlReview: preview.controlReview }).applied, true)
+    await runCase(revoked)
+    cases.push(related, foreign, revoked)
+    mixedOwnerObservation = true
   }
   return { cases: cases.length, scenarioIds: cases.map(row => row.id), requestsSeenByProvider: requests.size, receiptChecks: receipts.size,
-    wakeupPreservesOwnerCard: true, withdrawalDropsCompanion, paidRequests: 0 }
+    wakeupPreservesOwnerCard: true, withdrawalDropsCompanion, mixedOwnerObservation, paidRequests: 0 }
 }
 
 async function probeRequests(ctx) {

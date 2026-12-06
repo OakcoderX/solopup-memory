@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0-dev.5
+
+- Internal milestone toward 0.32.0. Keep delivery review in the same memory view, with a separate check action after file writes.
+- Use shorter native memory prompts and make observed request copies measurable. Add a read-only `/memory-turn` summary on supported DSH hosts.
+
 ## 0.31.0-dev.4
 
 - Compose current rules, working state and relevant handover into one bounded native DSH context. Keep exact sources available on demand.

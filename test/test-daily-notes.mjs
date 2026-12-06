@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { apply, storeDirFor, storeRevision, storeSize, withdrawManagedSource } from '../index.mjs'
-import { withObservationRevocations } from '../managed-access.mjs'
+import { rootsFor, withObservationRevocations } from '../managed-access.mjs'
 import { Config, normalizePluginConfig } from '../plugin-config.mjs'
 import { reconcileMemoryContext, assertCurrentMemoryRequest } from '../context-history.mjs'
-import { searchRecentNotes, createDailyNotesTracker, DEFAULT_DAILY_NOTES, pruneExpiredDailyNotes, readRecentDailyNotes, recordDailyNote, renderRecentDailyNotes, selectCompanionObservation } from '../daily-notes.mjs'
+import { searchRecentNotes, companionSourceCoverage, createDailyNotesTracker, DEFAULT_DAILY_NOTES, pruneExpiredDailyNotes, readRecentDailyNotes, recordDailyNote, renderRecentDailyNotes, selectCompanionObservation } from '../daily-notes.mjs'
 
 function workspace(t) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'solopup-daily-')))
@@ -83,6 +84,65 @@ test('structured notes separate prior local and shared observations and never re
   assert.deepEqual(short.candidate, { kind: 'daily', scope: 'local', sessionId: 'prior', text: '小猫换了鸭肉冻干。', date: '2026-06-12', time: '10:15', sources: [other] })
   assert.equal(selectCompanionObservation('玫瑰', candidates).candidate.scope, 'shared')
   assert.equal(selectCompanionObservation('鸢尾', candidates).candidate, undefined)
+})
+
+const mixedSession = 'owner-mixed'
+const mixedQuote = '正式回执填松鹤，试映填白鹭。'
+const mixedNote = '咖啡豆到办公室了。'
+const mixedSource = rootsFor(mixedSession, [{ messageId: `${mixedSession}:8` }])[0]
+const observationHash = text => createHash('sha256').update(text).digest('hex')
+
+function mixedProof(originalText, quote = mixedQuote) {
+  return { id: 'original', sessionId: mixedSession, status: 'superseded', scope: 'project', origin: 'tool-context', sources: [mixedSource],
+    summary: '正式版填松鹤', evidence: [{ messageId: `${mixedSession}:8`, hash: observationHash(originalText), quote }] }
+}
+
+test('a cited exact local owner sentence retains only its independent trailing note after value revision', t => {
+  const dir = workspace(t), sharedDir = workspace(t), now = date(12)
+  const text = `${mixedQuote}随记：${mixedNote}`
+  for (const store of [dir, sharedDir]) recordDailyNote(store, text, { now, sessionId: mixedSession, sources: [mixedSource] })
+  const tracker = createDailyNotesTracker({ config: { now }, resolveStoreDir: () => dir, resolveAdditionalStoreDirs: () => [sharedDir] })
+  const original = mixedProof(text)
+  const revisionId = `${mixedSession}:10`
+  const child = { id: 'updated', sessionId: mixedSession, status: 'recorded', origin: 'tool-context', scope: 'project',
+    summary: '新正式版填青榕', sources: [mixedSource, rootsFor(mixedSession, [{ messageId: revisionId }])[0]],
+    evidence: [{ messageId: revisionId, hash: observationHash('新正式版填青榕。'), quote: '新正式版填青榕。' }],
+    fieldLineage: { parentId: original.id, fields: { except: { roots: [mixedSource] } } },
+  }
+  let builds = 0
+  const options = { coveredSources: new Set([mixedSource]), sourceCoverage: () => {
+    builds++
+    return companionSourceCoverage([child, original])
+  } }
+  const current = { id: 'current' }
+  const candidates = tracker.candidates(current)
+  const selection = selectCompanionObservation('咖啡豆怎么样？', candidates, options)
+  assert.equal(builds, 1)
+  assert.deepEqual(selection, { reason: 'selected', candidate: { ...candidates[0], text: mixedNote } })
+  assert.deepEqual(selectCompanionObservation('刚才说的回执？', candidates, options), { reason: 'covered' })
+  assert.deepEqual(selectCompanionObservation('咖啡豆？', candidates.filter(candidate => candidate.scope === 'shared'), options), { reason: 'covered' })
+  assert.deepEqual(selectCompanionObservation('咖啡豆？', tracker.candidates(current, new Set([mixedSource])), options), { reason: 'no-related' })
+  assert.equal(tracker.candidates({ id: mixedSession }).length, 0)
+})
+
+test('mixed observations fail closed when their complete citation or independent boundary is unavailable', () => {
+  const valid = `${mixedQuote}随记：${mixedNote}`
+  const choose = (text, records = [mixedProof(text)], { sessionId = mixedSession, query = '咖啡豆？' } = {}) => selectCompanionObservation(query, [
+    { kind: 'bridge', scope: 'local', text, sessionId, sources: [mixedSource], at: date(12).toISOString() },
+  ], { sourceCoverage: companionSourceCoverage(records) })
+  for (const [text, proof, options] of [
+    [`${mixedQuote}${mixedNote}`],
+    [`${mixedQuote.slice(0, -1)}；随记：${mixedNote}`],
+    [valid.slice(0, -1), [mixedProof(valid)]],
+    [valid, [mixedProof(valid, valid)]],
+    [valid, [mixedProof(valid, '不是引用')]],
+    [valid, [mixedProof(valid), { status: 'retired', sources: [mixedSource] }]],
+    [valid, [mixedProof(valid)], { sessionId: 'foreign-owner' }],
+    [valid, [mixedProof(`${valid}另有后文。`)]],
+    [`${mixedQuote}${mixedQuote}随记：${mixedNote}`],
+    [`${mixedQuote}随记：咖啡豆旁边放着松鹤。`],
+    [`${mixedQuote}随记：它是咖啡豆。`],
+  ]) assert.deepEqual(choose(text, proof, options), { reason: 'covered' }, text)
 })
 
 test('rendering labels local calendar days across month and year boundaries', t => {

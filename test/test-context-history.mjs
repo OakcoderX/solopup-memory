@@ -143,7 +143,7 @@ test('prefix pin retains additive daily changes but reconciles withdrawal and fo
 })
 
 test('upgrading refolds retired-only snapshots and strips exactly their owned sections', () => {
-  const retired = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol']
+  const retired = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol', 'memory:closing-checklist']
   const obsolete = retired.map(name => ({name,text:`obsolete ${name}`}))
   const foreign = {name:'memory:another-plugin',text:'unrelated plugin content'}
   const untracked = snapshot('previously-untracked',[obsolete[0],foreign])
@@ -182,6 +182,7 @@ test('opt-in receipts require a paired native request even when a background cal
   assert.equal(send(request),'continued')
   assert.equal(observed.length,1)
   assert.equal(observed[0].copies,0)
+  assert.equal(observed[0].ownedContextBytes,0)
   assert.deepEqual(observed[0].rules,[])
   assert.match(observed[0].sha256,/^[a-f0-9]{64}$/u)
   send(request)
@@ -197,5 +198,10 @@ test('opt-in receipts require a paired native request even when a background cal
   send({...request,messages:modelMessages,signal:new AbortController().signal})
   assert.equal(observed.length,1)
   send({...request,messages:modelMessages,signal:nextForeground.signal})
-  assert.deepEqual(observed.map(event=>event.copies),[0,1])
+  const duplicate = new AbortController()
+  setup(duplicate.signal)
+  const foreign = [{name:'foreign',text:'preserved extra context'}]
+  send({...request,messages:[...modelMessages,context('current-repeated',current,foreign)],signal:duplicate.signal})
+  assert.deepEqual(observed.map(event=>event.copies),[0,1,2])
+  assert.deepEqual(observed.map(event=>event.ownedContextBytes),[0,7,14])
 })

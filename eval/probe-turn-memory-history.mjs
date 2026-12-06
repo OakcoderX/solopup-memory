@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { probeEnvironment } from '../scripts/probe-env.mjs'
 
-const { values: options } = parseArgs({ options: { candidate:{type:'string'}, report:{type:'string'} } })
+const { values: options } = parseArgs({ options: { candidate:{type:'string'}, report:{type:'string'}, 'require-unique':{type:'boolean'} } })
 const input = realpathSync(options.candidate ?? fileURLToPath(new URL('..', import.meta.url)))
 const dshCli = process.env.DSH_CLI ?? '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
 assert.ok(existsSync(dshCli), 'Set DSH_CLI to the installed native DSH executable')
@@ -37,10 +37,11 @@ import { writeFileSync } from 'node:fs'
 import { memoryContextProjection, setupMemoryHistory } from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
 
 export const name = 'solopup-history-upgrade'
-export const inject = ['agents','llm','sessionProjections','systemPrompt','workingDirectory','tools']
+export const inject = ['agents','llm','sessionProjections','systemPrompt','workingDirectory','tools','compaction','sessions']
 export async function apply(ctx) {
   const route = { provider:'solopup-upgrade-fixture', model:'fixture' }
   const output = []
+  const stress = new Map()
   ctx.llm.registerAdapter([route.provider], {
     providerInfo: id => ({ id, name:id }), providerRetryPolicy: () => undefined,
     imageRequestPricing: () => undefined, listModels: async () => [],
@@ -50,6 +51,22 @@ export async function apply(ctx) {
     },
     async* stream(request) {
       if (request.sessionId === 'solopup-upgrade-history-fixture' && request.messages.some(message => message.source?.kind === 'user')) output.push(request.messages)
+      const run = stress.get(request.sessionId)
+      if (run) {
+        const sections = request.messages.flatMap(message => message.source?.sections ?? [])
+        const memory = sections.filter(section => section.name === 'memory:index')
+        const content = request.messages.flatMap(message => message.content).filter(block => block.type === 'text')
+        const owner = request.messages.find(message => message.source?.kind === 'user' && message.id === run.owner.id)
+        run.requests.push({
+          copies: memory.length,
+          ownedContextBytes: memory.reduce((bytes, section) => bytes + Buffer.byteLength(section.text), 0),
+          totalTextBytes: content.reduce((bytes, block) => bytes + Buffer.byteLength(block.text), 0),
+          currentOnly: memory.every(section => section.text === run.current),
+          containsWithdrawn: run.current !== run.previous && content.some(block => block.text.includes(run.previous)),
+          foreignPreserved: sections.some(section => section.name === 'fixture:dynamic' && section.text === run.foreign),
+          ownerPreserved: owner?.content[0]?.text === run.owner.content[0].text,
+        })
+      }
       yield {type:'block-start',index:0,blockType:'text'}
       yield {type:'text-delta',index:0,text:'fixture'}
       yield {type:'block-end',index:0,block:{type:'text',text:'fixture'}}
@@ -72,6 +89,12 @@ export async function apply(ctx) {
     const {session} = agent
     const base = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.'
     const retired = ['memory:bridge','memory:working','memory:continuity','memory:protocol']
+    try {
+      memoryContextProjection([...retired, 'memory:closing-checklist'])
+      retired.push('memory:closing-checklist')
+    } catch (error) {
+      if (error.message !== 'memory-context-invalid-retired-section') throw error
+    }
     const obsolete = retired.map(name=>({name,text:'obsolete '+name}))
     const foreignSection = {name:'fixture:other',text:'separate provider evidence'}
     const sections = [...obsolete,foreignSection]
@@ -79,7 +102,14 @@ export async function apply(ctx) {
     assert.deepEqual(old.stateOf(session).nodes,[])
     await old.dispose()
     const receipts = []
-    const history = await setupMemoryHistory(ctx,(_cwd,_session,observe)=>{observe?.([]);return current},row=>receipts.push({copies:row.copies}),undefined,{pinSessionPrefix:true,retiredSections:retired,verifyEmptyRequests:true})
+    const history = await setupMemoryHistory(ctx,(_cwd,session,observe)=>{
+      observe?.([])
+      return stress.get(session.id)?.current ?? current
+    },row=>{
+      const { copies, ownedContextBytes } = row
+      const target = stress.get(row.session.id)?.receipts ?? receipts
+      target.push({copies, ownedContextBytes})
+    },undefined,{pinSessionPrefix:true,retiredSections:retired,verifyEmptyRequests:true})
     assert.equal(history.available,true)
     const submit = async (id,text, expected='completed')=>{
       agent.followup({id,role:'user',source:{kind:'user'},content:[{type:'text',text}]})
@@ -95,16 +125,17 @@ export async function apply(ctx) {
       assert.ok(JSON.stringify(event).includes(text),name+' original')
     }
     assert.ok(JSON.stringify(output[0]).includes(foreignSection.text))
-    assert.deepEqual(receipts,[{copies:1}])
+    assert.deepEqual(receipts.map(row=>row.copies),[1])
     foreign = 'foreign provider changed its contribution'
     await submit('foreign','Still the same task after another provider changed.')
     assert.equal(output.length,2)
-    assert.deepEqual(receipts,[{copies:1},{copies:2}])
+    assert.ok(receipts[1].copies >= 1)
     current = ''
     await submit('second','A different task with no memory.')
     assert.equal(output.length,3)
     assert.ok(!JSON.stringify(output[2]).includes('current compact index'))
-    assert.deepEqual(receipts,[{copies:1},{copies:2},{copies:0}])
+    const foreignRefreshCopies = receipts[1].copies
+    assert.deepEqual(receipts.map(row=>row.copies),[1,foreignRefreshCopies,0])
 
     let revoked = false
     ctx.on('llm/stream',(request,next)=>{
@@ -135,9 +166,82 @@ export async function apply(ctx) {
     assert.equal(receipts.length,3)
     await submit('recovery','Recover after stopping an attempt.')
     assert.equal(output.length,4)
-    assert.deepEqual(receipts,[{copies:1},{copies:2},{copies:0},{copies:0}])
+    assert.deepEqual(receipts.map(row=>row.copies),[1,foreignRefreshCopies,0,0])
     assert.ok(output[3].some(message=>message.source?.kind==='user' && message.id==='recovery'))
-    writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,retiredOnlyProjectionReplay:true,foreignPreserved:true,rawPreserved:true,foreignRefreshCopies:receipts[1].copies,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,receipts,adapterRequests:output.length}))
+
+    const runs = []
+    const engine = ctx.compaction
+    const original = engine.summarize
+    const compact = session => {
+      const signal = new AbortController().signal
+      return engine.compactNow({ session, runMaintenance: callback => callback(signal) }, signal)
+    }
+    const emptyCompaction = await compact(ctx.sessions.create('solopup-foreign-empty-compaction'))
+    assert.equal(emptyCompaction == null,true)
+    engine.summarize = async () => ({ summary: [{ type:'text', text:'Synthetic legal summary without project agreements.' }], ...route })
+    try {
+      for (const variant of ['update-before-step','update-at-request','alternating-stable-and-dynamic']) {
+        const id = 'solopup-foreign-stress-'+variant
+        const run = { current:'fixed agreed marker before withdrawal', previous:'fixed agreed marker before withdrawal', foreign:'foreign initial marker', requests:[], receipts:[] }
+        stress.set(id,run)
+        const handle = await ctx.agents.create({ sessionId:id, agentOptions:route, setup(scope) {
+          scope.systemPrompt.context({name:'memory:index',order:30,required:false,interpolate:false,text:()=>run.current})
+          scope.systemPrompt.context({name:'fixture:dynamic',order:31,required:false,interpolate:false,text:()=>run.foreign})
+          scope.tools.restrict({allow:[]})
+        } })
+        const subject = handle.agent.session
+        let cancel = false
+        const disposeRequest = ctx.on('agent/request',(input,next)=>{
+          if(input.agent?.session !== subject) return next()
+          if(cancel) handle.agent.cancel({kind:'user'},{keepInbox:true})
+          if(variant === 'update-at-request') run.foreign = run.nextForeign
+          return next()
+        })
+        const submitStress = async (name,expected) => {
+          run.owner = {id:name,role:'user',source:{kind:'user'},content:[{type:'text',text:'Ordinary synthetic owner message '+name}]}
+          handle.agent.followup(run.owner)
+          await handle.agent.whenIdle()
+          const result = subject.snapshotEvents().findLast(event=>event.type === 'turn/end').data.reason
+          assert.equal(result.kind,expected,JSON.stringify(result))
+        }
+        try {
+          for (let round=1; round<=40; round++) {
+            run.nextForeign = 'foreign contribution for round '+round
+            if (variant === 'update-before-step' || (variant === 'alternating-stable-and-dynamic' && round % 2 !== 0)) run.foreign = run.nextForeign
+            if (round === 11) run.current = ''
+            if (round === 12) run.current = 'new agreed marker after withdrawal'
+            if (round === 20) assert.ok((await compact(subject))?.shadowedSeqs.length)
+            if (round === 30) {
+              cancel = true
+              await submitStress('cancelled-'+round,'aborted')
+              assert.equal(run.requests.length,round-1)
+              assert.equal(run.receipts.length,round-1)
+              cancel = false
+            }
+            await submitStress('round-'+round,'completed')
+            assert.equal(run.requests.length,round)
+            assert.equal(run.receipts.length,round)
+            const request = run.requests.at(-1)
+            const verified = run.receipts.at(-1)
+            assert.ok(request.currentOnly && !request.containsWithdrawn && request.foreignPreserved && request.ownerPreserved,JSON.stringify({variant,round,request}))
+            assert.equal(request.copies,verified.copies)
+            if (verified.ownedContextBytes !== undefined) assert.equal(verified.ownedContextBytes,request.ownedContextBytes)
+            if (run.current) assert.ok(request.copies >= 1)
+            else assert.equal(request.copies,0)
+          }
+          runs.push({variant,turns:run.requests.length,duplicateRequests:run.requests.filter(row=>row.copies>1).length,
+            maxCopies:Math.max(...run.requests.map(row=>row.copies)),
+            rounds:run.requests.map((row,index)=>({round:index+1,...row}))})
+        } finally {
+          disposeRequest()
+          await handle.dispose()
+          stress.delete(id)
+        }
+      }
+    } finally { engine.summarize = original }
+    const singleCopyGate = { passed: foreignRefreshCopies === 1 && runs.every(run=>run.duplicateRequests===0),
+      officialCompactions:3, emptyCompaction:true, preDispatchCancels:3, runs }
+    writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:retired.includes('memory:closing-checklist'),foreignPreserved:true,rawPreserved:true,foreignRefreshCopies,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,receipts,adapterRequests:output.length,singleCopyGate}))
   } catch (error) { writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:false,error:error.stack})) }
   finally { await agentHandle?.dispose() }
 }
@@ -145,7 +249,7 @@ export async function apply(ctx) {
 writeFileSync(join(profile, 'package.json'), JSON.stringify({ name:'solopup-history-upgrade-probe', private:true, dependencies:{}, dsh:{profile:{bundles:['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app']}} }))
 writeFileSync(join(profile, 'cordis.yml'), '[]\n')
 writeFileSync(join(profile, 'cordis.patch.yml'), JSON.stringify([
-  { id:'session-title-llm', disabled:true }, { id:'telemetry', disabled:true },
+  { id:'session-title-llm', disabled:true }, { id:'telemetry', disabled:true }, { id:'compaction-basic', disabled:false },
   { insert:[{id:'history-upgrade-probe',name:pathToFileURL(driver).href}] },
 ]))
 const child = spawn(dshCli,['--profile','probe','--port','0','--no-open'],{cwd:root,env,stdio:['ignore','pipe','pipe']})
@@ -153,12 +257,12 @@ let log = '', childError
 for(const pipe of [child.stdout,child.stderr]) pipe.on('data',chunk=>{log=(log+chunk).slice(-6500)})
 child.once('error', error => { childError = error.message })
 try {
-  const limit = Date.now()+30000
+  const limit = Date.now()+60000
   while(!existsSync(receipt)&&!childError&&child.exitCode===null&&child.signalCode===null&&Date.now()<limit) await delay(100)
   if(!existsSync(receipt)) throw new Error('Probe result unavailable: '+(childError ?? log.replace(/([?&]token=)[^\s&]+/g,'$1[redacted]')))
   const result = JSON.parse(readFileSync(receipt,'utf8'))
   Object.assign(report,result)
-  if(!result.passed) process.exitCode=1
+  if(!result.passed || (options['require-unique'] && !result.singleCopyGate?.passed)) process.exitCode=1
 } catch(error) {
   report.error=error.message
   process.exitCode=1

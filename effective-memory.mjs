@@ -54,20 +54,22 @@ export function effectiveRuleText(rule) {
   return rule.applicability === 'applicable' ? rule.summary : ''
 }
 
-export function renderEffectiveRule(rule) {
+export function renderEffectiveRule(rule, { compact = false } = {}) {
   const formatTerms = terms => terms.map(term => `${term.dimension}=${safeLine(term.value)}`)
   const required = formatTerms(rule.conditions).join(' 且 ')
   const excluded = formatTerms(rule.except).join(' 或 ')
   const qualifiers = [required && `条件 ${required}`, excluded && `例外 ${excluded}`].filter(Boolean)
   const scope = rule.scope === 'project' ? '本项目' : '全局'
+  const marker = label => compact ? `[${label ? `${label}，` : ''}${scope}]` : `[${label}，${scope}，${rule.id.slice(0, 12)}]`
   if (rule.applicability === 'unknown' && [...rule.conditions, ...rule.except].some(term => term.dimension === 'edition')) {
-    return `- [条件待核对，${scope}，${rule.id.slice(0, 12)}] ${qualifiers.join('，')}。可用 memory_search 查询适用条件和来源。`
+    const hint = compact ? '' : '。可用 memory_search 查询适用条件和来源。'
+    return `- ${marker('条件待核对')} ${qualifiers.join('，')}${hint}`
   }
   const label = rule.applicability === 'applicable'
-    ? '适用'
+    ? (compact && !qualifiers.length ? '' : '适用')
     : (rule.applicability === 'unknown' && rule.conditions.length === 0 && rule.except.length > 0 ? '默认适用，核对例外' : '条件待核对')
   const detail = rule.detail ? `（来源摘录：${rule.detail}）` : ''
-  return `- [${label}，${scope}，${rule.id.slice(0, 12)}] ${rule.summary}${qualifiers.length ? `（${qualifiers.join('，')}）` : ''}${detail}`
+  return `- ${marker(label)} ${rule.summary}${qualifiers.length ? `（${qualifiers.join('，')}）` : ''}${detail}`
 }
 
 /**

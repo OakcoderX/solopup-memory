@@ -116,6 +116,11 @@ test('omits review without applied work, with no rules, on cancel, or after disp
   const noRules = fixture({ rulesFor: () => [] })
   noRules.stop()
   assert.equal(noRules.steered.length, 0)
+  const unavailableRules = fixture({ rulesFor: () => [
+    { ...rule, private: true }, { ...rule, withdrawn: true },
+  ] })
+  unavailableRules.stop()
+  assert.equal(unavailableRules.steered.length, 0)
 
   const alreadyAborted = new AbortController()
   alreadyAborted.abort()
@@ -215,6 +220,37 @@ test('closing checklist is ephemeral, bounded and refreshed from live rules', ()
   hooks.get('turn/end')({ agent })
   assert.equal(render(), '')
   hooks.get('agent/turn-stopping')({ agent, turn: 2 })
+  hooks.get('session/event')(session, { type: 'turn/end', data: { turn: 1 } })
+  assert.ok(render().includes(rule.text), 'a late older end cannot clear a newer checklist')
+  hooks.get('session/event')(session, { type: 'turn/end', data: { turn: 2 } })
+  assert.equal(render(), '')
+  hooks.get('agent/turn-stopping')({ agent, turn: 3 })
+  hooks.get('session/event')(session, { type: 'working-directory/change' })
+  assert.equal(render(), '')
+  hooks.get('agent/turn-stopping')({ agent, turn: 4 })
+  hooks.get('session/event')(session, { type: 'turn/start', data: { turn: 5 } })
+  assert.equal(render(), '')
+  hooks.get('agent/turn-stopping')({ agent, turn: 5 })
   hooks.get('session/disposed')(session)
   assert.equal(render(), '')
+})
+
+test('a unified turn steers review once without creating a second rule provider', () => {
+  const steered = []
+  const agent = { session: { id: 'unified', header: { origin: 'user' } }, steer: message => steered.push(message) }
+  const hooks = new Map()
+  installDeliveryReview({
+    on: (name, handler) => hooks.set(name, handler),
+    systemPrompt: { context: () => assert.fail('unified rules must not register another prompt section') },
+  }, {
+    unifiedRules: true,
+    rulesFor: () => [rule],
+    workSummaryFor: () => ({ applied: true, editedFiles: true, externalCalls: false }),
+  })
+  const stop = hooks.get('agent/turn-stopping')
+  stop({ agent, turn: 1 })
+  stop({ agent, turn: 1 })
+  assert.equal(steered.length, 1)
+  assert.match(steered[0].content[0].text, /memory_check_delivery/)
+  assert.ok(!steered[0].content[0].text.includes(rule.text))
 })

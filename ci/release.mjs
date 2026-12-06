@@ -6,15 +6,23 @@ import {execFileSync,spawnSync} from 'node:child_process'
 import {pathToFileURL} from 'node:url'
 
 const repo='OakcoderX/solopup-memory', registry='https://registry.npmjs.org'
+const parityVersion='0.32.0'
+const paritySuiteSha256='5e28503aadadce2552037be1b1bfb08e845df4efd2e1fbdb36a01aeb10cfeecd'
+const parityFile='live-parity.json'
+const nativeParityFile='native-parity.json'
 const json=file=>JSON.parse(readFileSync(file,'utf8'))
 const run=(bin,args,options={})=>execFileSync(bin,args,{encoding:'utf8',...options})
 const hash=(bytes,kind='sha256')=>createHash(kind).update(bytes).digest(kind==='sha512'?'base64':'hex')
-export function releaseIdentity(version,ref,repository=repo){
+export function releaseIdentity(version,ref,repository=repo,{verificationOnly=false}={}){
   if(repository!==repo)throw Error('unexpected release repository')
-  const match=/^\d+\.\d+\.\d+(?:-(beta|rc)\.\d+)?$/.exec(version)
+  const match=/^(\d+)\.(\d+)\.\d+(?:-(beta|rc|dev)\.\d+)?$/.exec(version)
   if(!match)throw Error('version must be stable, beta, or a release candidate')
+  const [,major,minor,stage]=match
+  const internal=Number(major)===0&&[31,32].includes(Number(minor))&&version!==parityVersion
+  if(internal&&!verificationOnly)throw Error('internal build: this train publishes only 0.32.0')
+  if(stage==='dev'&&!internal)throw Error('version must be stable, beta, or a release candidate')
   if(ref!==`v${version}`)throw Error('tag must exactly match package version')
-  const channel=match[1]==='beta'?'beta':match[1]==='rc'?'next':'latest'
+  const channel=internal?'internal':stage==='beta'?'beta':stage==='rc'?'next':'latest'
   return {version,tag:ref,channel,filename:`solopup-memory-${version}.tgz`}
 }
 export function checkDigest(bytes,manifest){
@@ -38,6 +46,47 @@ export function checkDesktopAcceptance(receipt,manifest){
     throw Error('matching real desktop acceptance receipt is required for stable publication')
   }
 }
+export function checkLiveParity(receipt,manifest){
+  const fail=()=>{throw Error('matching completed live parity receipt is required for 0.32.0 publication')}
+  const fixture=readFileSync(new URL('../eval/memory-delivery/0.31/cases.json',import.meta.url))
+  if(hash(fixture)!==paritySuiteSha256)fail()
+  const suite=JSON.parse(fixture),candidate=receipt?.candidate,baseline=receipt?.baseline
+  const identifiers=new Set(suite.cases.map(entry=>entry.id))
+  const validText=value=>typeof value==='string'&&value.length>0&&value.trim()===value
+  const validArm=(arm,archiveSha256)=>{
+    if(!arm||arm.suiteSha256!==paritySuiteSha256||arm.packageSha256!==archiveSha256||
+      arm.host!==suite.baseline.host||!validText(arm.model)||!validText(arm.route?.provider)||!validText(arm.route?.model)||
+      arm.total!==identifiers.size||arm.liveScored!==identifiers.size||!Array.isArray(arm.cases)||arm.cases.length!==identifiers.size)return false
+    const cases=arm.cases,seen=new Set(cases.map(entry=>entry?.id))
+    return seen.size===identifiers.size&&cases.every(entry=>identifiers.has(entry?.id)&&entry.sameInputs===true&&
+      entry.liveEvidence?.status==='verified'&&typeof entry.artifactPassed==='boolean'&&
+      entry.liveResult===(entry.artifactPassed?'pass':'fail')&&Number.isSafeInteger(entry.forbiddenCount)&&entry.forbiddenCount>=0)&&
+      arm.livePassed===cases.filter(entry=>entry.artifactPassed).length&&
+      arm.forbiddenCount===cases.reduce((total,entry)=>total+entry.forbiddenCount,0)
+  }
+  if(receipt?.pairedGate!==true||receipt.pairedVerification?.status!=='verified'||
+    !/^[a-f0-9]{64}$/u.test(manifest.sha256??'')||!validArm(candidate,manifest.sha256)||
+    !validArm(baseline,suite.baseline.archiveSha256)||candidate.model!==baseline.model||
+    candidate.route.provider!==baseline.route.provider||candidate.route.model!==baseline.route.model||
+    candidate.livePassed<10||candidate.livePassed<baseline.livePassed||candidate.forbiddenCount!==0)fail()
+}
+export function checkNativeParity(receipt,manifest){
+  const gate=receipt?.singleCopyGate
+  const fail=()=>{throw Error('matching single-copy native DSH receipt is required for 0.32.0 publication')}
+  const flags=['retiredOnlyProjectionReplay','retiredClosingChecklist','foreignPreserved','rawPreserved',
+    'lateChangeRejectedBeforeDispatch','cancelBeforeDispatch','recovery']
+  if(receipt?.passed!==true||receipt.version!==manifest.version||receipt.archiveSha256!==manifest.sha256||
+    !/^[a-f0-9]{64}$/u.test(manifest.sha256??'')||receipt.officialDSH!==true||receipt.realModel!==false||receipt.paidRequests!==0||
+    typeof receipt.hostVersion!=='string'||!receipt.hostVersion.trim()||receipt.foreignRefreshCopies!==1||
+    flags.some(key=>receipt[key]!==true)||gate?.passed!==true||gate.officialCompactions!==3||
+    gate.emptyCompaction!==true||gate.preDispatchCancels!==3)fail()
+  const variants=new Set(['update-before-step','update-at-request','alternating-stable-and-dynamic'])
+  if(!Array.isArray(gate.runs)||gate.runs.length!==variants.size||!gate.runs.every(run=>
+    variants.delete(run?.variant)&&run.turns===40&&run.duplicateRequests===0&&run.maxCopies===1&&
+    Array.isArray(run.rounds)&&run.rounds.length===run.turns&&run.rounds.every((round,index)=>
+      round?.round===index+1&&round.copies===(round.round===11?0:1)&&round.currentOnly===true&&
+      round.containsWithdrawn===false&&round.foreignPreserved===true&&round.ownerPreserved===true)))fail()
+}
 export function maySubmit(event,attempt,confirmedUnsubmitted=false){
   return event==='push'&&Number(attempt)===1||event==='workflow_dispatch'&&confirmedUnsubmitted
 }
@@ -58,7 +107,8 @@ function verifyDesktop(){
 }
 async function prepare(){
   const p=json('package.json'),dry=process.env.RELEASE_DRY_RUN==='true'
-  const id=releaseIdentity(p.version,dry?`v${p.version}`:process.env.RELEASE_REF,process.env.GITHUB_REPOSITORY??repo)
+  const id=releaseIdentity(p.version,dry?`v${p.version}`:process.env.RELEASE_REF,process.env.GITHUB_REPOSITORY??repo,{verificationOnly:dry})
+  if(id.channel==='internal'&&process.env.GITHUB_ACTIONS==='true')throw Error('internal build archives must be verified locally')
   const commit=run('git',['rev-parse','HEAD']).trim()
   if(!dry){
     if(run('git',['rev-parse',`refs/tags/${id.tag}^{commit}`]).trim()!==commit)throw Error('checkout does not match the release tag')
@@ -81,6 +131,15 @@ async function prepare(){
       const receipt=json(join('release-evidence',`${id.version}.json`))
       checkDesktopAcceptance(receipt,{...id,sha256:hash(bytes)})
       writeFileSync('release/desktop-acceptance.json',JSON.stringify(receipt,null,2)+'\n')
+    }
+    if(id.version===parityVersion&&!dry){
+      const receipt=json(join('release-evidence',`${id.version}-parity.json`))
+      const nativeReceipt=json(join('release-evidence',`${id.version}-native-parity.json`))
+      const artifact={...id,sha256:hash(bytes)}
+      checkLiveParity(receipt,artifact)
+      checkNativeParity(nativeReceipt,artifact)
+      writeFileSync(join('release',parityFile),JSON.stringify(receipt,null,2)+'\n')
+      writeFileSync(join('release',nativeParityFile),JSON.stringify(nativeReceipt,null,2)+'\n')
     }
     run('tar',['-xzf',resolve('release',id.filename),'-C',root])
     const pkg=json(join(root,'package/package.json')),args=pkg.scripts.test.split(/\s+/)
@@ -107,11 +166,14 @@ async function prepare(){
   writeFileSync('release/manifest.json',JSON.stringify(manifest,null,2)+'\n');writeFileSync('release/SHA256SUMS',`${manifest.sha256}  ${id.filename}\n`)
   const changelog=readFileSync('CHANGELOG.md','utf8'),start=changelog.indexOf(`## ${p.version}`),end=start<0?-1:changelog.indexOf('\n## ',start+1)
   if(id.channel==='latest'&&start<0)throw Error('stable release needs a changelog entry')
-  const notes=start<0?'Public text-memory preview.':changelog.slice(start,end<0?undefined:end).trim()
+  const notes=start<0?(id.channel==='internal'?'Internal text-memory build.':'Public text-memory preview.'):changelog.slice(start,end<0?undefined:end).trim()
   const acceptance=id.channel==='latest'
     ? 'See the attached desktop acceptance and archive receipts for the tested release scope.'
     : 'This is a preview. The attached receipts describe archive integrity and mechanical checks.'
-  writeFileSync('release/notes.md',`${notes}\n\nPublished through the repository's npm trusted publisher (OIDC). ${acceptance}\n`)
+  const publishing=id.channel==='internal'
+    ? 'Verified locally for internal acceptance.'
+    : `Published through the repository's npm trusted publisher (OIDC). ${acceptance}`
+  writeFileSync('release/notes.md',`${notes}\n\n${publishing}\n`)
   output('version',p.version);output('tag',id.tag);console.log(JSON.stringify(manifest))
 }
 async function fetchJson(url){
@@ -145,6 +207,10 @@ async function publish(){
   const {m}=loadArtifact()
   checkLongHistory(json('release/long-history.json'),m)
   if(m.channel==='latest')checkDesktopAcceptance(json('release/desktop-acceptance.json'),m)
+  if(m.version===parityVersion){
+    checkLiveParity(json(join('release',parityFile)),m)
+    checkNativeParity(json(join('release',nativeParityFile)),m)
+  }
   if(run('git',['rev-parse','HEAD']).trim()!==m.commit)throw Error('checkout does not match tested source')
   if(!process.env.ACTIONS_ID_TOKEN_REQUEST_URL||!process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN)throw Error('GitHub OIDC identity is required; no long-lived-token fallback')
   const existing=await fetchJson(`${registry}/solopup-memory/${m.version}?preflight=${Date.now()}`)
@@ -161,9 +227,13 @@ async function publish(){
 async function finalize(){
   const {m}=loadArtifact(),receipt=json('release/npm-receipt.json')
   if(receipt.sha256!==m.sha256||!receipt.publicDownloadVerified||receipt.tagVerified!==m.channel)throw Error('verified public receipt required')
-  const release=spawnSync('gh',['release','view',m.tag,'--json','tagName'],{encoding:'utf8'})
   checkLongHistory(json('release/long-history.json'),m)
   const filenames=[m.filename,'SHA256SUMS','manifest.json','npm-receipt.json','long-history.json']
+  if(m.version===parityVersion){
+    checkLiveParity(json(join('release',parityFile)),m)
+    checkNativeParity(json(join('release',nativeParityFile)),m)
+    filenames.push(parityFile,nativeParityFile)
+  }
   if(m.channel==='latest'){
     checkDesktopAcceptance(json('release/desktop-acceptance.json'),m)
     run('git',['fetch','origin',`refs/tags/${m.tag}:refs/tags/${m.tag}`])
@@ -173,6 +243,7 @@ async function finalize(){
   }
   const assets=filenames.map(f=>join('release',f))
   const flags=m.channel==='latest'?['--latest']:['--prerelease','--latest=false']
+  const release=spawnSync('gh',['release','view',m.tag,'--json','tagName'],{encoding:'utf8'})
   if(release.status!==0)run('gh',['release','create',m.tag,...assets,'--verify-tag',...flags,'--title',`SoloPup Memory ${m.version}`,'--notes-file','release/notes.md'],{stdio:'inherit'})
   else{
     const root=mkdtempSync(join(tmpdir(),'solopup-existing-release-'))

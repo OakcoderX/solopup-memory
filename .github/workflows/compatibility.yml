@@ -46,6 +46,6 @@ jobs:
         if: always()
         with:
           name: dsh-compatibility-${{ matrix.dsh }}
-          path: compatibility-evidence/
+          path: compatibility-evidence/package.json
           if-no-files-found: ignore
           retention-days: 14

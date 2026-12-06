@@ -5,7 +5,7 @@ import { optionalService } from './host-services.mjs'
 export const MEMORY_CONTEXT_NAME = 'memory:index'
 export const DAILY_CONTEXT_NAME = 'memory:daily'
 const ownedName = name => name === MEMORY_CONTEXT_NAME || name === DAILY_CONTEXT_NAME
-const RETIRABLE_CONTEXTS = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol']
+const RETIRABLE_CONTEXTS = ['memory:bridge', 'memory:continuity', 'memory:working', 'memory:protocol', 'memory:closing-checklist']
 const noRetiredSections = Object.freeze([])
 export const HISTORY_PROJECTION_KEY = 'dsh-memory:context-history'
 const MAX_TRACKED = 4096
@@ -199,7 +199,8 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily,{
       const verified = (copies && text && rules) || (foreground && !text)
       if (verified && (!verifyEmptyRequests || foreground) && !request.signal?.aborted) {
         const sha256 = createHash('sha256').update(text).digest('hex')
-        onVerifiedRequest?.({ session, sha256, rules: rules ?? [], copies })
+        const ownedContextBytes = copies * Buffer.byteLength(text)
+        onVerifiedRequest?.({ session, sha256, rules: rules ?? [], copies, ownedContextBytes })
       }
     }
     return next()
