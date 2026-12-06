@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0-dev.8
+
+- On the verified DSH rc.5 runtime, exclude SoloPup context sections from compaction requests. Original user messages, other providers' sections, and raw events remain available.
+
 ## 0.31.0-dev.7
 
 - Internal milestone toward 0.32.0. Keep one copy of the current workspace memory when DSH refreshes other context. Preserve the existing native memory section format and verify it again before dispatch.

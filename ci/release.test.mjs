@@ -154,6 +154,7 @@ test('0.32.0 requires the exact archive to deliver at most one current copy on a
     version:manifest.version,archiveSha256:manifest.sha256,hostVersion:'0.2.3',officialDSH:true,realModel:false,paidRequests:0,
     passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:true,foreignPreserved:true,rawPreserved:true,
     foreignRefreshCopies:1,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,
+    cleanSummary:{ownedSections:0,foreignPreserved:true,ownerPreserved:true,rawPreserved:true},
     singleCopyGate:{passed:true,officialCompactions:4,emptyCompaction:true,preDispatchCancels:4,runs},
   }
   checkNativeParity(receipt,manifest)
@@ -167,6 +168,8 @@ test('0.32.0 requires the exact archive to deliver at most one current copy on a
     value=>{value.lateChangeRejectedBeforeDispatch=false},
     value=>{value.cancelBeforeDispatch=false},
     value=>{value.recovery=false},
+    value=>{value.cleanSummary.ownedSections=1},
+    value=>{value.cleanSummary.foreignPreserved=false},
     value=>{value.singleCopyGate.passed=false},
     value=>{value.singleCopyGate.officialCompactions=2},
     value=>{value.singleCopyGate.emptyCompaction=false},

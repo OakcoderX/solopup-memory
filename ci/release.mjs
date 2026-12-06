@@ -78,6 +78,7 @@ export function checkLiveParity(receipt,manifest){
 }
 export function checkNativeParity(receipt,manifest){
   const gate=receipt?.singleCopyGate
+  const summary=receipt?.cleanSummary
   const fail=()=>{throw Error('matching single-copy native DSH receipt is required for 0.32.0 publication')}
   const flags=['retiredOnlyProjectionReplay','retiredClosingChecklist','foreignPreserved','rawPreserved',
     'lateChangeRejectedBeforeDispatch','cancelBeforeDispatch','recovery']
@@ -85,7 +86,8 @@ export function checkNativeParity(receipt,manifest){
     !/^[a-f0-9]{64}$/u.test(manifest.sha256??'')||receipt.officialDSH!==true||receipt.realModel!==false||receipt.paidRequests!==0||
     typeof receipt.hostVersion!=='string'||!receipt.hostVersion.trim()||receipt.foreignRefreshCopies!==1||
     flags.some(key=>receipt[key]!==true)||gate?.passed!==true||gate.officialCompactions!==4||
-    gate.emptyCompaction!==true||gate.preDispatchCancels!==4)fail()
+    gate.emptyCompaction!==true||gate.preDispatchCancels!==4||summary?.ownedSections!==0||
+    summary.foreignPreserved!==true||summary.ownerPreserved!==true||summary.rawPreserved!==true)fail()
   const variants=new Set(['update-before-step','update-at-request','alternating-stable-and-dynamic','no-foreign-changes'])
   if(!Array.isArray(gate.runs)||gate.runs.length!==variants.size||!gate.runs.every(run=>
     variants.delete(run?.variant)&&run.turns===40&&run.duplicateRequests===0&&run.maxCopies===1&&

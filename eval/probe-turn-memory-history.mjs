@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { probeEnvironment } from '../scripts/probe-env.mjs'
 
-const { values: options } = parseArgs({ options: { candidate:{type:'string'}, report:{type:'string'}, 'require-unique':{type:'boolean'} } })
+const { values: options } = parseArgs({ options: { candidate:{type:'string'}, report:{type:'string'}, 'require-unique':{type:'boolean'}, 'require-clean-summary':{type:'boolean'} } })
 const input = realpathSync(options.candidate ?? fileURLToPath(new URL('..', import.meta.url)))
 const dshCli = process.env.DSH_CLI ?? '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
 assert.ok(existsSync(dshCli), 'Set DSH_CLI to the installed native DSH executable')
@@ -42,6 +42,7 @@ export const inject = ['agents','llm','sessionProjections','systemPrompt','worki
 export async function apply(ctx) {
   const route = { provider:'solopup-upgrade-fixture', model:'fixture' }
   const output = []
+  const summaryRequests = []
   const stress = new Map()
   ctx.llm.registerAdapter([route.provider], {
     providerInfo: id => ({ id, name:id }), providerRetryPolicy: () => undefined,
@@ -51,6 +52,7 @@ export async function apply(ctx) {
       return { model:await this.resolveModel(provider,model),stream:options=>this.stream(options) }
     },
     async* stream(request) {
+      if (request.purpose === 'compaction') summaryRequests.push(request.messages)
       if (request.sessionId === 'solopup-upgrade-history-fixture' && request.messages.some(message => message.source?.kind === 'user')) output.push(request.messages)
       const run = stress.get(request.sessionId)
       if (run) {
@@ -277,9 +279,25 @@ export async function apply(ctx) {
       changedAfterCompaction = { currentCanonicalCopies:owned.length, staleCanonicalCopies:0,
         deterministicSummaryCopiedOldLiteral:oldInCheckpoint, actualDeliveryModelVerified:false }
     }
+    let cleanSummary
+    if (${Boolean(options['require-clean-summary'])}) {
+      for (let i = 0; i < 4; i++) await submit('summary-owner-'+i,'Ordinary synthetic prompt for the summary prefix. '+i)
+      const rawCount = () => session.snapshotEvents().filter(event=>event.data?.source?.sections?.some(section=>section.name==='memory:index')).length
+      const before = rawCount()
+      assert.ok(before > 0)
+      assert.ok((await engine.compactNow(agent,AbortSignal.timeout(10000)))?.shadowedSeqs.length)
+      assert.equal(summaryRequests.length,1)
+      const messages = summaryRequests[0]
+      const context = messages.flatMap(message=>message.source?.sections ?? [])
+      assert.ok(context.some(section=>section.name==='fixture:dynamic'))
+      assert.ok(messages.some(message=>message.source?.kind==='user'))
+      assert.ok(context.every(section=>!['memory:index',RETAINED_CONTEXT_NAME].includes(section.name)))
+      assert.equal(rawCount(),before)
+      cleanSummary = { ownedSections:0, foreignPreserved:true, ownerPreserved:true, rawPreserved:true }
+    }
     const singleCopyGate = { passed: foreignRefreshCopies === 1 && runs.every(run=>run.duplicateRequests===0),
       officialCompactions:runs.length, emptyCompaction:true, preDispatchCancels:runs.length, runs }
-    writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:retired.includes('memory:closing-checklist'),foreignPreserved:true,rawPreserved:true,foreignRefreshCopies,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,receipts,adapterRequests:output.length,singleCopyGate,changedAfterCompaction}))
+    writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:retired.includes('memory:closing-checklist'),foreignPreserved:true,rawPreserved:true,foreignRefreshCopies,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,receipts,adapterRequests:output.length,singleCopyGate,changedAfterCompaction,cleanSummary}))
   } catch (error) { writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:false,error:error.stack})) }
   finally { await agentHandle?.dispose() }
 }

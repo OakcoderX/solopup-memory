@@ -58,6 +58,14 @@ prior history that refers to the old value, then confirm the model follows the
 current rule. Record which requests used the marker and which followed
 compaction as observations in the desktop receipt.
 
+For the 0.32 native receipt, run the stock compaction check alongside the
+single-copy test against the same archive.
+
+```sh
+node eval/probe-turn-memory-history.mjs --candidate "$CANDIDATE_TGZ" \
+  --require-unique --require-clean-summary --report release-evidence/0.32.0-native-parity.json
+```
+
 The desktop operator records a sanitized `release-evidence/<version>.json`
 with `passed`, `pluginVersion`, `archiveSha256`, `hostVersion`,
 `frontend: "native-macos-dsh"`, `liveModel: true`, `model`, `modelCalls`,

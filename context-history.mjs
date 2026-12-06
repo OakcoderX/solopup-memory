@@ -188,6 +188,25 @@ function assertRetainedContext(messages, currentText, copies) {
   if (copies !== 1 || !acknowledged) fail('memory-context-retention-invalid')
 }
 
+/** Stock DSH compaction passes a mutable copy of the replay prefix to the LLM. */
+function omitMemoryFromSummary(messages, retiredSections) {
+  const excluded = [...retiredSections, RETAINED_CONTEXT_NAME]
+  let changed = false
+  const replay = messages.flatMap(message => {
+    const snapshot = ownedSnapshot(message, excluded)
+    if (!snapshot) return [message]
+    changed = true
+    const sections = message.source.sections.filter(section => !ownedName(section.name) && !excluded.includes(section.name))
+    return sections.length ? [{ ...message, source: { ...message.source, sections },
+      content: [{ type: 'text', text: joinSections(sections, snapshot.header) }] }] : []
+  })
+  if (changed) {
+    if (Object.isFrozen(messages) || Object.isSealed(messages)) fail('memory-compaction-prefix-immutable')
+    for (let index = 0; index < replay.length; index++) messages[index] = replay[index]
+    messages.length = replay.length
+  }
+}
+
 export function setupMemoryHistory(ctx,render,onVerifiedRequest,renderDaily, {
   pinSessionPrefix = false, retiredSections = noRetiredSections, verifyEmptyRequests = false, retainCurrent = false,
 } = {}) {
@@ -232,6 +251,10 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily,{
   }))
   ctx.on('session/disposed',session=>sessions.delete(session.id))
   ctx.on('llm/stream',(request,next)=>{
+    if (retainCurrent && request.purpose === 'compaction') {
+      omitMemoryFromSummary(request.messages ?? [], retiredSections)
+      return next()
+    }
     const foreground = verifyEmptyRequests && request.signal && typeof request.sessionId === 'string' &&
       foregroundSignals.get(request.signal) === request.sessionId
     if (foreground) foregroundSignals.delete(request.signal)
