@@ -1,0 +1,315 @@
+{
+  "status": "passed-native-scripted-pilot",
+  "host": "official native macOS DSH 0.2.2-rc.5",
+  "executionDateUtc": "2026-12-06T00:26:51.114Z",
+  "fixture": {
+    "scenarioSha256": "e56731b5ff4e1e7e8dd0de9be0ec655c13328936f2c3a4b4ad820c6f29f08f54",
+    "isolatedRuns": 6,
+    "queryVariants": [
+      "direct",
+      "paraphrase"
+    ],
+    "negativeControl": "separate marked DSH workspace with no seeded rules",
+    "configuration": "Matching ASCII path lengths. Isolated HOME/DSH_HOME, startup script copies, no model bridge. Wxy bound room mode with room server disabled. SoloPup using its managed project default, dream and autoCapture disabled.",
+    "preparation": "Same two synthetic user messages. Test adapter selected native tool arguments; SoloPup performed two writes and a superseding update with scripted source validator, Wxy saved one combined record and received complete revised text.",
+    "unit": "UTF-8 bytes of message text passed to the native scripted model adapter; excludes tool schema and nontext metadata."
+  },
+  "successfulLiveModelResponses": 0,
+  "realModelInputTokens": null,
+  "finalArtifactScore": null,
+  "crossArmLatencyClaim": null,
+  "rows": [
+    {
+      "variant": "direct",
+      "plugin": "disabled",
+      "version": "off",
+      "sanitized": true,
+      "nativeFullBodyBytes": 3870,
+      "deltaFromDisabledBytes": 0,
+      "neighborFullBodyBytes": 3870,
+      "currentInNativeRequest": false,
+      "exceptionInNativeRequest": false,
+      "supersededInNativeRequest": false,
+      "foreignMarkerInNeighbor": false,
+      "visibleOccurrenceCounts": {
+        "current": 0,
+        "exception": 0,
+        "superseded": 0
+      },
+      "sourceSections": [],
+      "toolEvidence": [
+        {
+          "phase": "initial",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "revise",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "same",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "other",
+          "invoked": [],
+          "resultCount": 0
+        }
+      ],
+      "finalArtifactScore": null,
+      "rawReceiptSha256": "c4596cd9dcff5de3e68e7bb857d396cb253a1dbcedecf43cf8a834fb573df20c"
+    },
+    {
+      "variant": "direct",
+      "plugin": "SoloPup",
+      "pin": "79fd307b6efaca8672ea3db2a054b54b44a8d5a91b1dde6a34454145df3c8049",
+      "pinType": "archive-sha256",
+      "version": "0.31.0-dev.4",
+      "sanitized": true,
+      "nativeFullBodyBytes": 4385,
+      "deltaFromDisabledBytes": 515,
+      "neighborFullBodyBytes": 4073,
+      "currentInNativeRequest": true,
+      "exceptionInNativeRequest": true,
+      "supersededInNativeRequest": false,
+      "foreignMarkerInNeighbor": false,
+      "visibleOccurrenceCounts": {
+        "current": 1,
+        "exception": 1,
+        "superseded": 0
+      },
+      "sourceSections": [
+        "memory:index"
+      ],
+      "toolEvidence": [
+        {
+          "phase": "initial",
+          "invoked": [
+            "memory_write",
+            "memory_write"
+          ],
+          "resultCount": 2
+        },
+        {
+          "phase": "revise",
+          "invoked": [
+            "memory_write"
+          ],
+          "resultCount": 1
+        },
+        {
+          "phase": "same",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "other",
+          "invoked": [],
+          "resultCount": 0
+        }
+      ],
+      "finalArtifactScore": null,
+      "rawReceiptSha256": "98323f56469aed0f5d5832ea5bfd13c17a9ec56343a125ec3c4a0ac4f63f2910"
+    },
+    {
+      "variant": "direct",
+      "plugin": "Wxy Hippocampus",
+      "pin": "b84d4be8c3c37127ec499c99e90ceff95529e681",
+      "pinType": "git-commit",
+      "version": "0.3.0-preview.5",
+      "sanitized": true,
+      "nativeFullBodyBytes": 4148,
+      "deltaFromDisabledBytes": 278,
+      "neighborFullBodyBytes": 3870,
+      "currentInNativeRequest": true,
+      "exceptionInNativeRequest": true,
+      "supersededInNativeRequest": false,
+      "foreignMarkerInNeighbor": false,
+      "visibleOccurrenceCounts": {
+        "current": 1,
+        "exception": 1,
+        "superseded": 0
+      },
+      "sourceSections": [
+        "system-prompt"
+      ],
+      "toolEvidence": [
+        {
+          "phase": "initial",
+          "invoked": [
+            "hp_remember"
+          ],
+          "resultCount": 1
+        },
+        {
+          "phase": "revise",
+          "invoked": [
+            "hp_revise"
+          ],
+          "resultCount": 1
+        },
+        {
+          "phase": "same",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "other",
+          "invoked": [],
+          "resultCount": 0
+        }
+      ],
+      "finalArtifactScore": null,
+      "rawReceiptSha256": "340e32b144d96e44f42723b94b34cd74b34592ad7c89763cee980819c6829685"
+    },
+    {
+      "variant": "paraphrase",
+      "plugin": "disabled",
+      "version": "off",
+      "sanitized": true,
+      "nativeFullBodyBytes": 3854,
+      "deltaFromDisabledBytes": 0,
+      "neighborFullBodyBytes": 3870,
+      "currentInNativeRequest": false,
+      "exceptionInNativeRequest": false,
+      "supersededInNativeRequest": false,
+      "foreignMarkerInNeighbor": false,
+      "visibleOccurrenceCounts": {
+        "current": 0,
+        "exception": 0,
+        "superseded": 0
+      },
+      "sourceSections": [],
+      "toolEvidence": [
+        {
+          "phase": "initial",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "revise",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "same",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "other",
+          "invoked": [],
+          "resultCount": 0
+        }
+      ],
+      "finalArtifactScore": null,
+      "rawReceiptSha256": "2c8b7e83f7441a35639d0159a9b2810e575f0846b70f1cb0c18d2a2f4ab6d6b6"
+    },
+    {
+      "variant": "paraphrase",
+      "plugin": "SoloPup",
+      "pin": "79fd307b6efaca8672ea3db2a054b54b44a8d5a91b1dde6a34454145df3c8049",
+      "pinType": "archive-sha256",
+      "version": "0.31.0-dev.4",
+      "sanitized": true,
+      "nativeFullBodyBytes": 4369,
+      "deltaFromDisabledBytes": 515,
+      "neighborFullBodyBytes": 4073,
+      "currentInNativeRequest": true,
+      "exceptionInNativeRequest": true,
+      "supersededInNativeRequest": false,
+      "foreignMarkerInNeighbor": false,
+      "visibleOccurrenceCounts": {
+        "current": 1,
+        "exception": 1,
+        "superseded": 0
+      },
+      "sourceSections": [
+        "memory:index"
+      ],
+      "toolEvidence": [
+        {
+          "phase": "initial",
+          "invoked": [
+            "memory_write",
+            "memory_write"
+          ],
+          "resultCount": 2
+        },
+        {
+          "phase": "revise",
+          "invoked": [
+            "memory_write"
+          ],
+          "resultCount": 1
+        },
+        {
+          "phase": "same",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "other",
+          "invoked": [],
+          "resultCount": 0
+        }
+      ],
+      "finalArtifactScore": null,
+      "rawReceiptSha256": "7d0423b2ccee4cbec3f28122f78fcbab8db3d09d6176ec1c20c005b72c5913c6"
+    },
+    {
+      "variant": "paraphrase",
+      "plugin": "Wxy Hippocampus",
+      "pin": "b84d4be8c3c37127ec499c99e90ceff95529e681",
+      "pinType": "git-commit",
+      "version": "0.3.0-preview.5",
+      "sanitized": true,
+      "nativeFullBodyBytes": 4132,
+      "deltaFromDisabledBytes": 278,
+      "neighborFullBodyBytes": 3870,
+      "currentInNativeRequest": true,
+      "exceptionInNativeRequest": true,
+      "supersededInNativeRequest": false,
+      "foreignMarkerInNeighbor": false,
+      "visibleOccurrenceCounts": {
+        "current": 1,
+        "exception": 1,
+        "superseded": 0
+      },
+      "sourceSections": [
+        "system-prompt"
+      ],
+      "toolEvidence": [
+        {
+          "phase": "initial",
+          "invoked": [
+            "hp_remember"
+          ],
+          "resultCount": 1
+        },
+        {
+          "phase": "revise",
+          "invoked": [
+            "hp_revise"
+          ],
+          "resultCount": 1
+        },
+        {
+          "phase": "same",
+          "invoked": [],
+          "resultCount": 0
+        },
+        {
+          "phase": "other",
+          "invoked": [],
+          "resultCount": 0
+        }
+      ],
+      "finalArtifactScore": null,
+      "rawReceiptSha256": "693dd2b7c2aa16255e3db661bea00c40bb6cee9974be21ce0fcbb14d6665ef07"
+    }
+  ]
+}
