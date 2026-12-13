@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { probeEnvironment } from '../scripts/probe-env.mjs'
 
-const { values: options } = parseArgs({ options: { candidate:{type:'string'}, report:{type:'string'}, 'require-unique':{type:'boolean'}, 'require-clean-summary':{type:'boolean'} } })
+const { values: options } = parseArgs({ options: { candidate:{type:'string'}, report:{type:'string'}, 'require-unique':{type:'boolean'}, 'require-clean-summary':{type:'boolean'}, 'cold-only':{type:'boolean'} } })
 const input = realpathSync(options.candidate ?? fileURLToPath(new URL('..', import.meta.url)))
 const dshCli = process.env.DSH_CLI ?? '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
 assert.ok(existsSync(dshCli), 'Set DSH_CLI to the installed native DSH executable')
@@ -34,6 +34,7 @@ const driver = join(root, 'driver.mjs')
 writeFileSync(driver, `
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
+import { performance } from 'node:perf_hooks'
 import * as memoryHistory from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
 const { memoryContextProjection, setupMemoryHistory, registerMemoryContext, RETAINED_CONTEXT_NAME } = memoryHistory
 
@@ -44,6 +45,7 @@ export async function apply(ctx) {
   const output = []
   const summaryRequests = []
   const stress = new Map()
+  let firstAdapterAt
   ctx.llm.registerAdapter([route.provider], {
     providerInfo: id => ({ id, name:id }), providerRetryPolicy: () => undefined,
     imageRequestPricing: () => undefined, listModels: async () => [],
@@ -52,6 +54,7 @@ export async function apply(ctx) {
       return { model:await this.resolveModel(provider,model),stream:options=>this.stream(options) }
     },
     async* stream(request) {
+      firstAdapterAt ??= Date.now()
       if (request.purpose === 'compaction') summaryRequests.push(request.messages)
       if (request.sessionId === 'solopup-upgrade-history-fixture' && request.messages.some(message => message.source?.kind === 'user')) output.push(request.messages)
       const run = stress.get(request.sessionId)
@@ -62,7 +65,17 @@ export async function apply(ctx) {
         const markers = sections.filter(section=>section.name===RETAINED_CONTEXT_NAME)
         const content = request.messages.flatMap(message => message.content).filter(block => block.type === 'text')
         const owner = request.messages.find(message => message.source?.kind === 'user' && message.id === run.owner.id)
+        const contextCosts = request.messages.filter(message=>message.source?.kind==='runtime-context')
+          .map(message=>{
+            const textBytes=message.content.filter(block=>block.type==='text')
+              .reduce((total,block)=>total+Buffer.byteLength(block.text),0)
+            const sections=(message.source.sections ?? []).map(section=>({name:section.name,bytes:Buffer.byteLength(section.text)}))
+            return { form:message.source.form ?? null, textBytes,
+              overheadBytes:textBytes-sections.reduce((total,section)=>total+section.bytes,0), sections }
+          })
         run.requests.push({
+          contextCosts,
+          dispatchMs:performance.now()-run.submitAt,
           copies: memory.length,
           ownedContextBytes: memory.reduce((bytes, section) => bytes + Buffer.byteLength(section.text), 0),
           retainedMarkerCount: markers.length,
@@ -142,6 +155,12 @@ export async function apply(ctx) {
     }
     assert.ok(JSON.stringify(output[0]).includes(foreignSection.text))
     assert.deepEqual(receipts.map(row=>row.copies),[1])
+    const coldToFirstAdapterMs = firstAdapterAt - Number(process.env.SOLOPUP_PROBE_SPAWN_AT_MS)
+    assert.ok(coldToFirstAdapterMs > 0)
+    if (${Boolean(options['cold-only'])}) {
+      writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,coldToFirstAdapterMs}))
+      return
+    }
     foreign = 'foreign provider changed its contribution'
     await submit('foreign','Still the same task after another provider changed.')
     assert.equal(output.length,2)
@@ -215,6 +234,7 @@ export async function apply(ctx) {
         })
         const submitStress = async (name,expected) => {
           run.owner = {id:name,role:'user',source:{kind:'user'},content:[{type:'text',text:'Ordinary synthetic owner message '+name}]}
+          run.submitAt=performance.now()
           handle.agent.followup(run.owner)
           await handle.agent.whenIdle()
           const result = subject.snapshotEvents().findLast(event=>event.type === 'turn/end').data.reason
@@ -251,6 +271,7 @@ export async function apply(ctx) {
           runs.push({variant,turns:run.requests.length,duplicateRequests:run.requests.filter(row=>row.copies>1).length,
             maxCopies:Math.max(...run.requests.map(row=>row.copies)),
             firstRequestBytes:run.requests[0].totalTextBytes,lastRequestBytes:run.requests.at(-1).totalTextBytes,
+            cumulativeTextBytes:run.requests.reduce((sum,row)=>sum+row.totalTextBytes,0),
             totalRetainedMarkerBytes:run.requests.reduce((total,row)=>total+row.retainedMarkerBytes,0),
             rounds:run.requests.map((row,index)=>({round:index+1,...row}))})
         } finally {
@@ -297,7 +318,7 @@ export async function apply(ctx) {
     }
     const singleCopyGate = { passed: foreignRefreshCopies === 1 && runs.every(run=>run.duplicateRequests===0),
       officialCompactions:runs.length, emptyCompaction:true, preDispatchCancels:runs.length, runs }
-    writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,retiredOnlyProjectionReplay:true,retiredClosingChecklist:retired.includes('memory:closing-checklist'),foreignPreserved:true,rawPreserved:true,foreignRefreshCopies,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,receipts,adapterRequests:output.length,singleCopyGate,changedAfterCompaction,cleanSummary}))
+    writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:true,coldToFirstAdapterMs,retiredOnlyProjectionReplay:true,retiredClosingChecklist:retired.includes('memory:closing-checklist'),foreignPreserved:true,rawPreserved:true,foreignRefreshCopies,lateChangeRejectedBeforeDispatch:true,cancelBeforeDispatch:true,recovery:true,receipts,adapterRequests:output.length,singleCopyGate,changedAfterCompaction,cleanSummary}))
   } catch (error) { writeFileSync(${JSON.stringify(receipt)},JSON.stringify({passed:false,error:error.stack})) }
   finally { await agentHandle?.dispose() }
 }
@@ -308,7 +329,7 @@ writeFileSync(join(profile, 'cordis.patch.yml'), JSON.stringify([
   { id:'session-title-llm', disabled:true }, { id:'telemetry', disabled:true }, { id:'compaction-basic', disabled:false },
   { insert:[{id:'history-upgrade-probe',name:pathToFileURL(driver).href}] },
 ]))
-const child = spawn(dshCli,['--profile','probe','--port','0','--no-open'],{cwd:root,env,stdio:['ignore','pipe','pipe']})
+const child = spawn(dshCli,['--profile','probe','--port','0','--no-open'],{cwd:root,env:{...env,SOLOPUP_PROBE_SPAWN_AT_MS:String(Date.now())},stdio:['ignore','pipe','pipe']})
 let log = '', childError
 for(const pipe of [child.stdout,child.stderr]) pipe.on('data',chunk=>{log=(log+chunk).slice(-6500)})
 child.once('error', error => { childError = error.message })

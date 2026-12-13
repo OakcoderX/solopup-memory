@@ -66,6 +66,19 @@ node eval/probe-turn-memory-history.mjs --candidate "$CANDIDATE_TGZ" \
   --require-unique --require-clean-summary --report release-evidence/0.32.0-native-parity.json
 ```
 
+The 0.32 archive also needs two cold rollback receipts against the exact
+candidate archive. Use the pinned dev.4 and public 0.30.0 archives with the
+official rc.5 macOS host. The public test reopens separate isolated sessions
+after a normal shutdown and SIGKILL and checks the adapter request, current
+search results and raw log.
+
+```sh
+node eval/probe-turn-owned-reopen.mjs --candidate "$CANDIDATE_TGZ" --baseline "$DEV4_TGZ" \
+  --report release-evidence/0.32.0-cold-rollback.json
+node eval/probe-public-cold-rollback.mjs --candidate "$CANDIDATE_TGZ" --baseline "$PUBLIC030_TGZ" \
+  --report release-evidence/0.32.0-public-cold-rollback.json
+```
+
 The desktop operator records a sanitized `release-evidence/<version>.json`
 with `passed`, `pluginVersion`, `archiveSha256`, `hostVersion`,
 `frontend: "native-macos-dsh"`, `liveModel: true`, `model`, `modelCalls`,

@@ -12,7 +12,7 @@ const hash = text => createHash('sha256').update(text).digest('hex')
 const boundedInt = value => Number.isSafeInteger(value) && value >= 0 ? value : undefined
 const allowedErrors = new Set(['TRANSPORT', 'TIMEOUT', 'AUTH', 'RATE_LIMIT', 'ACCOUNT_SIGN_IN_REQUIRED',
   'ACCOUNT_TOKEN_INVALID', 'UNKNOWN_MODEL', 'PROVIDER_MODEL_NOT_FOUND', 'REQUEST_BOUNDARY', 'SOURCE_WITHDRAWAL',
-  'COMPACTION', 'NATIVE_TURN', 'PROFILE_ISOLATION'])
+  'COMPACTION', 'NATIVE_TURN', 'PROFILE_ISOLATION', 'REQUEST_BUDGET'])
 const setupTools = ['memory_write', 'memory_search', 'memory_source', 'memory_continue', 'memory_working_state']
 const deliveryTools = [...setupTools, 'memory_check_delivery', 'file_write']
 function safeUsage(usage) {
@@ -101,7 +101,11 @@ function auditStreams(ctx, { route, requestBudget, maxTokens }, requests, active
   ctx.on('llm/stream', (request, next) => {
     const foreground = typeof active.sessionId === 'string' && request.sessionId === active.sessionId && !request.purpose
     const allotted = boundedInt(request.maxTokens)
-    if (request.provider !== route.provider || request.model !== route.model || requests.length >= requestBudget ||
+    if (requests.length >= requestBudget) {
+      active.boundaryFailure = 'REQUEST_BUDGET'
+      stop(active.boundaryFailure)
+    }
+    if (request.provider !== route.provider || request.model !== route.model ||
         allotted === undefined || !allotted || allotted > maxTokens || request.signal?.aborted) stop('REQUEST_BOUNDARY')
     const dispatchedOwner = foreground ? request.messages.find(message => ownerText(message, active.messageId) !== undefined) : undefined
     if (foreground && ownerText(dispatchedOwner, active.messageId) !== active.text) stop('REQUEST_BOUNDARY')
@@ -124,6 +128,7 @@ function auditStreams(ctx, { route, requestBudget, maxTokens }, requests, active
         if (['usage', 'finish'].includes(chunk.type) && chunk.usage !== undefined) row.usage = safeUsage(chunk.usage)
         if (chunk.type === 'finish') {
           const reason = typeof chunk.reason === 'string' ? chunk.reason : chunk.reason?.kind
+          if (['stop', 'tool-calls', 'length', 'error', 'aborted'].includes(reason)) row.finishReason = reason
           if (['error', 'aborted'].includes(reason)) row.code = safeError(chunk.reason?.failure?.code ?? chunk.reason?.error?.code)
           else if (typeof reason === 'string') row.completed = true
         }
@@ -135,7 +140,7 @@ function auditStreams(ctx, { route, requestBudget, maxTokens }, requests, active
 
 export async function apply(ctx) {
   const settings = compileSettings()
-  const { entry, route, mode, workspacePaths, phaseIndex, steps, sources, resultPath } = settings
+  const { entry, route, reasoningEffort, mode, workspacePaths, phaseIndex, steps, sources, resultPath } = settings
   const requests = [], operations = [], active = {}
   const handles = new Map(), filePermission = new WeakMap()
   let status = 'completed', code
@@ -144,7 +149,7 @@ export async function apply(ctx) {
     const id = 'solopup-frozen-' + (deliver ? 'deliver' : workspace)
     if (!handles.has(id)) {
       const handle = await ctx.agents.create({ sessionId: id, meta: { cwd: workspacePaths[workspace] },
-        agentOptions: { ...route, maxTokens: 1792, temperature: 0 },
+        agentOptions: { ...route, maxTokens: 1792, temperature: 0, ...(reasoningEffort ? { reasoningEffort } : {}) },
         setup(scoped) { scoped.tools.restrict({ allow: deliver ? deliveryTools : setupTools }) },
       })
       if (deliver) filePermission.set(handle.agent.session, workspacePaths[workspace])
@@ -159,6 +164,8 @@ export async function apply(ctx) {
     const session = agent.session
     if (deliver && session.snapshotEvents().some(event => event.type === 'user/message')) stop('PROFILE_ISOLATION')
     const id = deliver ? 'frozen-delivery-final' : 'frozen-source-' + step.number
+    delete active.toolCalls
+    delete active.boundaryFailure
     Object.assign(active, { phase: deliver ? 'deliver' : 'setup', sessionId: session.id, messageId: id, text: step.text, submitted: performance.now() })
     const offset = session.snapshotEvents().length
     const requestOffset = requests.length
@@ -167,14 +174,17 @@ export async function apply(ctx) {
       await agent.whenIdle()
       const events = session.snapshotEvents().slice(offset)
       const finished = events.findLast(event => event.type === 'turn/end')?.data?.reason
-      if (finished?.kind !== 'completed') stop(safeError(finished?.error?.code))
+      const toolCalls = events.filter(event => event.type === 'tool/call')
+        .map(event => event.data?.name).filter(name => [...deliveryTools, 'run_code'].includes(name))
+      if (toolCalls.length) active.toolCalls = toolCalls
+      if (finished?.kind !== 'completed') stop(active.boundaryFailure ?? safeError(finished?.error?.code))
       if (!requests.slice(requestOffset).some(row => row.phase === active.phase && row.completed)) stop('NATIVE_TURN')
       await ctx.sessions.flush(session)
       const message = events.find(event => event.type === 'user/message' && ownerText(event.data, id) === step.text)
       if (!message || !Number.isSafeInteger(message.seq)) stop('NATIVE_TURN')
       const pointer = { number: step.number, workspace: step.workspace, sessionId: session.id, seq: message.seq }
       if (!deliver) sources.push(pointer)
-      operations.push({ type: step.type, workspace: step.workspace, seq: message.seq, ownerSha256: hash(step.text) })
+      operations.push({ type: step.type, workspace: step.workspace, seq: message.seq, ownerSha256: hash(step.text), toolCalls })
     } finally {
       delete active.sessionId
     }
@@ -227,6 +237,7 @@ export async function apply(ctx) {
   } catch (error) {
     status = 'blocked'
     code = [...localCompactionFailures.values()].includes(error?.code) ? error.code : safeError(error?.code)
+    if (active.toolCalls?.length) operations.push({ type: 'incomplete', code, toolCalls: active.toolCalls })
   } finally {
     for (const handle of handles.values()) await handle.dispose().catch(() => {})
     const result = { status, ...(code ? { code } : {}), operations, sources, requests }

@@ -188,6 +188,43 @@ function assertRetainedContext(messages, currentText, copies) {
   if (copies !== 1 || !acknowledged) fail('memory-context-retention-invalid')
 }
 
+/**
+ * DSH refreshes the entire shared snapshot when the retention marker first
+ * appears. If the newer snapshot carries the exact same adjacent sections,
+ * keep those sections there and retain only memory in the earlier snapshot.
+ * Both originals stay in the log. Reaffirm the latest snapshot last because
+ * rc.5 follows committed runtime-context events when deciding whether to refresh.
+ */
+function trimRepeatedContext(session, currentText, retiredSections) {
+  if (!currentText || typeof session.eventAt !== 'function') return
+  const snapshots = session.surface.nodes.map(seq => ({ seq, event: session.eventAt(seq) }))
+    .filter(({ event }) => event?.type === 'user/message' && event.data?.source?.kind === 'runtime-context')
+  const latest = snapshots.at(-1)
+  const current = latest?.event.data
+  if (!current?.source.sections?.some(section => section.name === RETAINED_CONTEXT_NAME && section.text === RETAINED_CONTEXT_TEXT)) return
+  const marker = ownedSnapshot(current, [...retiredSections, RETAINED_CONTEXT_NAME])
+  if (!marker || marker.memory || marker.daily ||
+      current.source.sections.some(section => retiredSections.includes(section.name))) return
+  const earlier = snapshots.slice(0, -1).filter(({ event }) =>
+    event.data.source.sections?.some(section => section.name === MEMORY_CONTEXT_NAME))
+  if (earlier.length !== 1) return
+  const prior = earlier[0]
+  const original = prior.event.data
+  const owned = ownedSnapshot(original, retiredSections)
+  if (owned?.memory?.text !== currentText || owned.daily || owned.retired) return
+  const adjacent = original.source.sections.filter(section => section.name !== MEMORY_CONTEXT_NAME)
+  const repeated = current.source.sections.filter(section => section.name !== RETAINED_CONTEXT_NAME)
+  if (!adjacent.length || adjacent.length !== repeated.length || !adjacent.every((section, index) =>
+    section.name === repeated[index].name && section.text === repeated[index].text)) return
+  const replace = (seq, message, sections, header) => {
+    session.append('user/message', { ...message, id: randomUUID(), source: { ...message.source, sections },
+      content: [{ type: 'text', text: joinSections(sections, header) }],
+    }, { surfaceOp: { op: 'replace', startSeq: seq, endSeq: seq }, sourceEventSeqs: [seq] })
+  }
+  replace(prior.seq, original, [owned.memory], SNAPSHOT_HEADER)
+  replace(latest.seq, current, current.source.sections, marker.header)
+}
+
 /** Stock DSH compaction passes a mutable copy of the replay prefix to the LLM. */
 function omitMemoryFromSummary(messages, retiredSections) {
   const excluded = [...retiredSections, RETAINED_CONTEXT_NAME]
@@ -239,7 +276,9 @@ function installMemoryHistory(ctx,render,stateOf,onVerifiedRequest,renderDaily,{
     if(!session)fail('memory-context-session-unavailable')
     const cwd=cwdFor(session)
     sessions.set(session.id,{ref:new WeakRef(session),cwd})
-    reconcileMemoryContext(session,stateOf(session),render(cwd,session),renderDaily,pinSessionPrefix,retiredSections)
+    const text=render(cwd,session)
+    reconcileMemoryContext(session,stateOf(session),text,renderDaily,pinSessionPrefix,retiredSections)
+    if (retainCurrent && !input.signal?.aborted) trimRepeatedContext(session,text,retiredSections)
     return next()
   }
   // Run before pre-step consumers (including summarizers), then recheck at

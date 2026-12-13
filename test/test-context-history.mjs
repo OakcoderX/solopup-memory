@@ -9,7 +9,7 @@ function fixture(messages, retiredSections){
  const unit=memoryContextProjection(retiredSections);let state=unit.init();const events=[];const nodes=[]
  const accept=(message,sourceSeq)=>{const event=freeze({type:'user/message',seq:events.length,data:structuredClone(message),...(sourceSeq===undefined?{surfaceOp:'append'}:{surfaceOp:{op:'replace',startSeq:sourceSeq,endSeq:sourceSeq},sourceEventSeqs:[sourceSeq]})});events.push(event);if(sourceSeq===undefined)nodes.push(event.seq);else{const at=nodes.indexOf(sourceSeq);assert.ok(at>=0);nodes.splice(at,1,event.seq)}state=unit.apply(state,event);return event}
  for(const m of messages)accept(m)
- return{events,get state(){return state},deriveMessages(){return nodes.map(seq=>events[seq].data)},surface:{nodes},append(type,message,opts){assert.equal(type,'user/message');assert.equal(message.role,'user');assert.deepEqual(opts.surfaceOp,{op:'replace',startSeq:opts.sourceEventSeqs[0],endSeq:opts.sourceEventSeqs[0]});assert.equal(opts.sourceEventSeqs.length,1);return accept(message,opts.sourceEventSeqs[0])},accept}
+ return{events,eventAt:seq=>events[seq],get state(){return state},deriveMessages(){return nodes.map(seq=>events[seq].data)},surface:{nodes},append(type,message,opts){assert.equal(type,'user/message');assert.equal(message.role,'user');assert.deepEqual(opts.surfaceOp,{op:'replace',startSeq:opts.sourceEventSeqs[0],endSeq:opts.sourceEventSeqs[0]});assert.equal(opts.sourceEventSeqs.length,1);return accept(message,opts.sourceEventSeqs[0])},accept}
 }
 
 test('历史投影仅保存身份和序号，恢复校验不接受正文、重复身份或非法序号',()=>{
@@ -246,4 +246,33 @@ test('only an attributable current section can use a data-free continuation in a
   assert.throws(()=>send([memory,continued]),/memory-context-stale-request/)
   assert.equal(send([context('latest','replacement',[foreign])]),'continued')
   assert.deepEqual(observed.map(event=>event.copies),[1,1])
+})
+
+test('stable retention trims exact repeated sections only and reaffirms the newest snapshot once', () => {
+  const marker = { name: RETAINED_CONTEXT_NAME, text: RETAINED_CONTEXT_TEXT }
+  const shared = { name: 'fixture:foreign', text: 'unchanged provider text' }
+  const owner = { id: 'owner', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'current' }] }
+  for (const same of [true, false]) {
+    const newer = snapshot('later', [marker, same ? shared : { ...shared, text: 'changed provider text' }])
+    const initial = [context('earlier', 'current', [shared]), owner, newer]
+    const session = fixture(initial)
+    const handlers = new Map()
+    const ctx = { sessionProjections: { register: () => ({ stateOf: () => session.state }) },
+      on: (event, handler) => handlers.set(event, handler) }
+    setupMemoryHistory(ctx, () => 'current', undefined, undefined, { pinSessionPrefix: true, retainCurrent: true })
+    const prepare = () => handlers.get('agent/request')({ agent: { session } }, () => {})
+    const cancelled = AbortSignal.abort()
+    handlers.get('agent/request')({ agent: { session }, signal: cancelled }, () => {})
+    assert.equal(session.events.length, 3)
+    prepare()
+    prepare()
+    assert.equal(session.events.length, same ? 5 : 3)
+    assert.deepEqual(session.events.slice(0, 3).map(event => event.data), initial)
+    const [earlier, ordinary, latest] = session.deriveMessages()
+    assert.deepEqual(earlier.source.sections, same ? [{ name: 'memory:index', text: 'current' }] : initial[0].source.sections)
+    assert.deepEqual(ordinary, owner)
+    assert.deepEqual(latest.source, newer.source)
+    assert.equal(assertCurrentMemoryRequest(session.deriveMessages(), 'current'), 1)
+    if (same) assert.deepEqual(session.events.slice(3).map(event => event.sourceEventSeqs), [[0], [2]])
+  }
 })

@@ -20,7 +20,7 @@ node eval/memory-delivery/0.31/run.mjs --synthetic --package "$DEV3_TGZ" --sha25
 
 规划模式在本地生成 12 题任务、输入哈希及宿主步骤。合成模式启动官方 DSH 和确定性适配器，实际执行生命周期并写 `synthetic-smoke.json`。其成功响应始终记为 0 个真实响应。复测小组可重复传入 `--case ID`。自动捕获和 Dream 在两组均关闭，普通用户回合仍通过模型自行调用原生记忆工具，写入涉及的原生后台验证仍计成本。
 
-真实执行要求已授权的官方 Flash 路线预检成功。可以用 `--authorization-home` 指向一个已登录的隔离 DSH 测试 Home。官方 DSH 从该处的原生授权库读取账户，运行器为每题生成全新的会话与记忆 Home。两组可以串行共用同一隔离授权 Home。授权内容由原生服务管理，运行器不拷贝或导出账户文件，日常 DSH Home 不用于测试。
+真实执行要求已授权的官方 Flash 路线预检成功。可以用 `--authorization-home` 指向一个已登录的隔离 DSH 测试 Home。官方 DSH 从该处的原生授权库读取账户，运行器为每题生成全新的会话与记忆 Home。两组可以串行共用同一隔离授权 Home。 默认沿用模型推理设置。若成对预检采用关闭推理，两组命令都加 `--reasoning-off`。评分同时核对已记录的推理和请求上限。授权内容由原生服务管理，运行器不拷贝或导出账户文件，日常 DSH Home 不用于测试。
 
 ```sh
 node eval/memory-delivery/0.31/run.mjs --live --package "$DEV3_TGZ" --sha256 "$DEV3_SHA" --out "$DEV3_RESULTS" --authorization-home "$ISOLATED_DSH_HOME" --preflight "$AVAILABLE_RECEIPT"

@@ -200,6 +200,13 @@ function report(path) {
   const input = readReceipt(root, 'arm.json').data
   assert.equal(input?.suiteSha256, sha256(fixture), 'The arm must commit to the frozen suite')
   const arm = { model: identifier(input.model), host: identifier(input.host), packageSha256: archiveDigest(input.packageSha256), route: runtimeRoute(input.route) }
+  const limits = input.limits
+  const reasoningEffort = input.reasoningEffort ?? 'model-default'
+  if (limits && ['off', 'model-default'].includes(reasoningEffort) &&
+      ['maxRequests', 'maxTokens', 'compactionMaxTokens'].every(key => count(limits[key]) > 0)) {
+    arm.runControls = { reasoningEffort, maxRequests: limits.maxRequests, maxTokens: limits.maxTokens,
+      compactionMaxTokens: limits.compactionMaxTokens }
+  }
   const cases = suite.cases.map(entry => caseGrade(root, entry, arm))
   const liveScored = cases.filter(entry => entry.liveResult !== 'unverified').length
   const livePassed = cases.filter(entry => entry.liveResult === 'pass').length
@@ -221,6 +228,7 @@ function pairedVerification(candidate, baseline) {
   if (!candidate.route || !baseline.route) return unverified('runtime-route-missing')
   if (!isDeepStrictEqual(candidate.route, baseline.route)) return unverified('runtime-route-mismatch')
   if (!candidate.model || candidate.model !== baseline.model || candidate.host !== baseline.host) return unverified('host-or-model-mismatch')
+  if (!isDeepStrictEqual(candidate.runControls, baseline.runControls)) return unverified('runtime-controls-mismatch')
   if (candidate.liveGate === null || baseline.liveGate === null) return unverified('live-cases-incomplete')
   return { pairedGate: candidate.liveGate && candidate.livePassed >= baseline.livePassed, pairedVerification: { status: 'verified' } }
 }
@@ -303,6 +311,11 @@ function selfCheck() {
     const candidate = report(root)
     const baseline = { ...candidate, packageSha256: suite.baseline.archiveSha256 }
     assert.equal(pairedVerification(candidate, baseline).pairedGate, true)
+    const runControls = { reasoningEffort: 'off', maxRequests: 28, maxTokens: 4096, compactionMaxTokens: 1536 }
+    assert.equal(pairedVerification({ ...candidate, runControls }, { ...baseline, runControls }).pairedGate, true)
+    assert.equal(pairedVerification({ ...candidate, runControls }, baseline).pairedVerification.reason, 'runtime-controls-mismatch')
+    assert.equal(pairedVerification({ ...candidate, runControls },
+      { ...baseline, runControls: { ...runControls, reasoningEffort: 'model-default' } }).pairedVerification.reason, 'runtime-controls-mismatch')
     for (const [input, reason] of [
       [{ ...candidateManifest, packageSha256: undefined }, 'candidate-archive-unverified'],
       [{ ...candidateManifest, packageSha256: 'not-a-hash' }, 'candidate-archive-unverified'],

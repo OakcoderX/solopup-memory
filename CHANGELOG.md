@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0-dev.10
+
+- Internal candidate for 0.32. Preserve the most recent shared context and trim redundant sections from the earlier current-memory snapshot when the section names, order and text match.
+
 ## 0.31.0-dev.8
 
 - On the verified DSH rc.5 runtime, exclude SoloPup context sections from compaction requests. Original user messages, other providers' sections, and raw events remain available.

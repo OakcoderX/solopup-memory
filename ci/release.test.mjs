@@ -6,7 +6,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {releaseIdentity,checkDigest,checkFiles,checkLongHistory,checkDesktopAcceptance,checkLiveParity,checkNativeParity,maySubmit} from './release.mjs'
+import {releaseIdentity,checkDigest,checkFiles,checkLongHistory,checkDesktopAcceptance,checkLiveParity,checkNativeParity,checkColdRollback,checkPublicColdRollback,maySubmit} from './release.mjs'
 test('unknown prior submissions cannot be automatically repeated after a 404',()=>{
   assert.equal(maySubmit('push',1),true)
   assert.equal(maySubmit('push',2),false)
@@ -99,6 +99,7 @@ test('0.32.0 requires the frozen suite completed twice under one route and the e
   const arm=(packageSha256,livePassed)=>({
     packageSha256,suiteSha256,host:suite.baseline.host,model:'deepseek-flash',
     route:{provider:'deepseek-account',model:'deepseek-flash'},
+    runControls:{reasoningEffort:'off',maxRequests:28,maxTokens:4096,compactionMaxTokens:1536},
     total:suite.cases.length,liveScored:suite.cases.length,livePassed,forbiddenCount:0,unexpectedWriteCount:0,
     cases:suite.cases.map(({id},idx)=>({
       id,artifactPassed:idx<livePassed,liveResult:idx<livePassed?'pass':'fail',
@@ -118,6 +119,9 @@ test('0.32.0 requires the frozen suite completed twice under one route and the e
     value=>{value.candidate.suiteSha256='a'.repeat(64)},
     value=>{value.baseline.packageSha256='a'.repeat(64)},
     value=>{value.baseline.route.provider='other-provider'},
+    value=>{delete value.candidate.runControls},
+    value=>{value.baseline.runControls.reasoningEffort='model-default'},
+    value=>{value.baseline.runControls.maxRequests=27},
     value=>{value.baseline.liveScored=11},
     value=>{value.baseline.cases[1].id=value.baseline.cases[0].id},
     value=>{value.candidate.cases[0].liveEvidence.status='unverified'},
@@ -193,4 +197,54 @@ test('private stores, research, credentials and traversal cannot enter the relea
   checkFiles([{path:'index.mjs'},{path:'README.md'}])
   for(const path of ['../secret','/etc/passwd','research/report.json','MEMORY.md','.npmrc','.env','.env.production','x/.git/config','node_modules/other/index.js'])assert.throws(()=>checkFiles([{path}]))
   assert.throws(()=>checkFiles([]))
+})
+
+test('0.32 cold rollback rejects the wrong archive, missing raw events and interrupted recovery', () => {
+  const manifest = { version: '0.32.0', sha256: 'e'.repeat(64) }
+  const native = { candidateSha256: manifest.sha256, hostVersion: '0.2.2-rc.5', officialDSH: true,
+    realModel: false, paidRequests: 0, separateNativeProcesses: true, passed: true }
+  const restored = { before: { active: 1, raw: 1 }, visible: 0, rawCanonicalRemains: 1 }
+  const internal = { ...native, baselineSha256: '79fd307b6efaca8672ea3db2a054b54b44a8d5a91b1dde6a34454145df3c8049',
+    seedSignal: 'SIGKILL', seed: { phase: 'seed', passed: true,
+      lifecycle: { rawOwnedRetained: true, retainedContextMarker: true, completedAdapterSawOwned: true },
+      unclean: { alreadyFrozen: true, adapterReached: false, activeBeforeHookClear: 1, rawOwnedBeforeClear: 1 } },
+    fallback: { phase: 'fallback', passed: true,
+      lifecycle: { 'completed-owned-context-proof': restored, 'unclean-owned-context-proof': restored } },
+  }
+  checkColdRollback(internal, manifest)
+  for (const alter of [
+    r => { r.passed = false }, r => { r.candidateSha256 = 'f'.repeat(64) }, r => { r.baselineSha256 = 'f'.repeat(64) },
+    r => { r.officialDSH = false }, r => { r.separateNativeProcesses = false }, r => { r.seedSignal = 'SIGTERM' },
+    r => { r.seed.unclean.adapterReached = true }, r => { r.fallback.lifecycle['unclean-owned-context-proof'].visible = 1 },
+    r => { r.fallback.lifecycle['completed-owned-context-proof'].rawCanonicalRemains = 0 },
+  ]) {
+    const invalid = structuredClone(internal)
+    alter(invalid)
+    assert.throws(() => checkColdRollback(invalid, manifest), /dev.4 cold rollback/)
+  }
+  const arm = exitMode => ({
+    seed: { phase: 'seed', passed: true, exitMode, loadedVersion: manifest.version, withdrawalPersisted: true,
+      rawCanonicalBeforeExit: 2, frozenBeforeKill: true, adapterReachedAfterWithdrawal: false },
+    seedExit: exitMode === 'sigkill' ? { code: null, signal: 'SIGKILL' } : { code: 0, signal: null },
+    fallbackExit: { code: 0, signal: null },
+    fallback: { phase: 'fallback', passed: true, exitMode, loadedVersion: '0.30.0', rawCanonicalAfterReopen: 2,
+      withdrawnRequestCopies: 0, withdrawnSearchCopies: 0, retainedInRequest: true, retainedInSearch: true,
+      ownerPreserved: true, foreignPreserved: true },
+  })
+  const publicReport = { ...native, candidateVersion: manifest.version,
+    baselineSha256: '48e4ec84c9e933547071b10b42b3484f885cfc8020f9db23ed04b0906e4ebda8',
+    runs: { graceful: arm('graceful'), sigkill: arm('sigkill') },
+  }
+  checkPublicColdRollback(publicReport, manifest)
+  for (const alter of [
+    r => { delete r.runs.graceful }, r => { r.runs.graceful.seedExit.code = 1 }, r => { r.candidateVersion = '0.31.0-dev.8' },
+    r => { r.runs.sigkill.seed.frozenBeforeKill = false }, r => { r.runs.sigkill.seed.withdrawalPersisted = false },
+    r => { r.runs.sigkill.fallback.rawCanonicalAfterReopen = 1 }, r => { r.runs.sigkill.fallback.withdrawnSearchCopies = 1 },
+    r => { r.runs.graceful.fallback.retainedInRequest = false }, r => { r.runs.graceful.fallback.foreignPreserved = false },
+    r => { r.runs.sigkill.fallback.withdrawnRequestCopies = 1 }, r => { r.runs.graceful.fallback.ownerPreserved = false },
+  ]) {
+    const invalid = structuredClone(publicReport)
+    alter(invalid)
+    assert.throws(() => checkPublicColdRollback(invalid, manifest), /public 0.30.0 cold rollback/)
+  }
 })

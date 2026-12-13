@@ -10,6 +10,10 @@ const parityVersion='0.32.0'
 const paritySuiteSha256='5e28503aadadce2552037be1b1bfb08e845df4efd2e1fbdb36a01aeb10cfeecd'
 const parityFile='live-parity.json'
 const nativeParityFile='native-parity.json'
+const coldRollbackFile='cold-rollback.json'
+const publicColdRollbackFile='public-cold-rollback.json'
+const frozenColdRollbackSha='79fd307b6efaca8672ea3db2a054b54b44a8d5a91b1dde6a34454145df3c8049'
+const publicRollbackSha='48e4ec84c9e933547071b10b42b3484f885cfc8020f9db23ed04b0906e4ebda8'
 const json=file=>JSON.parse(readFileSync(file,'utf8'))
 const run=(bin,args,options={})=>execFileSync(bin,args,{encoding:'utf8',...options})
 const hash=(bytes,kind='sha256')=>createHash(kind).update(bytes).digest(kind==='sha512'?'base64':'hex')
@@ -58,9 +62,12 @@ export function checkLiveParity(receipt,manifest){
     Number.isSafeInteger(entry.requestEvidence.completedDeliveryResponses)&&entry.requestEvidence.completedDeliveryResponses>0&&
     entry.workspaceEvidence?.status==='verified'&&Number.isSafeInteger(entry.workspaceEvidence.unexpectedWrites)&&
     entry.workspaceEvidence.unexpectedWrites>=0&&(!entry.artifactPassed||entry.workspaceEvidence.unexpectedWrites===0)
+  const controls = ['maxRequests', 'maxTokens', 'compactionMaxTokens']
+  const validControls = value => ['off', 'model-default'].includes(value?.reasoningEffort) &&
+    controls.every(key => Number.isSafeInteger(value[key]) && value[key] > 0)
   const validArm=(arm,archiveSha256)=>{
     if(!arm||arm.suiteSha256!==paritySuiteSha256||arm.packageSha256!==archiveSha256||
-      arm.host!==suite.baseline.host||!validText(arm.model)||!validText(arm.route?.provider)||!validText(arm.route?.model)||
+      arm.host!==suite.baseline.host||!validControls(arm.runControls)||!validText(arm.model)||!validText(arm.route?.provider)||!validText(arm.route?.model)||
       arm.total!==identifiers.size||arm.liveScored!==identifiers.size||!Array.isArray(arm.cases)||arm.cases.length!==identifiers.size)return false
     const cases=arm.cases,seen=new Set(cases.map(entry=>entry?.id))
     return seen.size===identifiers.size&&cases.every(entry=>identifiers.has(entry?.id)&&entry.sameInputs===true&&
@@ -74,6 +81,8 @@ export function checkLiveParity(receipt,manifest){
     !digest(manifest.sha256)||!validArm(candidate,manifest.sha256)||
     !validArm(baseline,suite.baseline.archiveSha256)||candidate.model!==baseline.model||
     candidate.route.provider!==baseline.route.provider||candidate.route.model!==baseline.route.model||
+    candidate.runControls.reasoningEffort!==baseline.runControls.reasoningEffort||
+    controls.some(key=>candidate.runControls[key]!==baseline.runControls[key])||
     candidate.livePassed<10||candidate.livePassed<baseline.livePassed||candidate.forbiddenCount!==0||candidate.unexpectedWriteCount!==0)fail()
 }
 export function checkNativeParity(receipt,manifest){
@@ -95,6 +104,51 @@ export function checkNativeParity(receipt,manifest){
       round?.round===index+1&&round.copies===(round.round===11?0:1)&&round.currentOnly===true&&
       (round.copies===0||round.latestHasCurrentSection===true||round.latestHasRetentionMarker===true)&&
       round.containsWithdrawn===false&&round.foreignPreserved===true&&round.ownerPreserved===true)))fail()
+}
+function matchingColdRollback(receipt, manifest, baselineSha256) {
+  return receipt?.passed === true && receipt.officialDSH === true && receipt.hostVersion === '0.2.2-rc.5' &&
+    receipt.separateNativeProcesses === true && receipt.realModel === false && receipt.paidRequests === 0 &&
+    /^[a-f0-9]{64}$/u.test(manifest.sha256 ?? '') && receipt.candidateSha256 === manifest.sha256 &&
+    receipt.baselineSha256 === baselineSha256
+}
+export function checkColdRollback(receipt, manifest) {
+  const seed = receipt?.seed, fallback = receipt?.fallback
+  const restoredWithoutStaleMemory = id => {
+    const restored = fallback?.lifecycle?.[id]
+    return restored?.before?.active === 1 && restored.before.raw === 1 && restored.visible === 0 &&
+      restored.rawCanonicalRemains === 1
+  }
+  if (!matchingColdRollback(receipt, manifest, frozenColdRollbackSha) || receipt.seedSignal !== 'SIGKILL' ||
+      seed?.phase !== 'seed' || seed.passed !== true || seed.lifecycle?.rawOwnedRetained !== true ||
+      seed.lifecycle.retainedContextMarker !== true || seed.lifecycle.completedAdapterSawOwned !== true ||
+      seed.unclean?.alreadyFrozen !== true || seed.unclean.adapterReached !== false ||
+      seed.unclean.activeBeforeHookClear !== 1 || seed.unclean.rawOwnedBeforeClear !== 1 ||
+      fallback?.phase !== 'fallback' || fallback.passed !== true ||
+      !['completed-owned-context-proof', 'unclean-owned-context-proof'].every(restoredWithoutStaleMemory)) {
+    throw Error('matching native dev.4 cold rollback receipt is required for 0.32.0 publication')
+  }
+}
+export function checkPublicColdRollback(receipt, manifest) {
+  const restoredAfter = exitMode => {
+    const run = receipt.runs?.[exitMode], seed = run?.seed, fallback = run?.fallback
+    const expectedSignal = exitMode === 'sigkill' ? 'SIGKILL' : null
+    const expectedCode = exitMode === 'sigkill' ? null : 0
+    return run?.seedExit?.signal === expectedSignal && run.seedExit.code === expectedCode &&
+      run.fallbackExit?.signal === null && run.fallbackExit.code === 0 &&
+      seed?.phase === 'seed' && seed.exitMode === exitMode && seed.passed === true &&
+      seed.loadedVersion === manifest.version && seed.withdrawalPersisted === true &&
+      Number.isSafeInteger(seed.rawCanonicalBeforeExit) && seed.rawCanonicalBeforeExit > 0 &&
+      (exitMode !== 'sigkill' || (seed.frozenBeforeKill === true && seed.adapterReachedAfterWithdrawal === false)) &&
+      fallback?.phase === 'fallback' && fallback.exitMode === exitMode && fallback.passed === true &&
+      fallback.loadedVersion === '0.30.0' && fallback.rawCanonicalAfterReopen === seed.rawCanonicalBeforeExit &&
+      fallback.withdrawnRequestCopies === 0 && fallback.withdrawnSearchCopies === 0 &&
+      fallback.retainedInRequest === true && fallback.retainedInSearch === true &&
+      fallback.ownerPreserved === true && fallback.foreignPreserved === true
+  }
+  if (!matchingColdRollback(receipt, manifest, publicRollbackSha) || receipt.candidateVersion !== manifest.version ||
+      !['graceful', 'sigkill'].every(restoredAfter)) {
+    throw Error('matching native public 0.30.0 cold rollback receipt is required for 0.32.0 publication')
+  }
 }
 export function maySubmit(event,attempt,confirmedUnsubmitted=false){
   return event==='push'&&Number(attempt)===1||event==='workflow_dispatch'&&confirmedUnsubmitted
@@ -149,6 +203,11 @@ async function prepare(){
       checkNativeParity(nativeReceipt,artifact)
       writeFileSync(join('release',parityFile),JSON.stringify(receipt,null,2)+'\n')
       writeFileSync(join('release',nativeParityFile),JSON.stringify(nativeReceipt,null,2)+'\n')
+      for (const [filename, check] of [[coldRollbackFile, checkColdRollback], [publicColdRollbackFile, checkPublicColdRollback]]) {
+        const rollback = json(join('release-evidence', `${id.version}-${filename}`))
+        check(rollback, artifact)
+        writeFileSync(join('release', filename), JSON.stringify(rollback, null, 2)+'\n')
+      }
     }
     run('tar',['-xzf',resolve('release',id.filename),'-C',root])
     const pkg=json(join(root,'package/package.json')),args=pkg.scripts.test.split(/\s+/)
@@ -219,6 +278,8 @@ async function publish(){
   if(m.version===parityVersion){
     checkLiveParity(json(join('release',parityFile)),m)
     checkNativeParity(json(join('release',nativeParityFile)),m)
+    checkColdRollback(json(join('release', coldRollbackFile)), m)
+    checkPublicColdRollback(json(join('release', publicColdRollbackFile)), m)
   }
   if(run('git',['rev-parse','HEAD']).trim()!==m.commit)throw Error('checkout does not match tested source')
   if(!process.env.ACTIONS_ID_TOKEN_REQUEST_URL||!process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN)throw Error('GitHub OIDC identity is required; no long-lived-token fallback')
@@ -241,7 +302,9 @@ async function finalize(){
   if(m.version===parityVersion){
     checkLiveParity(json(join('release',parityFile)),m)
     checkNativeParity(json(join('release',nativeParityFile)),m)
-    filenames.push(parityFile,nativeParityFile)
+    checkColdRollback(json(join('release', coldRollbackFile)), m)
+    checkPublicColdRollback(json(join('release', publicColdRollbackFile)), m)
+    filenames.push(parityFile,nativeParityFile,coldRollbackFile,publicColdRollbackFile)
   }
   if(m.channel==='latest'){
     checkDesktopAcceptance(json('release/desktop-acceptance.json'),m)

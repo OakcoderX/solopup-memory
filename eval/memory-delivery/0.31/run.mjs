@@ -23,7 +23,7 @@ const profileBundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
 const maxRequests = 28
 const maxTokens = 4096
 const compactionMaxTokens = 1536
-const caseLocalFailures = new Set(['COMPACTION_STALE_MEMORY', 'COMPACTION_INVALID_RETENTION', 'COMPACTION_SESSION_UNAVAILABLE', 'SOURCE_WITHDRAWAL'])
+const caseLocalFailures = new Set(['COMPACTION_STALE_MEMORY', 'COMPACTION_INVALID_RETENTION', 'COMPACTION_SESSION_UNAVAILABLE', 'SOURCE_WITHDRAWAL', 'REQUEST_BUDGET'])
 const help = 'Use --plan, --synthetic or --live. Execute with --package TGZ --sha256 HASH --out NEW_DIRECTORY. Live also needs --preflight JSON and either --authorization-home DIRECTORY or --home-map JSON. Use --case ID more than once to select cases.\n'
 const write = (path, value) => writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n', { mode: 0o600, flag: 'wx' })
 const mkdir = path => mkdirSync(path, { mode: 0o700 })
@@ -148,7 +148,7 @@ function sumReported(rows, key) {
   return rows.every(row => Number.isSafeInteger(row.usage?.[key])) ? rows.reduce((total, row) => total + row.usage[key], 0) : null
 }
 
-async function runCase({ plan, mode, home, authorizationPath, scratch, out, entry, route, metadata, cli }) {
+async function runCase({ plan, mode, home, authorizationPath, scratch, out, entry, route, reasoningEffort, metadata, cli }) {
   const root = join(scratch, plan.id), caseDir = join(out, plan.id), workspaces = join(caseDir, 'workspaces')
   for (const path of [root, caseDir, workspaces]) mkdir(path)
   const workspacePaths = Object.fromEntries(['primary', 'neighbor'].map(scope => [scope, join(workspaces, scope)]))
@@ -174,7 +174,7 @@ async function runCase({ plan, mode, home, authorizationPath, scratch, out, entr
       const resultPath = join(root, 'phase-' + index + '.json')
       if (index > 0) rmSync(settingsPath)
       write(settingsPath, {
-        entry, route, mode, workspacePaths, phaseIndex: index, steps, sources, resultPath,
+        entry, route, reasoningEffort, mode, workspacePaths, phaseIndex: index, steps, sources, resultPath,
         requestBudget: maxRequests - requests.length, maxTokens,
       })
       const result = await runHost({ cli, env: profileEnv, profile, root, resultPath, mode })
@@ -263,13 +263,15 @@ async function main(options) {
       version: JSON.parse(readFileSync(join(scratch, 'package', 'package.json'), 'utf8')).version, mode,
       configuration: 'Frozen direct-user steps, native memory writes and manual compaction, automatic capture and Dream disabled',
       ...(options.live ? { authorization: shared ? 'shared-native-credential-service' : 'independent-native-homes' } : {}),
-      limits: { maxRequests, maxTokens, compactionMaxTokens },
+      limits: { maxRequests, maxTokens, compactionMaxTokens }, reasoningEffort: options['reasoning-off'] ? 'off' : 'model-default',
     }
     mkdir(out)
     write(join(out, 'arm.json'), metadata)
+    const reasoningEffort = options['reasoning-off'] ? 'off' : undefined
+    assert.ok(!reasoningEffort || mode === 'live', 'Reasoning controls apply only to live runs')
     const rows = []
     for (const plan of plans) {
-      const result = await runCase({ plan, mode, home: homes.get(plan.id), authorizationPath, scratch, out, entry, route, metadata, cli })
+      const result = await runCase({ plan, mode, home: homes.get(plan.id), authorizationPath, scratch, out, entry, route, reasoningEffort, metadata, cli })
       rows.push(result)
       if (result.status === 'blocked' && !caseLocalFailures.has(result.code)) break
     }
@@ -286,7 +288,7 @@ if (process.argv[1] && existsSync(process.argv[1]) && import.meta.url === pathTo
   try {
     const { values } = parseArgs({ options: { help: { type: 'boolean' }, plan: { type: 'boolean' }, synthetic: { type: 'boolean' }, live: { type: 'boolean' },
       package: { type: 'string' }, sha256: { type: 'string' }, out: { type: 'string' }, case: { type: 'string', multiple: true },
-      preflight: { type: 'string' }, 'home-map': { type: 'string' }, 'authorization-home': { type: 'string' } } })
+      preflight: { type: 'string' }, 'reasoning-off': { type: 'boolean' }, 'home-map': { type: 'string' }, 'authorization-home': { type: 'string' } } })
     if (values.help) process.stdout.write(help)
     else {
       assert.equal([values.plan, values.synthetic, values.live].filter(Boolean).length, 1, help)
