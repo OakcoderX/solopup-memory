@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.0-dev.12
+
+- Clarify that verified quotes go in the requested evidence field. Preserve the user’s requested file schema and avoid adding obsolete values or source metadata to the deliverable.
+
+## 0.31.0-dev.11
+
+- Keep delivery review scoped to requested files and fields. Clarify when Markdown end-line verification applies and how to store independent project exceptions.
+
 ## 0.31.0-dev.10
 
 - Internal candidate for 0.32. Preserve the most recent shared context and trim redundant sections from the earlier current-memory snapshot when the section names, order and text match.

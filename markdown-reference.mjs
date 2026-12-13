@@ -263,7 +263,7 @@ function fileReadStatus(error) {
 export function defineDeliveryCheckTool({ resolve, contextFor, receiptFor }) {
   return {
     name: 'memory_check_delivery',
-    description: '按当前项目已生效的作者交付约定，独立核对指定 Markdown 文件的真正末行。只传记忆记录 ID，返回检查时的指纹和结果。',
+    description: '只用于已有可定位 Markdown 末行规则的项目文件。传当前规则的记忆记录 ID，返回文件实际末行的校验结果和指纹。JSON 等其他交付物按用户指定的字段自行核对。',
     parameters: {
       type: 'object', additionalProperties: false, required: ['recordId'],
       properties: { recordId: { type: 'string', description: '当前交付约定的 64 位记忆记录 ID' } },

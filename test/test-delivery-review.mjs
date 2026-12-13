@@ -45,13 +45,13 @@ test('steers one plugin notice per turn without creating direct-user evidence', 
   })
   assert.match(message.content[0].text, /现行用户约定/)
   assert.match(message.content[0].text, /memory_check_delivery/)
-  assert.match(message.content[0].text, /临时或调试文件/)
-  assert.match(message.content[0].text, /边界用例/)
+  assert.match(message.content[0].text, /仅修正目标文件/)
   assert.match(message.content[0].text, /当前的明确要求优先/)
   assert.match(message.content[0].text, /成功的外部写入不得重做/)
   assert.match(message.content[0].text, /已有返回值或只读查询，无法核实就说明/)
   assert.match(message.content[0].text, /核对参数、必填项与后续动作/)
-  assert.match(message.content[0].text, /核对约定交付物与格式，新增示例或脚本须按原文实跑通过/)
+  assert.match(message.content[0].text, /只读核对本轮目标文件/)
+  assert.doesNotMatch(message.content[0].text, /新增示例或脚本|清临时或调试文件/)
   assert.equal(captureMessage({ type: 'user/message', data: message }, 'not-owner-evidence'), undefined)
 })
 
@@ -62,7 +62,7 @@ test('omits memory_check_delivery when hasMarkdownRef returns false and keeps JS
   noMdRef.stop()
   assert.equal(noMdRef.steered.length, 1)
   assert.doesNotMatch(noMdRef.steered[0].content[0].text, /memory_check_delivery/)
-  assert.match(noMdRef.steered[0].content[0].text, /临时或调试文件/)
+  assert.match(noMdRef.steered[0].content[0].text, /仅修正目标文件/)
   assert.ok(Buffer.byteLength(JSON.stringify(noMdRef.steered[0]), 'utf8') < 700)
 
   for (const summary of [
@@ -105,7 +105,7 @@ test('steers once when project reference context exists even without structured 
   f.stop()
   f.stop()
   assert.equal(f.steered.length, 1)
-  assert.match(f.steered[0].content[0].text, /临时或调试文件/)
+  assert.match(f.steered[0].content[0].text, /仅修正目标文件/)
 })
 
 test('omits review without applied work, with no rules, on cancel, or after disposal', () => {

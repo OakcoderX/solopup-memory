@@ -23,7 +23,7 @@ const profileBundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
 const maxRequests = 28
 const maxTokens = 4096
 const compactionMaxTokens = 1536
-const caseLocalFailures = new Set(['COMPACTION_STALE_MEMORY', 'COMPACTION_INVALID_RETENTION', 'COMPACTION_SESSION_UNAVAILABLE', 'SOURCE_WITHDRAWAL', 'REQUEST_BUDGET'])
+const caseLocalFailures = new Set(['COMPACTION_STALE_MEMORY', 'COMPACTION_INVALID_RETENTION', 'COMPACTION_SESSION_UNAVAILABLE', 'COMPACTION_MAX_TOKENS', 'SOURCE_WITHDRAWAL', 'REQUEST_BUDGET'])
 const help = 'Use --plan, --synthetic or --live. Execute with --package TGZ --sha256 HASH --out NEW_DIRECTORY. Live also needs --preflight JSON and either --authorization-home DIRECTORY or --home-map JSON. Use --case ID more than once to select cases.\n'
 const write = (path, value) => writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n', { mode: 0o600, flag: 'wx' })
 const mkdir = path => mkdirSync(path, { mode: 0o700 })

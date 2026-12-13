@@ -22,8 +22,8 @@ function reviewMessage({ includeCheckDelivery = true, editedFiles = true, extern
     lines.push('成功的外部写入不得重做；核最新值、必含与排除项，勿用旧值；核对参数、必填项与后续动作，及已有返回值或只读查询，无法核实就说明。')
   }
   if (editedFiles) {
-    const checkHint = includeCheckDelivery ? '（可用 memory_check_delivery）' : ''
-    lines.push(`改文件读回${checkHint}：核对约定交付物与格式，新增示例或脚本须按原文实跑通过，禁旧做法，清临时或调试文件，验边界用例。`)
+    lines.push('只读核对本轮目标文件。只保留用户要求的字段和现行约定。仅修正目标文件。')
+    if (includeCheckDelivery) lines.push('已有 Markdown 末行规则可用 memory_check_delivery。')
   }
   lines.push('正确即汇报；授权内补缺；用户当前的明确要求优先。')
   const text = lines.join('\n')

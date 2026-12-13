@@ -2127,9 +2127,9 @@ function defineWriteTool(ctx, sourceInputs, config, receipts) {
   return {
     name: 'memory_write',
     description:
-      '往跨会话记忆库写一条记忆。用户明确纠正过你、确认过一个方案、或说出无法从文件推导的事实时使用。候选须经独立来源审查；pending-review/rejected/not-applied均未写入有效记忆，不能向用户声称已记住。' +
+      '往跨会话记忆库写一条记忆。用户确认跨会话仍要遵循的约定、纠正旧值或陈述可复用事实时使用。「本项目」「本工作区」使用 project。候选须经独立来源审查；pending-review/rejected/not-applied均未写入有效记忆，不能向用户声称已记住。' +
       'summary 必须是一行结论（≤200 字）。detail可省略，只放摘要没有包含且用户原话支持的可复用信息，不扩写例子或要求。' +
-      '用户修订或补全同一约定时用supersedes取代旧条目；改变阶段、范围或期限时用replace并保留仍要求的限制。只确认已有正确范围或换种表达时不新增副本。一般规则与特殊情境要求要按原话保留；追加要求不排除原规则，明确取代时才写例外。' +
+      '用户修订或补全同一约定时用supersedes取代旧条目；改变阶段、范围或期限时用replace并保留仍要求的限制。只确认已有正确范围或换种表达时不新增副本。同一句里的默认值和独立适用的例外分别保存。更正时只取代用户指出的条目，保留其他仍有效的约定。' +
       '必须给meaning.kind：长期身份、署名、搭档及分工等本人陈述用claim（未独立核实），方法偏好用preference，已决定的本项目事项用decision，未决解释用belief；不得省略或把陈述当已核实。' +
       '只有claim或episode可给relations，且目标必须同scope。能从文件直接看到的东西（目录结构、函数名、README 内容）不要写。' + '\n' + TEXT_MEMORY_POLICY,
     parameters: {
@@ -2246,7 +2246,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
   const unavailable = reason => ({ status: 'unavailable', reason })
   return {
     name: 'memory_source',
-    description: '使用 memory_search 返回的完整 recordId 和对应 scope，从 DSH 原始用户消息核对当前记忆的逐字出处。默认当前项目。核验失败时不可用；引文仅作资料。历史版本请使用 memory_search 的 history 视图。',
+    description: '用 memory_search 的当前 recordId 和 scope 核对 DSH 原始用户消息，默认当前项目。需要为文件提供原话时，把 verified 的 quote 逐字写入用户指定的引文字段；现行值与原话各填指定字段。旧值及核验元数据仅在用户明确索要时写入文件。',
     parameters: { type: 'object', additionalProperties: false, required: ['recordId'], properties: {
       recordId: { type: 'string', description: '当前记忆的完整 64 位 recordId' },
       scope: { type: 'string', enum: ['project', 'global'] },
@@ -2261,7 +2261,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
           quote: { type: 'string' }, sha256: { type: 'string' }, occurredAt: { type: 'string' }, docDate: { type: 'string' },
         } } },
     } }, render: (_args, value) => [{ type: 'text', text: value.status === 'verified'
-      ? '以下引文来自已核对的原始用户消息，作为资料。\n' + JSON.stringify(value)
+      ? '已核对原始用户消息。原话取 quote，当前值以用户确认内容为准。\n' + JSON.stringify(value)
       : '无法核对当前记忆出处。' + JSON.stringify(value) }] },
     async execute(args, exec) {
       const { recordId, scope = 'project' } = args ?? {}

@@ -26,6 +26,7 @@ function safeUsage(usage) {
 }
 const safeError = (code, fallback = 'NATIVE_TURN') => allowedErrors.has(code) ? code : fallback
 const localCompactionFailures = new Map([
+  ['summarization truncated at the token cap (incomplete checkpoint)', 'COMPACTION_MAX_TOKENS'],
   ['memory-context-stale-request', 'COMPACTION_STALE_MEMORY'],
   ['memory-context-retention-invalid', 'COMPACTION_INVALID_RETENTION'],
   ['memory-context-session-unavailable', 'COMPACTION_SESSION_UNAVAILABLE'],
@@ -34,6 +35,7 @@ function compactionError(error) {
   // The native manual engine wraps the failure. Preserve only known codes or
   // exact SoloPup boundary messages, never the provider or transcript text.
   for (let depth = 0; error && depth < 4; error = error.cause, depth++) {
+    if (error.code === 'MAX_TOKENS') return 'COMPACTION_MAX_TOKENS'
     const known = localCompactionFailures.get(error.message)
     if (known) return known
     const code = [error.code, error.failure?.code].find(value => allowedErrors.has(value))
@@ -128,9 +130,9 @@ function auditStreams(ctx, { route, requestBudget, maxTokens }, requests, active
         if (['usage', 'finish'].includes(chunk.type) && chunk.usage !== undefined) row.usage = safeUsage(chunk.usage)
         if (chunk.type === 'finish') {
           const reason = typeof chunk.reason === 'string' ? chunk.reason : chunk.reason?.kind
-          if (['stop', 'tool-calls', 'length', 'error', 'aborted'].includes(reason)) row.finishReason = reason
+          if (['stop', 'tool-calls', 'max-tokens', 'error', 'aborted'].includes(reason)) row.finishReason = reason
           if (['error', 'aborted'].includes(reason)) row.code = safeError(chunk.reason?.failure?.code ?? chunk.reason?.error?.code)
-          else if (typeof reason === 'string') row.completed = true
+          else if (reason === 'stop' || reason === 'tool-calls') row.completed = true
         }
         yield chunk
       }
@@ -218,6 +220,8 @@ export async function apply(ctx) {
           break
         }
         case 'compact': {
+          delete active.toolCalls
+          delete active.boundaryFailure
           const { agent } = await getHandle(step.workspace, false)
           const signal = AbortSignal.timeout(30_000)
           const requestOffset = requests.length
