@@ -20,11 +20,12 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as memory from ${JSON.stringify(pathToFileURL(join(source, 'index.mjs')).href)}
+import { createProbeSession } from ${JSON.stringify(new URL('probe-env.mjs', import.meta.url).href)}
 import { memoryContextProjection, reconcileMemoryContext, setupMemoryHistory } from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
 import { pruneExpiredDailyNotes, recordDailyNote } from ${JSON.stringify(pathToFileURL(join(source, 'daily-notes.mjs')).href)}
 import { recordSessionCard } from ${JSON.stringify(pathToFileURL(join(source, 'session-cards.mjs')).href)}
 export const name = 'solopup-history-probe'
-export const inject = ['agents', 'llm', 'sessions', 'sessionProjections', 'systemPrompt', 'workingDirectory', 'tools', 'compaction']
+export const inject = ['agents', 'llm', 'sessions', 'sessionQuery', 'sessionProjections', 'systemPrompt', 'workingDirectory', 'tools', 'compaction']
 
 function fixtureAdapter(ctx, route, observe) {
   ctx.llm.registerAdapter([route.provider], {
@@ -121,7 +122,7 @@ async function probeSearchWithNotes(ctx) {
   writeFileSync(mirror + '/notes.json', JSON.stringify([{ content: externalNote }]))
 
   for (const [i, [cwd, text]] of [[marked, markedQuote], [unmarked, unmarkedQuote]].entries()) {
-    const session = ctx.sessions.create('search-archive-' + i, { meta: { cwd } })
+    const session = await createProbeSession(ctx, 'search-archive-' + i, { meta: { cwd } })
     session.append('user/message', { id: 'archive-owner-' + i, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] }, { surfaceOp: 'append' })
   }
   const project = memory.storeDirFor('project', marked)
@@ -441,7 +442,7 @@ async function probeRepeatedTurnMemory(ctx) {
   }
   let compactions = 0
   try {
-    const empty = ctx.sessions.create('solopup-empty-compaction', { meta: { cwd } })
+    const empty = await createProbeSession(ctx, 'solopup-empty-compaction', { meta: { cwd } })
     const skipped = await compact(empty)
     assert.equal(skipped == null, true, 'An empty session must not publish a compaction')
     engine.summarize = async () => ({ summary: [{ type: 'text', text: 'Fixture summary did not retain the project agreement.' }], provider: route.provider, model: route.model })
@@ -548,8 +549,13 @@ async function probeScopeAndConcurrentChange(ctx) {
 export async function apply(ctx) {
   try {
     // Keep archived messages distinct from the deliberately seeded notes.
-    const owner = await ctx.plugin(memory, { autoCapture: { enabled: false }, dailyNotes: { enabled: false } })
+    let activationError
+    const owner = await ctx.plugin({ ...memory, async apply(scope, config) {
+      try { await memory.apply(scope, config) }
+      catch (error) { activationError = error; throw error }
+    } }, { autoCapture: { enabled: false }, dailyNotes: { enabled: false }, dream: { enabled: false } })
     if (typeof owner?.await === 'function') await owner.await()
+    if (activationError) throw activationError
     const stamp = JSON.parse(readFileSync(${JSON.stringify(join(env.HOME, 'memory', '.loaded.json'))}, 'utf8'))
     assert.equal(stamp.memoryHistory.available, true)
     assert.ok(stamp.tools.includes('memory_document'))
@@ -560,7 +566,7 @@ export async function apply(ctx) {
       return typeof value?.stateOf === 'function' ? { ...value, retained: true } : { stateOf: session => ctx.sessionProjections.stateOf(session, key), dispose: value, retained: false }
     }
     const handle = await register()
-    const session = ctx.sessions.create('solopup-synthetic-history')
+    const session = await createProbeSession(ctx, 'solopup-synthetic-history')
     const ordinary = { id: 'ordinary', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'ordinary synthetic quotation remains' }] }
     session.append('user/message', ordinary, { surfaceOp: 'append' })
     const sections = [{ name: 'memory:index', text: 'obsolete synthetic memory' }, { name: 'other:context', text: 'keep other provider' }]
@@ -576,7 +582,7 @@ export async function apply(ctx) {
     // A registration acquired after events exist must reconstruct from the real Session.
     const replay = await register()
     assert.deepEqual(replay.stateOf(session).nodes, [])
-    const replayed = ctx.sessions.create('solopup-synthetic-replay', { seed: [{ ...event, seq: 0 }] })
+    const replayed = await createProbeSession(ctx, 'solopup-synthetic-replay', { seed: [{ ...event, seq: 0 }] })
     assert.equal(replay.stateOf(replayed).nodes.length, 1)
     await replay.dispose()
     if (replay.retained) assert.equal(replay.stateOf(replayed).nodes.length, 1, 'retained readers remain usable after owner disposal')

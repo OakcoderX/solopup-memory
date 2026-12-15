@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0-dev.14
+
+- Restore workspace history and source verification on DSH 0.3.0-rc.1 and rc.2 through the public session observation API. Check scope, source changes and withdrawals before returning quotes.
+- Use the single-copy memory transport on these two verified DSH runtime versions, including the runtime version used by DSH Go 1.9.2.
+
 ## 0.31.0-dev.13
 
 - Clarify how verified source values and verbatim quotes map to requested file fields. Keep source identities and tool results available for inspection.

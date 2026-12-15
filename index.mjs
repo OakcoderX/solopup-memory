@@ -3347,7 +3347,7 @@ export function apply(ctx, config = {}) {
   if (health.fatal.length > 0) {
     throw new Error(
       `SoloPup Memory: 宿主 API 不匹配 —— ${health.fatal.join('；')}。` +
-        `插件目标 DSH 0.2.x，见 COMPATIBILITY.md。`,
+        `支持的 DSH 版本见 COMPATIBILITY.md。`,
     )
   }
   const resolveCwd = health.degrade.some((line) => line.startsWith('workingDirectory')) ? undefined : (session) =>

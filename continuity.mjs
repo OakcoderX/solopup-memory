@@ -1,3 +1,4 @@
+import { declaredToolNames } from './host-services.mjs'
 import { captureSessionEligible } from './capture-inputs.mjs'
 import { sanitizeForInjection } from './security.mjs'
 
@@ -65,7 +66,7 @@ export async function archivedSearchEvidence(ctx, lookup, args, exec, result) {
       args.view !== undefined || args.mode !== undefined || args.context !== undefined || args.task !== undefined ||
       args.includePrivate !== undefined || /^[a-f0-9]{64}$/iu.test(result.query)) return
   const allowed = () => {
-    try { return ctx.tools.schemas(exec.agent).some(tool => tool.name === TOOL) }
+    try { return declaredToolNames(ctx.tools, exec.agent).includes(TOOL) }
     catch { return false }
   }
   if (!allowed()) return

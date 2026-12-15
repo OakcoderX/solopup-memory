@@ -1,3 +1,4 @@
+import { declaredToolNames } from './host-services.mjs'
 /** Model instructions are separate from untrusted stored memory data. */
 export function memoryProtocol(ctx, context, { compact = false } = {}) {
   if (!context?.agent) return ''
@@ -10,7 +11,7 @@ export function memoryProtocol(ctx, context, { compact = false } = {}) {
   let workingMemoryAvailability = ''
   let includeWriteRules = true
   try {
-    const names = ctx.tools.schemas(context.agent).map(tool => tool.name)
+    const names = declaredToolNames(ctx.tools, context.agent)
     const hasWrite = names.includes('memory_write')
     includeWriteRules = hasWrite
     availability = hasWrite

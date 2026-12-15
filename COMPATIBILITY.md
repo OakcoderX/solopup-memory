@@ -19,8 +19,10 @@
 |---|---|---|
 | DeepSeek Harness（桌面，历史验收） | **0.2.1-rc.3** | 既有桌面记录；不是本候选的新桌面验收 |
 | DeepSeek Harness（Linux 隔离 CLI） | **0.2.1-rc.5、0.2.2-rc.1** | 官方 npm 分发；真实 Loader、Session 与投影生命周期，合成输入、零模型调用 |
-| Node | 24.21.0 | 宿主内置；本机另装 v25.8.1 用于跑测试 |
-| `engines.dsh` | `>=0.2.1-rc.0 <0.3.0` | package.json 声明；0.3 需要重新验证 |
+| DeepSeek Harness（隔离 CLI） | **0.3.0-rc.1、0.3.0-rc.2** | 官方 npm 分发；工作区历史、来源复查与原生单份上下文。 |
+| DSH Go | **1.9.2 内置 DSH 0.3.0-rc.1** | 以发行版构建配置确认版本，并用同版官方引擎验证安装包和宿主契约。手机应用的运行时另验。 |
+| Node | 24.21.0、24.22.3 | 后者与 DSH Go 1.9.2 构建配置一致。 |
+| `engines.dsh` | `>=0.2.1-rc.0 <0.3.0 || 0.3.0-rc.1 || 0.3.0-rc.2` | 0.3 的两个预发行版单独列出。 |
 
 ## 2. 依赖的宿主 API
 
@@ -35,6 +37,7 @@
 | `ctx.workingDirectory.get(session)` | 同步返回绝对路径 | `dsh-working-directory/lib/index.js` |
 | `sessionQuery.observeSession(id,{projectionMode:"none"})` | 经异步读平面取得只读事件观察，用后释放`Symbol.dispose`，结合活动surface及`isOwnSeq`核对来源；缺服务无持久恢复保证 | 当前`dsh-session-query`观察租约实现；不新增调用已弃用同步原始事件读接口 |
 | `ctx.inject(['sessionQuery'], callback)` | 可选服务的子作用域随提供方就绪/卸载而激活/释放；每代服务有独立取消信号，旧清理不得撤销新提供方。没有该API的上下文仅在使用点公开查询活动实现 | 官方服务/生命周期规范及宿主Cordis的inject API；v0.19实际暴露启动早于service就绪，v0.20修复 |
+| 作用域内的工具目录 | 0.3 用 `tools.getAll(agent)`，旧版用 `tools.schemas(agent)`。历史回查只在该会话能够调用 `memory_continue` 时开放。 | 0.3 工具服务的作用域根目录及原生工具请求探针。 |
 | `ctx.tools.register(definition)` | 只校验 `output.render` 与 `output.schema`，不需要 `defineTool` | `dsh-tools/lib/index.js` 的 `register()` |
 | profile patch 的 `insert` 语义 | `- insert: [...]` 追加行；非 insert 补丁按 `id` 覆盖整行 `config` | `dsh-app-boot` 的 `applyEntryPatches` |
 | preset 内的插件 config **不可**由 profile 补丁覆盖 | `buildMap` 只递归 `entry.group && Array.isArray(entry.config)` | 同上（实测：补丁只命中顶层那行） |
@@ -100,9 +103,11 @@ node scripts/probe-history.mjs
 | patch `insert` 语义 | 若改成合并 config，installer 仍兼容 | 无 |
 | preset 的 `plugins` 结构 | 若改成 loader 子条目，profile 补丁就能覆盖 preset 内 config | 我们的 git 锚点方案可以退休 |
 
-## 6. 不承诺的
+## 6. DSH Go 与验证范围
 
-- 0.1.x / 0.3.x 宿主：未验证。
+[DSH Go 1.9.2](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v1.9.2) 本地引擎支持导入 npm `.tgz`。连接远程宿主时，在宿主电脑安装归档，重启宿主后由手机重连。手机验收覆盖导入、重启、项目隔离、更新及回退。记录应用和引擎版本、归档 SHA-256 与工具回执。
+
+- 0.1.x 和其他 0.3 宿主版本尚未验证。
 - `headless` / `acp` / `sdk` profile：只验证了 `web` 与 `desktop`（两者同构：`dsh-base` + `dsh-web-app`）。
 
 ## 7. 项目身份与剩余风险

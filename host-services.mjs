@@ -11,7 +11,15 @@ export function optionalService(ctx, name) {
   } catch { return undefined }
 }
 
-/** The continuation transport is verified only on this exact snapshot protocol. */
+/** List the tools declared by the active root for this agent. */
+export function declaredToolNames(tools, agent) {
+  const entries = typeof tools?.schemas === 'function' ? tools.schemas(agent) : tools.getAll(agent)
+  return entries.map(tool => tool.name)
+}
+
+const RETAINED_CONTEXT_HOSTS = new Set(['0.2.2-rc.5', '0.3.0-rc.1', '0.3.0-rc.2'])
+
+/** Enable the continuation transport on verified snapshot protocol versions. */
 export function supportsRetainedMemoryContext(ctx, launch = process) {
   if (typeof optionalService(ctx,'systemPrompt')?.refreshContext !== 'function') return false
   const entries = [launch.argv?.[1]]
@@ -22,7 +30,7 @@ export function supportsRetainedMemoryContext(ctx, launch = process) {
       // Resolve exported metadata from the host entry, not from the plugin's dependencies.
       const path = createRequire(entry).resolve('@deepseek-ai/dsh-app-boot/package.json')
       const manifest = JSON.parse(readFileSync(path,'utf8'))
-      if (manifest.name === '@deepseek-ai/dsh-app-boot' && manifest.version === '0.2.2-rc.5') return true
+      if (manifest.name === '@deepseek-ai/dsh-app-boot' && RETAINED_CONTEXT_HOSTS.has(manifest.version)) return true
     } catch { /* Unknown host: keep its existing shared transport. */ }
   }
   return false

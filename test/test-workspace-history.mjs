@@ -439,3 +439,43 @@ test('relaxed window joins owner turns while preserving all anchors', async () =
   assert.equal(result.status,'found')
   assert.equal(result.sessions[0].sessionId,'old')
 })
+
+test('session observation verifies cold sources and always releases the event view', async () => {
+  const quote = '海盗船长在渡口保留船铃。'
+  const row = { header: header('old'), events: [message(0, quote)], revision: 'disk-1' }
+  const { ctx, search } = fixture({ old: row, foreign: { header: header('foreign', other), events: [message(0, query)] } })
+  delete ctx.sessionQuery.inspectSession
+  let revision = row.revision, disposed = 0, opened = 0, malformed = false
+  let cancel
+  ctx.sessionQuery.observeSession = async (id, { projectionMode, signal }) => {
+    assert.equal(id, 'old')
+    assert.equal(projectionMode, 'none')
+    assert.ok(signal instanceof AbortSignal)
+    opened++
+    cancel?.abort(new Error('observation cancelled'))
+    return {
+      source: 'prepared', header: row.header, revision, cursor: 0, inheritedEventCount: 0,
+      events: malformed ? [message(1, quote)] : row.events,
+      [Symbol.dispose]() { disposed++ },
+    }
+  }
+  const hash = createHash('sha256').update(quote).digest('hex')
+  const read = options => readWorkspaceHistorySources(ctx, {
+    strict: true, session: caller, pointers: [{ sessionId: 'old', evidence: [{ messageId: 'old:0', quote, hash }] }],
+    assertCurrent() {}, allowSource: () => true, allowWorkspace: cwd => cwd === workspace, ...options,
+  })
+  const found = await search()
+  assert.equal(found.status, 'found')
+  assert.equal(found.sessions[0].sourceRevision, 'disk-1')
+  assert.equal((await read()).sources[0].quote, quote)
+  revision = 'different-generation'
+  assert.equal((await search()).coverage.skippedReasons['dream-transcripts-source-changed'], 1)
+  assert.equal((await read()).status, 'unavailable')
+  revision = row.revision
+  malformed = true
+  assert.equal((await search()).coverage.skippedReasons.SESSION_QUERY_INVALID_SURFACE, 1)
+  cancel = new AbortController()
+  await assert.rejects(read({ signal: cancel.signal }), /observation cancelled/)
+  assert.equal(opened, 6)
+  assert.equal(disposed, opened)
+})

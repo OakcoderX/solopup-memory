@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { probeEnvironment } from './probe-env.mjs'
+import { createProbeSession, probeEnvironment } from './probe-env.mjs'
 import { VERSION } from '../version.mjs'
 
 const DEFAULT_CLI = '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
@@ -141,7 +141,7 @@ async function seed(ctx, modules, root, baseline) {
   ]
   const fixtures = []
   for (const choice of choices) {
-    const session = ctx.sessions.create(`solopup-case-${choice.name}`, { meta: { cwd } })
+    const session = await createProbeSession(ctx, `solopup-case-${choice.name}`, { meta: { cwd } })
     if (choice.other) {
       const other = join(root, '另一个项目')
       if (!existsSync(other)) mkdirSync(other)
@@ -266,7 +266,7 @@ async function boot({ cli, env, root, phase, driver, mount }) {
 import { writeFileSync } from 'node:fs'
 import { runInHost } from ${JSON.stringify(import.meta.url)}
 export const name = 'solopup-history-acceptance'
-export const inject = ['sessions', 'sessionQuery', 'sessionPersistence', 'compaction']
+export const inject = ['agents', 'sessions', 'sessionQuery', 'sessionPersistence', 'compaction']
 export async function apply(ctx) {
   let receipt
   try { receipt = { passed: true, ...await runInHost(ctx, ${JSON.stringify(root)}, ${JSON.stringify(mount)}, ${JSON.stringify(phase)}) } }

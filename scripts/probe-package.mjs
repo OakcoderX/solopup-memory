@@ -70,7 +70,8 @@ export const name = 'solopup-package-capability-probe'
 export const inject = ['sessionQuery', 'workingDirectory']
 export function apply(ctx) {
   const marker = ${JSON.stringify(capabilityMarker)}
-  const strictSourceReadback = typeof ctx.sessionQuery.inspectSession === 'function' &&
+  const strictSourceReadback = (typeof ctx.sessionQuery.inspectSession === 'function' ||
+    typeof ctx.sessionQuery.observeSession === 'function') &&
     typeof ctx.workingDirectory.get === 'function'
   writeFileSync(marker + '.tmp', JSON.stringify({ strictSourceReadback }))
   renameSync(marker + '.tmp', marker)

@@ -39,9 +39,40 @@ function callerCwd(ctx, session) {
   return typeof cwd === 'string' && isAbsolute(cwd) ? cwd : undefined
 }
 
+function canInspectHistory(source) {
+  return typeof source?.inspectSession === 'function' || typeof source?.observeSession === 'function'
+}
+
+async function inspectHistorySession(host, id, read, signal) {
+  if (typeof host.inspectSession === 'function') return host.inspectSession(id, read, signal)
+  const observation = await host.observeSession(id, { projectionMode: 'none', signal })
+  if (typeof observation?.[Symbol.dispose] !== 'function') throw Error('SESSION_QUERY_INVALID_SURFACE')
+  try {
+    signal.throwIfAborted()
+    const { header, cursor, inheritedEventCount } = observation
+    if (!['live', 'prepared'].includes(observation.source) || header?.id !== id ||
+        !Number.isSafeInteger(cursor) || cursor < -1 || cursor >= MAX_STRICT_NATIVE_EVENTS) {
+      throw Error('SESSION_QUERY_INVALID_SURFACE')
+    }
+    let events
+    return read({
+      header, inheritedEventCount, seq: cursor + 1, source: observation.source, revision: observation.revision,
+      eventAt(seq) {
+        events ??= observation.events
+        if (!Array.isArray(events) || events.length !== cursor + 1 || events[seq]?.seq !== seq) {
+          throw Error('SESSION_QUERY_INVALID_SURFACE')
+        }
+        return events[seq]
+      },
+    })
+  } finally {
+    observation[Symbol.dispose]()
+  }
+}
+
 export function workspaceHistoryAvailable(ctx) {
   const source = optionalService(ctx, 'sessionQuery')
-  return typeof source?.filterSessions === 'function' && typeof source?.inspectSession === 'function' &&
+  return typeof source?.filterSessions === 'function' && canInspectHistory(source) &&
     typeof optionalService(ctx, 'workingDirectory')?.get === 'function'
 }
 
@@ -345,7 +376,7 @@ const STRICT_ID = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,299}$/u
 const STRICT_HASH = /^[a-f0-9]{64}$/u
 
 export function strictWorkspaceSourceAvailable(ctx) {
-  return typeof optionalService(ctx, 'sessionQuery')?.inspectSession === 'function' &&
+  return canInspectHistory(optionalService(ctx, 'sessionQuery')) &&
     typeof optionalService(ctx, 'workingDirectory')?.get === 'function'
 }
 
@@ -412,7 +443,7 @@ async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allow
   const host = optionalService(ctx, 'sessionQuery')
   const persistence = optionalService(ctx, 'sessionPersistence')
   const registry = optionalService(ctx, 'sessions')
-  if (typeof host?.inspectSession !== 'function') return unavailable('host-source-unavailable')
+  if (!canInspectHistory(host)) return unavailable('host-source-unavailable')
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
   const readSignal = signal ? AbortSignal.any([signal, timeout]) : timeout
   // A current session is already host-owned. For other live sessions the
@@ -435,9 +466,11 @@ async function readStrictWorkspaceSource(ctx, { session, pointers, signal, allow
     assertReadCurrent()
     if (!live && !validStat(stored)) return unavailable('source-session-unavailable')
 
-    const rows = await host.inspectSession(sessionId, previous => {
+    const rows = await inspectHistorySession(host, sessionId, previous => {
       assertReadCurrent()
       if (!sameHeader(previous?.header, live?.header ?? stored?.header) || (live && previous.seq !== cursor)) return []
+      if (previous.source && (live ? previous.source !== 'live' :
+          previous.source !== 'prepared' || previous.revision !== stored.revision)) return []
       return verifiedSourceQuotes(previous, sessionId, evidence, allowSource, readSignal, eventLimit)
     }, readSignal)
     assertReadCurrent()
@@ -510,17 +543,21 @@ export async function readWorkspaceHistorySources(ctx, { session, pointers = [],
       const record = eligible.get(id)
       if (!record) continue
       let phase = 'stat'
+      let stored
       try {
         if (!record.live) {
           if (typeof persistence?.stat !== 'function') throw Error('workspace-history-stat-unavailable')
-          const stored = await persistence.stat(id, { signal: readSignal })
+          stored = await persistence.stat(id, { signal: readSignal })
           if (stored?.header?.id !== id || stored.header.cwd !== cwd || !Number.isSafeInteger(stored.sizeBytes) ||
               stored.sizeBytes < 0 || stored.sizeBytes > MAX_STORED_BYTES) throw Error('workspace-history-stored-cap')
         }
         phase = 'inspect'
-        const matched = await host.inspectSession(id, previous => {
+        const matched = await inspectHistorySession(host, id, previous => {
           phase = 'extract'
           const { header } = previous
+          if (stored && previous.source && (previous.source !== 'prepared' || previous.revision !== stored.revision)) {
+            throw Error('dream-transcripts-source-changed')
+          }
           if (!ownerSession(header) || header.id !== id || header.cwd !== cwd || previous.inheritedEventCount !== 0) return undefined
           if (!Number.isSafeInteger(previous.seq) || previous.seq < 0 || previous.seq > MAX_EVENTS) throw Error('workspace-history-event-cap')
           const events = Array.from({ length: previous.seq }, (_, seq) => previous.eventAt(seq))
@@ -633,9 +670,12 @@ export async function searchWorkspaceHistory(ctx, { session, query, signal, allo
               !stored.revision || stored.revision.length > 1024) throw Error('workspace-history-stored-cap')
         }
         phase = 'inspect'
-        const matched = await host.inspectSession(id, previous => {
+        const matched = await inspectHistorySession(host, id, previous => {
           phase = 'extract'
-          if (stored && !sameHeader(previous?.header, stored.header)) throw Error('dream-transcripts-source-changed')
+          if (stored && (!sameHeader(previous?.header, stored.header) ||
+              (previous.source && (previous.source !== 'prepared' || previous.revision !== stored.revision)))) {
+            throw Error('dream-transcripts-source-changed')
+          }
           return inspectConversation(previous, id, cwd, pattern, allowSource, readSignal)
         }, readSignal)
         if (stored) {

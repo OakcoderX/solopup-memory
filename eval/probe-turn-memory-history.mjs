@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, realpathSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -27,7 +27,9 @@ if (!statSync(input).isDirectory()) {
   archiveSha256 = createHash('sha256').update(readFileSync(input)).digest('hex')
 }
 const { version } = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'))
-const hostVersion = (spawnSync('/usr/libexec/PlistBuddy', ['-c', 'Print CFBundleShortVersionString', resolve(dirname(dshCli), '../../../../Info.plist')], { encoding:'utf8' }).stdout ?? '').trim()
+const detected = spawnSync(dshCli, ['--version'], { env, encoding: 'utf8', timeout: 10000 })
+const hostVersion = detected.stdout?.trim()
+assert.match(hostVersion ?? '', /^\d+\.\d+\.\d+(-[\w.-]+)?$/u, detected.stderr || 'Unable to identify DSH CLI')
 const report = { version, hostVersion, archiveSha256, officialDSH:true, realModel:false, paidRequests:0, passed:false }
 const receipt = join(root, 'result.json')
 const driver = join(root, 'driver.mjs')
@@ -35,6 +37,7 @@ writeFileSync(driver, `
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
+import { createProbeSession } from ${JSON.stringify(new URL('../scripts/probe-env.mjs', import.meta.url).href)}
 import * as memoryHistory from ${JSON.stringify(pathToFileURL(join(source, 'context-history.mjs')).href)}
 const { memoryContextProjection, setupMemoryHistory, registerMemoryContext, RETAINED_CONTEXT_NAME } = memoryHistory
 
@@ -211,7 +214,7 @@ export async function apply(ctx) {
       const signal = new AbortController().signal
       return engine.compactNow({ session, runMaintenance: callback => callback(signal) }, signal)
     }
-    const emptyCompaction = await compact(ctx.sessions.create('solopup-foreign-empty-compaction'))
+    const emptyCompaction = await compact(await createProbeSession(ctx, 'solopup-foreign-empty-compaction'))
     assert.equal(emptyCompaction == null,true)
     engine.summarize = async () => ({ summary: [{ type:'text', text:'Synthetic legal summary without project agreements.' }], ...route })
     try {
