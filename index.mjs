@@ -2293,7 +2293,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
           quote: { type: 'string' }, sha256: { type: 'string' }, occurredAt: { type: 'string' }, docDate: { type: 'string' },
         } } },
     } }, render: (_args, value) => [{ type: 'text', text: value.status === 'verified'
-      ? '已核对这条现行记录的原话。只写用户要求的字段：按适用的 summary 取值，现行值填字符串，原话填 quote。旧引文里的旧值只作历史依据。证据已足够时直接完成用户指定的交付。\n' + JSON.stringify(value)
+      ? '已核对这条现行记录的原话。只写用户要求的字段：从现行约定取该字段所需的值。现行值填字符串，仅填值本身；原话填 quote。摘要是上下文，旧引文里的旧值只作历史依据。证据已足够时直接完成用户指定的交付。\n' + JSON.stringify(value)
       : '无法核对当前记忆出处。' + JSON.stringify(value) }] },
     async execute(args, exec) {
       const { recordId, scope = 'project' } = args ?? {}

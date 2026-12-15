@@ -424,11 +424,11 @@ export function trackTaskMemory(ctx, {
     },
     hasAppliedWork: (session, turn) => {
       const current = turns.get(session)
-      return current?.turn === turn && Boolean(current.editedFiles || current.externalCalls)
+      return current !== undefined && current.turn === turn && Boolean(current.editedFiles || current.externalCalls)
     },
     workSummaryFor: (session, turn) => {
       const current = turns.get(session)
-      const active = current?.turn === turn
+      const active = current !== undefined && current.turn === turn
       return {
         applied: Boolean(active && (current.editedFiles || current.externalCalls)),
         editedFiles: Boolean(active && current.editedFiles),
