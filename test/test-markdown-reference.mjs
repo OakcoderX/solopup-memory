@@ -295,7 +295,7 @@ test('registered tool reads a reviewed current record only in the current projec
   }] })
   const renderedSource = source.output.render({}, bound)[0].text
   const [sourceGuide, sourceJson] = renderedSource.split('\n')
-  assert.match(sourceGuide, /现行值字符串和 quote 字符串/u)
+  assert.match(sourceGuide, /只写用户要求的字段.*现行值填字符串.*原话填 quote/u)
   assert.deepEqual(JSON.parse(sourceJson), bound)
   assert.equal((await source.execute({ recordId: record.id, scope: 'global' }, { agent })).status, 'unavailable')
   assert.equal((await source.execute({ recordId: global, scope: 'global' }, { agent })).status, 'verified')

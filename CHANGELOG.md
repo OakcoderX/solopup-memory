@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0-dev.16
+
+- Apply the active workspace's current rules to delivery. Keep file fields within the user's requested shape and end the turn when the delivery has been checked.
+
 ## 0.31.0-dev.14
 
 - Restore workspace history and source verification on DSH 0.3.0-rc.1 and rc.2 through the public session observation API. Check scope, source changes and withdrawals before returning quotes.
