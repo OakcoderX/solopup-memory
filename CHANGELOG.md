@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.0-dev.18
+
+- Keep the delivery-review notice within its existing byte budget while reusing verified evidence and limiting changes to the requested files and fields.
+
+## 0.31.0-dev.17
+
+- Keep the standing memory instructions compact. After a file write, review the user-specified paths and fields using evidence already verified in the turn.
+
 ## 0.31.0-dev.16
 
 - Apply the active workspace's current rules to delivery. Keep file fields within the user's requested shape and end the turn when the delivery has been checked.
