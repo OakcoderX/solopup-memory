@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.31.0-dev.23
+
+- 修复原生排序检索的 JSON 回执格式；在已观察到文件写入后提示只修正目标文件，完成即结束。
+
+## 0.31.0-dev.22
+
+- 排序检索先返回各条现行约定，避免同条约定的细节占满结果。保留单库结果格式，以及精确检索和记录 ID 的详细查阅。
+- 明确区分结构化条件缺失和用户已经明示的适用情境。
+
+## 0.31.0-dev.21
+
+- 完成指定交付后复用写入回执核对，仅在确有需要时读取目标文件，避免额外探针写入。
+
+## 0.31.0-dev.20
+
+- 当前搜索排除已由正式记忆覆盖的随记和周度摘要。独立随记仍可查，历史模式保留旧版本。
+- 来源回执同时给出现行摘要；加强独立约定的适用条件和来源复核。
+
+## 0.31.0-dev.19
+
+- Distinguish the subject of an agreement from a separately stated applicability condition.
+- Return usable source record IDs in write receipts and accept an exact current ID for a same-store revision.
+
 ## 0.31.0-dev.18
 
 - Keep the delivery-review notice within its existing byte budget while reusing verified evidence and limiting changes to the requested files and fields.

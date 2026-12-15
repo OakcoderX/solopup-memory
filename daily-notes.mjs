@@ -434,11 +434,16 @@ function rollup(storeDir, file, now) {
   })
 }
 
-export function searchRecentNotes(storeDir, query, { revoked, now = new Date() } = {}) {
+export function searchRecentNotes(storeDir, query, { revoked, coverage, scope = 'local', now = new Date() } = {}) {
   const terms = [...new Set(normalizeQuery(query).clauses.map(term => term.toLowerCase()))]
   if (!terms.length) return []
   return [...readRecentDailyNotes(storeDir, {maxDaysInContext:7, revoked, now}).map(day => ({...day,label:'近期随记'})),
     ...weeklyDays(storeDir,now).slice(0,30).map(day => ({...day,label:'周度摘要'}))]
-    .flatMap(day => day.entries.filter(entry => observationVisible(entry.sources, revoked) && terms.every(term => entry.text.toLowerCase().includes(term)))
-      .map(entry => ({file:'daily/'+day.date, line:1, text:`[${day.label}] ${day.date} ${entry.text}`}))).slice(0,4)
+    .flatMap(day => day.entries.flatMap(entry => {
+      if (!observationVisible(entry.sources, revoked)) return []
+      const covered = observationSourceIds(entry.sources).filter(source => coverage?.has(source))
+      const visible = covered.length ? independentCompanion({ ...entry, scope }, () => coverage, covered) : entry
+      if (!visible || !terms.every(term => visible.text.toLowerCase().includes(term))) return []
+      return [{file:'daily/'+day.date, line:1, text:`[${day.label}] ${day.date} ${visible.text}`}]
+    })).slice(0,4)
 }

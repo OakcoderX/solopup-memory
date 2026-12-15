@@ -1629,6 +1629,25 @@ function searchScopedStoresLocal(stores, query, options = {}) {
       }
     }
     if (!ranked) ranked = rankLines(needle, candidates)
+    if (options.currentRecordsFirst && byIdentity.length === 0) {
+      const byLocation = new Map(candidates.map(row => [`${row.file}:${row.line}`, row]))
+      const indexRows = new Map(candidates.filter(row => origins.get(row.file)?.name === 'MEMORY.md' && row.interpretation?.recordId)
+        .map(row => [row.interpretation.recordId, row]))
+      const shown = new Set(), primary = [], secondary = []
+      for (const hit of ranked) {
+        const id = byLocation.get(`${hit.file}:${hit.line}`)?.interpretation?.recordId
+        const current = indexRows.get(id)
+        if (!current) {
+          secondary.push(hit)
+        } else if (!shown.has(id)) {
+          shown.add(id)
+          primary.push({ file: current.file, line: current.line, text: current.text })
+        }
+      }
+      // Native ranked recall favors distinct current rules. Exact and ID
+      // lookups still return detailed lines for source and document tasks.
+      ranked = [...primary, ...secondary]
+    }
     const annotations=new Map(candidates.filter(row=>row.interpretation).map(row=>[`${row.file}:${row.line}`,row.interpretation]))
     const evidences=new Map(candidates.filter(row=>row.evidence).map(row=>[`${row.file}:${row.line}`,row.evidence]))
     hits.push(...ranked.slice(0, limit).map((hit) => ({ ...hit, text: sanitizeForInjection(hit.text),...(annotations.has(`${hit.file}:${hit.line}`)?{interpretation:annotations.get(`${hit.file}:${hit.line}`)}:{}),...(evidences.has(`${hit.file}:${hit.line}`)?{evidence:evidences.get(`${hit.file}:${hit.line}`)}:{}) })))
@@ -2072,14 +2091,25 @@ async function admitNativeWrite(ctx,sourceInputs,config,args,exec,target){
   const revision=readOwned(()=>{
     const value=storeRevision(target.dir)
     const sourceRecords=effectiveSourceRecords(target.dir,target.scope,undefined,true)
-    currentRecords=validationCurrentRecords(target.dir,target.scope,sourceRecords,target.supersedes)
-    if(target.supersedes!==undefined){
-      const hits=(readTextSafe(join(target.dir,'MEMORY.md'))??'').split(/\r?\n/).filter(line=>line.trim().startsWith('- [')&&line.includes(target.supersedes));if(hits.length!==1)throw Error('memory-native-supersedes-not-unique')
-      const compiled=prepareValueRevision(target,sourceRecords,hits[0].trim())
+    if (target.supersedes !== undefined) {
+      const lines = (readTextSafe(join(target.dir,'MEMORY.md')) ?? '').split(/\r?\n/u)
+        .map(line => line.trim()).filter(line => line.startsWith('- ['))
+      if (SOURCE_ID_PATTERN.test(target.supersedes)) {
+        const parent = sourceRecords.find(record => record.id === target.supersedes)
+        if (!parent || !parent.indexLine || lines.filter(line => line === parent.indexLine).length !== 1) {
+          throw Error('memory-native-supersedes-not-unique')
+        }
+        target.supersedes = parent.indexLine
+        target.exactSupersedes = true
+      }
+      const hits = lines.filter(line => target.exactSupersedes ? line === target.supersedes : line.includes(target.supersedes))
+      if (hits.length !== 1) throw Error('memory-native-supersedes-not-unique')
+      const compiled=prepareValueRevision(target,sourceRecords,hits[0])
       Object.assign(target,compiled)
       target.line=indexLine(target.type,target.summary,target.expires,hasTopicDetail(target.detail))
       if(target.fieldLineage)requireManagedRoots(target.dir,inheritedRoots(target.fieldLineage))
     }
+    currentRecords=validationCurrentRecords(target.dir,target.scope,sourceRecords,target.supersedes)
     assertMeaningSatisfiable(target.meaning)
     // The same deterministic validation as publication runs before any model request.
     toolProposal({...target,sessionId:initial.owner.sessionId,evidence,indexRevision:value,indexLine:target.line,callHash:initial.owner.callHash,observation:initial.source.observation})
@@ -2127,9 +2157,9 @@ function defineWriteTool(ctx, sourceInputs, config, receipts) {
   return {
     name: 'memory_write',
     description:
-      '往跨会话记忆库写一条记忆。用户确认跨会话仍要遵循的约定、纠正旧值或陈述可复用事实时使用。「本项目」「本工作区」使用 project。候选须经独立来源审查；pending-review/rejected/not-applied均未写入有效记忆，不能向用户声称已记住。' +
-      'summary 必须是一行结论（≤200 字）。detail可省略，只放摘要没有包含且用户原话支持的可复用信息，不扩写例子或要求。' +
-      '用户修订或补全同一约定时用supersedes取代旧条目；改变阶段、范围或期限时用replace并保留仍要求的限制。只确认已有正确范围或换种表达时不新增副本。同一句里的默认值和独立适用的例外分别保存。更正时只取代用户指出的条目，保留其他仍有效的约定。' +
+      '保存一条跨会话约定。用户直接给出新约定时，已有原话即可写，无需先反复检索或再调用 memory_source 核验写入。「本项目」「本工作区」使用 project。候选须经独立来源审查；pending-review/rejected/not-applied均未写入有效记忆，不能向用户声称已记住。' +
+      'summary 用一行写清约定和取值（≤200 字）；detail 仅补充独立信息。约定对象和项目归属直接写入摘要与scope。只有原话另有适用限制时才填conditions/except，保留原话条件词。' +
+      '用户修订或补全同一约定时用supersedes取代旧条目；改变阶段、范围或期限时用replace并保留仍要求的限制。修订只需一次定位现行目标；已有完整recordId时直接使用。每条只写一个可单独修订的约定。不同听众或阶段各用不同值时，分别写入，一条只设自己的条件。用户说其他约定不变时，只更新指定条目；不要在摘要或细节重复旧值。写入成功即完成该约定的保存。' +
       '必须给meaning.kind：长期身份、署名、搭档及分工等本人陈述用claim（未独立核实），方法偏好用preference，已决定的本项目事项用decision，未决解释用belief；不得省略或把陈述当已核实。' +
       '只有claim或episode可给relations，且目标必须同scope。能从文件直接看到的东西（目录结构、函数名、README 内容）不要写。' + '\n' + TEXT_MEMORY_POLICY,
     parameters: {
@@ -2153,7 +2183,7 @@ function defineWriteTool(ctx, sourceInputs, config, receipts) {
         },
         supersedes: {
           type: 'string',
-          description: '可选：要取代的旧索引行片段（必须唯一匹配）。用于修正过期事实，而不是再叠一条',
+          description: '同库现行条目的完整 64 位 recordId，或唯一匹配的旧索引行片段。只修订用户指出的约定。',
         },
         revisionMode:{type:'string',enum:['value','replace'],description:'仅supersedes时使用。默认value：只更新同一约定的取值，由代码保留旧kind/scope/conditions/except/expires和其来源；不能借省略清空条件。replace：完整重述，当前原话必须独立支持全部新内容、归属和条件，允许明确修改或清除旧限制；无结构目标或复杂信念需完整重述。'},
         scope: {
@@ -2199,12 +2229,13 @@ function defineWriteTool(ctx, sourceInputs, config, receipts) {
           text: ['pending-review','rejected','not-applied'].includes(value.status)
             ? `${value.status==='pending-review'?'候选已进入待审区，尚未成为有效记忆':value.status==='rejected'?'来源审查拒绝了这条候选，未写入记忆':'本次未写入记忆'}。${value.reason?'\n原因：'+value.reason:''}${value.candidateId?'\n候选：'+value.candidateId:''}${value.reviewIssues?'\n检查结果：'+JSON.stringify(value.reviewIssues):''}`
             : value.duplicate
-            ? `这条记忆已经在索引里了，没有重复写入。\n${value.indexLine}`
-            : `已写入 ${value.path}（索引 ${value.lineCount} 行）${
+            ? `这条记忆已经在索引里了，使用现有记录。\n${value.indexLine}${value.recordId ? '\n当前 recordId: ' + value.recordId : ''}`
+            : `保存完成。无需重复写入或查证本次写入。
+已写入 ${value.path}（索引 ${value.lineCount} 行）${
                 value.detailPath === undefined ? '' : `\n细节：${value.detailPath}`
-              }${value.superseded === undefined ? '' : `\n已取代：${value.superseded}`}${
+              }${value.superseded === undefined ? '' : `\n旧记录已取代，以下为现行值。`}${
                 value.warning === undefined ? '' : `\n⚠ ${value.warning}`
-              }\n${value.indexLine}\nid:${value.id}${
+              }\n${value.indexLine}${value.recordId ? '\n当前 recordId: ' + value.recordId : '\n索引 id: ' + value.id}${
                 (value.related ?? []).length === 0
                   ? ''
                   : `\n相关：${value.related.map((item) => `${item.id}(${item.score})`).join(' ')}`
@@ -2255,13 +2286,14 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
       status: { type: 'string', enum: ['verified', 'unavailable'] },
       reason: { type: 'string' }, recordId: { type: 'string' }, sourceRevision: { type: 'string' },
       scope: { type: 'string', enum: ['project', 'global'] },
+      summary: { type: 'string' },
       sources: { type: 'array', items: { type: 'object', additionalProperties: false,
         required: ['sessionId', 'messageId', 'seq', 'quote', 'sha256'], properties: {
           sessionId: { type: 'string' }, messageId: { type: 'string' }, seq: { type: 'integer' },
           quote: { type: 'string' }, sha256: { type: 'string' }, occurredAt: { type: 'string' }, docDate: { type: 'string' },
         } } },
     } }, render: (_args, value) => [{ type: 'text', text: value.status === 'verified'
-      ? '已核对原始用户消息。只写用户要求的字段：现行值填字符串，原话填 quote。已有足够证据时，按要求完成并结束交付。\n' + JSON.stringify(value)
+      ? '已核对这条现行记录的原话。只写用户要求的字段：按适用的 summary 取值，现行值填字符串，原话填 quote。旧引文里的旧值只作历史依据。证据已足够时直接完成用户指定的交付。\n' + JSON.stringify(value)
       : '无法核对当前记忆出处。' + JSON.stringify(value) }] },
     async execute(args, exec) {
       const { recordId, scope = 'project' } = args ?? {}
@@ -2319,6 +2351,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
         if (result.status !== 'verified') return result
         if (!result.isCurrent()) return unavailable('source-changed')
         const value = { status: 'verified', recordId, scope, sources: result.sources,
+          summary: sanitizeForInjection(record.summary),
           ...(result.sourceRevision ? { sourceRevision: result.sourceRevision } : {}) }
         receipt?.source(value)
         return value
@@ -2338,7 +2371,7 @@ function defineSearchTool(ctx, continuityLookup) {
     description:
       '在记忆索引与主题文件里检索。正式索引未命中且有回查权限时，也可返回当前工作区旧聊天中的原文，单独标作历史引用。日记和外部参考不替代原话。默认 ranked 支持中英多词问题与有限英文词形归并；exact 用于精确子串定位；' +
       '默认隐藏已识别的个人敏感内容。用户询问相关资料时才设includePrivate=true；返回内容会进入当前会话日志和模型请求，不能声称只在本地读取。' +
-      '默认同时查当前项目和全局偏好，不查其他项目；可指定单库。view=history显式查询带来源的旧值、取代与移出记录，返回历史身份及覆盖范围，不能当当前指令。',
+      '用户点明本项目的规则时用scope=project；默认还查全局，不查其他项目。已有现行记录和可用原话时直接完成，不反复搜索。view=history只在明确追问旧版本时使用。',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -2352,7 +2385,7 @@ function defineSearchTool(ctx, continuityLookup) {
         asOf:{type:'string',description:'仅history：本地记录时间的ISO UTC截止值，如2026-10-29T12:00:00.000Z；与atSequence互斥，不表示外部事实的真实生效时间。'},
         scope: { type: 'string', enum: ['both', 'project', 'global'], description: 'both=当前项目+跨项目库（默认）/ project=只查当前项目 / global=只查跨项目库' },
         limit: { type: 'integer', description: '最多返回几条（默认 8，上限 20）' },
-        context: {...CONTEXT_SCHEMA,description:'本次适用情境的明确键值，如audience；与记忆条件精确匹配，不做同义词推断。缺失条件报告unknown，不当成满足。'},
+        context: {...CONTEXT_SCHEMA,description:'可填本轮原话已明确的条件键和值，如audience。unknown表示未传够结构化条件；若本轮文字已明确该情境，可用相同键值匹配。用户也没说明时才保留未知。'},
         task: {...TASK_SCHEMA,description:'只有该信息会改变下一动作时设affectsDecision=true；experimentPossible仅表示可设计实验，不授予执行或费用权限。返回均为建议，不会自动执行。'},
       },
     },
@@ -2379,12 +2412,14 @@ function defineSearchTool(ctx, continuityLookup) {
       },
       render: (_args, value) =>
         value.hits.length === 0
-          ? [{ type: 'text', text: (value.archivedEvidence ?? (value.truncated?'命中因输出预算省略，请缩小检索词；不能据此认定记忆为空。':`没有匹配「${value.query}」且适用于所给情境的条目；未指定的条件可能仍需确认。`))+coverageNotice(value) }]
+          ? [{ type: 'text', text: (value.archivedEvidence ?? (value.truncated?'命中因输出预算省略，请缩小检索词；不能据此认定记忆为空。':`当前检索没有匹配「${value.query}」的现行记录。用户已明确提供新的约定时，可以按原话保存。`))+coverageNotice(value) }]
           : [
               {
                 type: 'text',
                 text:
                   (value.archivedEvidence ? value.archivedEvidence + '\n' : '') +
+                  (value.hits.some(hit => !hit.history && hit.interpretation?.applicability === 'unknown')
+                    ? '有条件的现行记录：unknown 表示未传齐结构化情境。用本轮用户明确的对象、阶段和听众逐项核对。已明确满足的按现行值交付；用户也没说明的才保留未知。\n' : '') +
                   value.hits.map((hit) => `${hit.scope === undefined ? '' : `[${hit.scope}] `}${hit.file}:${hit.line}  ${hit.text}${hit.evidence?.length?hit.evidence.map(item=>`\n  原话（${item.messageId}）：${item.quote}`).join(''):''}${hit.history?'\n  记录序号'+hit.history.sequence+'；记录时间'+hit.history.recordedAt+'；状态'+hit.history.state+'；来源'+hit.history.sourceSessionId+' '+hit.history.sourceMessageIds.join(','):''}${hit.interpretation?'\n  '+interpretationLabel(hit.interpretation):''}`).join('\n') +
                   (value.truncated ? '\n（还有更多命中，缩小检索词）' : '')+coverageNotice(value),
               },
@@ -2392,18 +2427,20 @@ function defineSearchTool(ctx, continuityLookup) {
     },
     async execute(args, exec) {
       const options = { includePrivate:args.includePrivate, limit:args.limit, mode:args.mode, context:args.context,
-        task:args.task, view:args.view, atSequence:args.atSequence, asOf:args.asOf }
-      const result = args.scope === undefined || args.scope === 'both'
-        ? searchScopedStores([
-          { dir: resolveStoreDir(ctx, exec, 'memory_search', 'project'), scope: 'project' },
-          { dir: resolveStoreDir(ctx, exec, 'memory_search', 'global'), scope: 'global' },
-        ], args.query, options)
-        : searchStore(resolveStoreDir(ctx, exec, 'memory_search', args.scope), args.query, options)
+        task:args.task, view:args.view, atSequence:args.atSequence, asOf:args.asOf, currentRecordsFirst:true }
+      const scopes = args.scope === undefined || args.scope === 'both' ? ['project', 'global'] : [args.scope]
+      const stores = scopes.map(scope => ({ dir: resolveStoreDir(ctx, exec, 'memory_search', scope), scope }))
+      const result = stores.length === 1
+        ? searchStore(stores[0].dir, args.query, options)
+        : searchScopedStores(stores, args.query, options)
       if (args.view !== 'history' && exec?.agent?.session && workspaceHistoryAvailable(ctx)) {
         const sourceTool = defineSourceTool(ctx, { includeDates: true, signalFor: () => exec.signal ?? AbortSignal.timeout(1500) })
-        for (const hit of result.hits.slice(0, 2)) {
+        const displayed = new Set()
+        for (const hit of result.hits) {
+          if (displayed.size === 2) break
           const recordId = hit.interpretation?.recordId
-          if (!recordId) continue
+          if (!recordId || displayed.has(recordId)) continue
+          displayed.add(recordId)
           const verified = await sourceTool.execute({recordId, scope:hit.scope ?? args.scope ?? 'project'}, exec)
           if (verified.status !== 'verified') continue
           const attr = value => String(value ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -2425,8 +2462,17 @@ function defineSearchTool(ctx, continuityLookup) {
           dirs.push(join(storeRoot(), 'casual'))
         }
         try {
-          references.push(...withObservationRevocations(storeRoot(), revoked =>
-            dirs.flatMap(dir => searchRecentNotes(dir, args.query, { revoked }))))
+          references.push(...managedReadMany([storeRoot(), dirs[0]], () =>
+            withObservationRevocations(storeRoot(), revoked => {
+              const records = [storeRoot(), dirs[0]].flatMap((dir, i) => {
+                assertPublicationClear(dir)
+                return liveSourceRecords(dir, i === 0 ? 'global' : 'project')
+              })
+              const coverage = companionSourceCoverage(records)
+              return dirs.flatMap((dir, i) => searchRecentNotes(dir, args.query, {
+                revoked, coverage, scope: i === 0 ? 'local' : 'shared',
+              }))
+            })))
         } catch { /* Optional notes are unsafe to expose without current withdrawal policy. */ }
       }
       if ((args.scope === undefined || args.scope === 'both') && args.view !== 'history') {
@@ -3388,7 +3434,8 @@ export function apply(ctx, config = {}) {
       const local = allowConversation && !paused && resolveNotes ? resolveNotes(session) : undefined
       const additional = local ? shared(session) : []
       const noteEpoch = local && query ? [local, ...additional].map(dir => memoryFileStamp(dir, ['.session-cards.jsonl', 'daily', 'daily/weekly'])) : []
-      const key = JSON.stringify([epoch, turn, query, context, working, archive, paused, noteEpoch])
+      const deliveryStarted = config.deliveryReview && taskMemory?.workSummaryFor(session, turn).editedFiles === true
+      const key = JSON.stringify([epoch, turn, query, context, working, archive, paused, noteEpoch, deliveryStarted])
       const prior = plans.get(session)
       if (turn !== undefined && prior?.key === key) return prior
       const rules = chooseRules()
@@ -3412,7 +3459,7 @@ export function apply(ctx, config = {}) {
         ], { coveredSources: sources, sourceCoverage: () => companionSourceCoverage(coveredRecords) })
       })
       const protocol = memoryProtocol(ctx, { agent: { session } }, { compact: true })
-      const plan = composeTurnMemory({ protocol, rules, companion, working, continuity: archive,
+      const plan = composeTurnMemory({ protocol, rules, companion, working, continuity: archive, deliveryStarted,
         references: query ? turnMemoryReferences(project, readScope, query) : [],
         unavailable: project.error ? '本项目记忆需要先核对归属。' : undefined,
       })

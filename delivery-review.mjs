@@ -22,7 +22,7 @@ function reviewMessage({ includeCheckDelivery = true, editedFiles = true, extern
     lines.push('成功的外部写入不得重做；核最新值、必含与排除项，勿用旧值；核对参数、必填项与后续动作，及已有返回值或只读查询，无法核实就说明。')
   }
   if (editedFiles) {
-    lines.push('只读核对本轮目标文件。复用已核实证据。只保留指定字段。仅修正目标文件。')
+    lines.push('按提交回执或只读核对本轮目标文件。仅修正目标文件，勿写探针。')
     if (includeCheckDelivery) lines.push('已有 Markdown 末行规则可用 memory_check_delivery。')
   }
   lines.push('正确即汇报；授权内补缺；用户当前的明确要求优先。')

@@ -263,7 +263,7 @@ function fileReadStatus(error) {
 export function defineDeliveryCheckTool({ resolve, contextFor, receiptFor }) {
   return {
     name: 'memory_check_delivery',
-    description: '只用于已有可定位 Markdown 末行规则的项目文件。传当前规则的记忆记录 ID，返回文件实际末行的校验结果和指纹。JSON 等其他交付物按用户指定的字段自行核对。',
+    description: '校验带有 MarkdownRef 约定的 Markdown 文件末行。只在已有明确 MarkdownRef 时调用。JSON、其他结构化交付及回执不要调用；核对用户要求的字段后结束。',
     parameters: {
       type: 'object', additionalProperties: false, required: ['recordId'],
       properties: { recordId: { type: 'string', description: '当前交付约定的 64 位记忆记录 ID' } },
@@ -278,7 +278,7 @@ export function defineDeliveryCheckTool({ resolve, contextFor, receiptFor }) {
           recordId: { type: 'string' }, path: { type: 'string' }, sha256: { type: 'string' },
         },
       },
-      render: (_args, result) => [{ type: 'text', text: JSON.stringify(result) }],
+      render: (_args, result) => [{ type: 'text', text: JSON.stringify(result) + (result.status === 'rule-unavailable' ? '\n仅校验带 MarkdownRef 的 Markdown 末行规则。其他格式请按题面直接核对。' : '') }],
     },
     async execute(args, exec) {
       if (!args || Object.keys(args).length !== 1 || typeof args.recordId !== 'string' || !HASH.test(args.recordId)) {

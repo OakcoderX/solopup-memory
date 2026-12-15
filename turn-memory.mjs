@@ -8,7 +8,8 @@ const CLOSE = '\n</memory-store>'
 const MAX_BYTES = 2550
 const EXCEPTION_HINT = '例外情形另查适用约定。'
 
-export function composeTurnMemory({ protocol, rules, references, companion, working, continuity, unavailable }) {
+export function composeTurnMemory({ protocol, rules, references, companion, working, continuity, unavailable, deliveryStarted = false }) {
+  if (deliveryStarted) protocol += '\n若目标已写对，直接汇报。需要修正时仅改目标文件；勿写探针。'
   const lines = [], entries = [], sentRules = []
   let bytes = Buffer.byteLength(protocol + '\n\n' + OPEN + CLOSE) - 1
   const append = (line, entry) => {
@@ -20,6 +21,9 @@ export function composeTurnMemory({ protocol, rules, references, companion, work
     return true
   }
   if (rules.some(rule => rule.except.length)) append(EXCEPTION_HINT)
+  if (rules.some(rule => rule.applicability === 'unknown')) {
+    append('条件待核对表示尚无完整结构化情境。按本轮已明确的对象、阶段与听众核对；明确满足的用现行值，其余保留未知。')
+  }
   for (const rule of rules) {
     const entry = { kind: 'rule', scope: rule.scope, recordId: rule.id, applicability: rule.applicability }
     const line = renderEffectiveRule(rule, { compact: true })

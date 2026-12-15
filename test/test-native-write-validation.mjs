@@ -8,6 +8,7 @@ import {apply,storeDirFor,searchStore,withdrawManagedSource} from '../index.mjs'
 import {candidateSnapshot} from '../candidates.mjs'
 import {VALIDATION_FIELDS} from '../capture-validation-contract.mjs'
 import {writeFixtureMemory} from '../fixture-host.mjs'
+import {pruneExpiredDailyNotes,recordDailyNote} from '../daily-notes.mjs'
 const proposal={type:'user',scope:'global',summary:'长期反馈先列两处问题再给办法',meaning:{kind:'preference',conditions:[{dimension:'task',value:'review'}]}}
 const text='跨我的所有项目，长期反馈都先列两处问题再给修改办法。'
 async function box(options,run){
@@ -27,7 +28,7 @@ async function box(options,run){
  const agent={session,options:{provider:'fixture',model:'fixture'}},emit=(name,...args)=>{for(const[event,fn]of handlers)if(event===name)fn(...args)}
  apply(ctx,{dream:{enabled:false},autoCapture:{enabled:false,timeoutMs:options.timeoutMs??2000}})
  const tool=tools.find(t=>t.name==='memory_write')
- f={base,root,session,agent,ctx,requests,tool,effects,emit,
+ f={base,root,session,agent,ctx,requests,tool,effects,emit,search:tools.find(t=>t.name==='memory_search'),
   cwd(value){if(value===undefined)return cwd;cwd=value;mkdirSync(cwd,{recursive:true})},
   owner(value=text,{queued=false}={}){const message={id:'owner-'+(++seq),role:'user',source:{kind:'user'},content:[{type:'text',text:value}]};if(!queued)emit('agent/pre-step',{agent,turn:++turn,step:1,messages:[message]},()=>{});emit('session/event',session,{type:'user/message',seq,data:message});return session.id+':'+seq},
   call(id='native-'+(++seq)){emit('session/event',session,{type:'tool/call',seq:++seq,data:{callId:id,name:'memory_write',arguments:'{}',turn,step:1}});return{agent,callId:id}},
@@ -113,14 +114,41 @@ test('scripted transition rejection of targetless append leaves old rule current
 }))
 test('native value-only revision binds prior metadata before validation and drops obsolete intermediate roots',()=>box(async f=>{
  const old=seedDraft(f);f.owner('同一项长期约定，颜色改为青色。');
- let r=await f.tool.execute({type:'user',scope:'global',summary:'所有项目仅初稿默认标记改为青色',meaning:{kind:'preference'},supersedes:old.indexLine},f.call());assert.equal(r.status,'recorded');
+ let r=await f.tool.execute({type:'user',scope:'global',summary:'所有项目仅初稿默认标记改为青色',meaning:{kind:'preference'},supersedes:old.id},f.call());assert.equal(r.status,'recorded');
+ assert.match(f.rendered(r),new RegExp('当前 recordId: '+r.recordId+'$'));
  const middle=f.records().find(r=>r.status==='recorded'),v=JSON.parse(f.requests[0].messages[0].content[0].text).candidates[0].value;
  assert.equal(v.revisionMode,'value');assert.equal(v.inheritedMetadata.parentId,old.id);assert.deepEqual(v.meaning.conditions,old.meaning.conditions);
  assert.equal(middle.evidence.length,1);assert.notEqual(middle.sessionId,old.sessionId);assert.equal(middle.sources.length,2);
- f.owner('同一项长期约定，再改为紫色。');r=await f.tool.execute({type:'user',scope:'global',summary:'所有项目仅初稿默认标记改为紫色',meaning:{kind:'preference'},supersedes:middle.indexLine},f.call());assert.equal(r.status,'recorded');
+ f.owner('同一项长期约定，再改为紫色。');
+ const revision={type:'user',scope:'global',summary:'所有项目仅初稿默认标记改为紫色',meaning:{kind:'preference'}};
+ await assert.rejects(()=>f.tool.execute({...revision,supersedes:old.id},f.call()),/supersedes-not-unique/);
+ await assert.rejects(()=>f.tool.execute({...revision,scope:'project',supersedes:middle.id},f.call()),/supersedes-not-unique/);
+ assert.equal(f.requests.length,1);
+ r=await f.tool.execute({...revision,supersedes:middle.id},f.call());assert.equal(r.status,'recorded');
  const latest=f.records().find(r=>r.status==='recorded');assert.equal(latest.sources.length,2);assert.ok(latest.sources.includes(old.sources[0]));assert.equal(latest.sources.some(root=>middle.sources.includes(root)&&!old.sources.includes(root)),false);
  revoke(f,middle);assert.ok(searchStore(f.root,'紫色',{context:{document_kind:'draft'}}).hits.length);assert.equal(searchStore(f.root,'紫色',{context:{document_kind:'final'}}).hits.length,0);
  revoke(f,old);assert.equal(searchStore(f.root,'紫色').hits.length,0);
+}))
+test('current native search cannot return superseded values from daily or weekly notes',()=>box(async f=>{
+ const dir=storeDirFor('project',f.cwd());
+ const old=writeFixtureMemory({dir,type:'project',scope:'project',summary:'星象手册编号用金盏',meaning:{kind:'decision'}});
+ const parent=candidateSnapshot(dir,'project').records.find(record=>record.id===old.recordId);
+ assert.ok(parent);
+ const lastWeek=new Date();lastWeek.setDate(lastWeek.getDate()-8);
+ recordDailyNote(dir,'星象手册编号旧值是金盏。',{sources:parent.sources,now:lastWeek});
+ pruneExpiredDailyNotes(dir,7);
+ recordDailyNote(dir,'星象手册编号用金盏。',{sources:parent.sources});
+ recordDailyNote(dir,'星象手册需要附图。',{sources:['d'.repeat(64)]});
+ f.owner('本项目星象手册编号更新为水晶。');
+ const result=await f.tool.execute({type:'project',scope:'project',summary:'星象手册编号用水晶',meaning:{kind:'decision'},supersedes:parent.id},f.call());
+ assert.equal(result.status,'recorded');
+ const exec={agent:f.agent};
+ for(const mode of ['exact','ranked']){
+  const hits=(await f.search.execute({query:'星象手册',scope:'project',mode},exec)).hits.map(hit=>hit.text).join('\n');
+  assert.match(hits,/水晶/);assert.match(hits,/需要附图/);assert.doesNotMatch(hits,/金盏/);
+ }
+ const history=await f.search.execute({query:'金盏',scope:'project',view:'history'},exec);
+ assert.ok(history.hits.some(hit=>hit.history?.state==='superseded'&&hit.text.includes('金盏')));
 }))
 test('native complete restatement carries its own roots and no inherited field certificate',()=>box(async f=>{
  const old=seedDraft(f);f.owner('重新完整约定：跨所有项目，所有阶段默认标记均为青色，不再限定初稿。');

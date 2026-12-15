@@ -289,7 +289,7 @@ test('registered tool reads a reviewed current record only in the current projec
   assert.ok(document)
   assert.equal(written.recordId, record.id)
   const bound = await source.execute({ recordId: record.id }, { agent })
-  assert.deepEqual(bound, { status: 'verified', recordId: record.id, scope: 'project', sources: [{
+  assert.deepEqual(bound, { status: 'verified', recordId: record.id, scope: 'project', summary: '第七章渡口采用 V2', sources: [{
     sessionId: session.id, messageId: session.id + ':1', seq: 1,
     quote: prepared.approval, sha256: hash(prepared.approval),
   }] })
