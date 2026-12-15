@@ -2246,7 +2246,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
   const unavailable = reason => ({ status: 'unavailable', reason })
   return {
     name: 'memory_source',
-    description: '用 memory_search 的当前 recordId 和 scope 核对 DSH 原始用户消息，默认当前项目。需要为文件提供原话时，把 verified 的 quote 逐字写入用户指定的引文字段；现行值与原话各填指定字段。旧值及核验元数据仅在用户明确索要时写入文件。',
+    description: '用 memory_search 的当前 recordId 和 scope 核对 DSH 原始用户消息，默认当前项目。按用户指定的字段落盘：现行标记或回执直接填字符串，逐字引用直接填 verified 的 quote。无证据按用户约定填 null。字段的对象包装、旧值、核验元数据只在用户明确要求时加入。',
     parameters: { type: 'object', additionalProperties: false, required: ['recordId'], properties: {
       recordId: { type: 'string', description: '当前记忆的完整 64 位 recordId' },
       scope: { type: 'string', enum: ['project', 'global'] },
@@ -2261,7 +2261,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
           quote: { type: 'string' }, sha256: { type: 'string' }, occurredAt: { type: 'string' }, docDate: { type: 'string' },
         } } },
     } }, render: (_args, value) => [{ type: 'text', text: value.status === 'verified'
-      ? '已核对原始用户消息。原话取 quote，当前值以用户确认内容为准。\n' + JSON.stringify(value)
+      ? '已核对原始用户消息。用户要求现行值和原话字段时，分别填现行值字符串和 quote 字符串，保留用户指定的字段。\n' + JSON.stringify(value)
       : '无法核对当前记忆出处。' + JSON.stringify(value) }] },
     async execute(args, exec) {
       const { recordId, scope = 'project' } = args ?? {}

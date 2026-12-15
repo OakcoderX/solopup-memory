@@ -80,6 +80,7 @@ export function checkLiveParity(receipt,manifest){
   if(receipt?.pairedGate!==true||receipt.pairedVerification?.status!=='verified'||
     !digest(manifest.sha256)||!validArm(candidate,manifest.sha256)||
     !validArm(baseline,suite.baseline.archiveSha256)||candidate.model!==baseline.model||
+    candidate.modelRevision!==baseline.modelRevision||
     candidate.route.provider!==baseline.route.provider||candidate.route.model!==baseline.route.model||
     candidate.runControls.reasoningEffort!==baseline.runControls.reasoningEffort||
     controls.some(key=>candidate.runControls[key]!==baseline.runControls[key])||

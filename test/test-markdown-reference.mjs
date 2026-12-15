@@ -293,6 +293,10 @@ test('registered tool reads a reviewed current record only in the current projec
     sessionId: session.id, messageId: session.id + ':1', seq: 1,
     quote: prepared.approval, sha256: hash(prepared.approval),
   }] })
+  const renderedSource = source.output.render({}, bound)[0].text
+  const [sourceGuide, sourceJson] = renderedSource.split('\n')
+  assert.match(sourceGuide, /现行值字符串和 quote 字符串/u)
+  assert.deepEqual(JSON.parse(sourceJson), bound)
   assert.equal((await source.execute({ recordId: record.id, scope: 'global' }, { agent })).status, 'unavailable')
   assert.equal((await source.execute({ recordId: global, scope: 'global' }, { agent })).status, 'verified')
   assert.equal((await source.execute({ recordId: record.id.slice(0, 8) }, { agent })).status, 'unavailable')

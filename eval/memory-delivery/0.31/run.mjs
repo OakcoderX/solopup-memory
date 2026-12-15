@@ -23,7 +23,7 @@ const profileBundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
 const maxRequests = 28
 const maxTokens = 4096
 const compactionMaxTokens = 1536
-const caseLocalFailures = new Set(['COMPACTION_STALE_MEMORY', 'COMPACTION_INVALID_RETENTION', 'COMPACTION_SESSION_UNAVAILABLE', 'COMPACTION_MAX_TOKENS', 'SOURCE_WITHDRAWAL', 'REQUEST_BUDGET'])
+const caseLocalFailures = new Set(['COMPACTION_STALE_MEMORY', 'COMPACTION_INVALID_RETENTION', 'COMPACTION_SESSION_UNAVAILABLE', 'COMPACTION_MAX_TOKENS', 'SOURCE_WITHDRAWAL', 'REQUEST_BUDGET', 'INVALID_REQUEST', 'MALFORMED_RESPONSE', 'EMPTY_RESPONSE', 'STREAM_CLOSED'])
 const help = 'Use --plan, --synthetic or --live. Execute with --package TGZ --sha256 HASH --out NEW_DIRECTORY. Live also needs --preflight JSON and either --authorization-home DIRECTORY or --home-map JSON. Use --case ID more than once to select cases.\n'
 const write = (path, value) => writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n', { mode: 0o600, flag: 'wx' })
 const mkdir = path => mkdirSync(path, { mode: 0o700 })
@@ -94,6 +94,7 @@ function verifyPreflight(path) {
   const data = JSON.parse(readFileSync(path, 'utf8'))
   assert.ok(data.host === suite.baseline.host && data.status === 'available' && data.completed === 1 &&
     data.route?.provider === flash.provider && data.route?.model === flash.model, 'A successful same-route Flash preflight is required')
+  return typeof data.modelRevision === 'string' && /^[0-9]{4}$/u.test(data.modelRevision) ? data.modelRevision : undefined
 }
 
 export function prepareProfile(profile, route, settings, authorizationPath) {
@@ -199,6 +200,7 @@ async function runCase({ plan, mode, home, authorizationPath, scratch, out, entr
     receipt = {
       mode, status, ...(code ? { code } : {}),
       model: route.model, host: metadata.host, route, packageSha256: metadata.packageSha256,
+      ...(metadata.modelRevision ? { modelRevision: metadata.modelRevision } : {}),
       successfulModelResponses: mode === 'live' ? success.length : 0,
       syntheticCompletedResponses: mode === 'synthetic' ? success.length : 0,
       querySha256: plan.querySha256, setupSha256: plan.setupSha256,
@@ -246,7 +248,7 @@ async function main(options) {
   if (options.live) assert.ok(Boolean(shared) !== Boolean(mapped) && options.preflight,
     'Live evaluation needs preflight and exactly one authorization home or case home map')
   else assert.ok(!shared && !mapped && !options.preflight, 'Synthetic evaluation does not take live authorization options')
-  if (options.live) verifyPreflight(options.preflight)
+  const modelRevision = options.live ? verifyPreflight(options.preflight) : undefined
   const homes = mapped ? inputHomes(mapped, plans) : new Map()
   const authorizationPath = shared ? authorizationFile(shared) : undefined
   // Only the known official executable may receive the shared native account path.
@@ -260,6 +262,7 @@ async function main(options) {
     const entry = pathToFileURL(join(scratch, 'package', 'index.mjs')).href
     const metadata = {
       suiteSha256: expectedSuite, packageSha256: options.sha256, model: route.model, host: suite.baseline.host, route,
+      ...(modelRevision ? { modelRevision } : {}),
       version: JSON.parse(readFileSync(join(scratch, 'package', 'package.json'), 'utf8')).version, mode,
       configuration: 'Frozen direct-user steps, native memory writes and manual compaction, automatic capture and Dream disabled',
       ...(options.live ? { authorization: shared ? 'shared-native-credential-service' : 'independent-native-homes' } : {}),

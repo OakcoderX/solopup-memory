@@ -89,7 +89,12 @@ async function request(ctx) {
   let completed = 0
   let code = 'INCOMPLETE'
   let text = ''
+  let modelRevision
   try {
+    const listed = await ctx.llm.listModels(route.provider).catch(() => [])
+    const badge = listed.find(model => model.id === route.model)?.badge?.text
+    const label = typeof badge === 'string' ? badge : badge?.en
+    if (typeof label === 'string' && /^[0-9]{4}$/u.test(label)) modelRevision = label
     const call = await ctx.llm.prepareCall({ ...route, maxTokens: 16, temperature: 0 }, signal, (controls, model) =>
       model?.reasoning?.efforts?.some(({ id }) => id === 'off') ? { ...controls, reasoningEffort: 'off' } : controls)
     if (call.config.maxTokens !== 16) throw Error('Unexpected output token cap')
@@ -109,7 +114,7 @@ async function request(ctx) {
     code = signal.aborted ? 'TIMEOUT' : allowed.includes(error?.code) ? error.code : 'PROBE_FAILURE'
   } finally {
     const pending = new URL('./receipt.pending', import.meta.url)
-    writeFileSync(pending, JSON.stringify({ completed, code }), { mode: 0o600 })
+    writeFileSync(pending, JSON.stringify({ completed, code, modelRevision }), { mode: 0o600 })
     renameSync(pending, new URL('./receipt.json', import.meta.url))
   }
 }
@@ -147,6 +152,7 @@ async function run(options) {
     const code = available ? null : Object.hasOwn(failure, data.code) ? data.code : 'PROBE_FAILURE'
     return {
       checkedAt, host, environment: 'Explicitly authorized isolated DSH home and a temporary synthetic-only profile', route, requestKind,
+      ...(data.modelRevision ? { modelRevision: data.modelRevision } : {}),
       status: available ? 'available' : completed ? 'unexpected-response' : 'blocked', completed,
       ...(code ? { code, error: failure[code] } : {}), elapsedMs: Math.round(performance.now() - started),
     }

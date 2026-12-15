@@ -12,7 +12,8 @@ const hash = text => createHash('sha256').update(text).digest('hex')
 const boundedInt = value => Number.isSafeInteger(value) && value >= 0 ? value : undefined
 const allowedErrors = new Set(['TRANSPORT', 'TIMEOUT', 'AUTH', 'RATE_LIMIT', 'ACCOUNT_SIGN_IN_REQUIRED',
   'ACCOUNT_TOKEN_INVALID', 'UNKNOWN_MODEL', 'PROVIDER_MODEL_NOT_FOUND', 'REQUEST_BOUNDARY', 'SOURCE_WITHDRAWAL',
-  'COMPACTION', 'NATIVE_TURN', 'PROFILE_ISOLATION', 'REQUEST_BUDGET'])
+  'COMPACTION', 'NATIVE_TURN', 'PROFILE_ISOLATION', 'REQUEST_BUDGET', 'INVALID_REQUEST', 'MALFORMED_RESPONSE', 'EMPTY_RESPONSE', 'STREAM_CLOSED',
+  'CLIENT_UPGRADE_REQUIRED', 'MODEL_UNSUPPORTED', 'UNSUPPORTED_REASONING_EFFORT'])
 const setupTools = ['memory_write', 'memory_search', 'memory_source', 'memory_continue', 'memory_working_state']
 const deliveryTools = [...setupTools, 'memory_check_delivery', 'file_write']
 function safeUsage(usage) {
@@ -179,7 +180,10 @@ export async function apply(ctx) {
       const toolCalls = events.filter(event => event.type === 'tool/call')
         .map(event => event.data?.name).filter(name => [...deliveryTools, 'run_code'].includes(name))
       if (toolCalls.length) active.toolCalls = toolCalls
-      if (finished?.kind !== 'completed') stop(active.boundaryFailure ?? safeError(finished?.error?.code))
+      if (finished?.kind !== 'completed') {
+        const lastFailed = requests.slice(requestOffset).findLast(row => row.code && row.code !== 'NATIVE_TURN')
+        stop(active.boundaryFailure ?? lastFailed?.code ?? safeError(finished?.error?.code))
+      }
       if (!requests.slice(requestOffset).some(row => row.phase === active.phase && row.completed)) stop('NATIVE_TURN')
       await ctx.sessions.flush(session)
       const message = events.find(event => event.type === 'user/message' && ownerText(event.data, id) === step.text)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0-dev.13
+
+- Clarify how verified source values and verbatim quotes map to requested file fields. Keep source identities and tool results available for inspection.
+
 ## 0.31.0-dev.12
 
 - Clarify that verified quotes go in the requested evidence field. Preserve the user’s requested file schema and avoid adding obsolete values or source metadata to the deliverable.

@@ -119,6 +119,7 @@ test('0.32.0 requires the frozen suite completed twice under one route and the e
     value=>{value.candidate.suiteSha256='a'.repeat(64)},
     value=>{value.baseline.packageSha256='a'.repeat(64)},
     value=>{value.baseline.route.provider='other-provider'},
+    value=>{value.candidate.modelRevision='1214';value.baseline.modelRevision='1017'},
     value=>{delete value.candidate.runControls},
     value=>{value.baseline.runControls.reasoningEffort='model-default'},
     value=>{value.baseline.runControls.maxRequests=27},
