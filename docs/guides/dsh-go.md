@@ -4,7 +4,7 @@
 
 ## 中文版
 
-[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) 是开源 DSH 文字会话记忆插件。想知道换窗口后鱼还认不认得你后来改过的约定？用下面的虚构案例就能测。[dshfind 插件索引](https://api.dshfind.com/market/dsh-index.json)已列出 0.30.0；这是 DSH Go 1.6.1「全部」页读取的数据源，并非手机已验证或[官方市场 PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277)已通过。官方申请待审。
+[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) 是开源 DSH 文字会话记忆插件。想知道换窗口后鱼还认不认得你后来改过的约定？用下面的虚构案例就能测。[dshfind 插件索引](https://api.dshfind.com/market/dsh-index.json)已列出 0.30.0；这是 DSH Go 1.6.1「全部」页读取的数据源。DSH Go 市场已合并[收录申请 #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277)，[公开市场目录](https://ccch1mneyyy.github.io/dsh-go-market/dsh-go.json)也已列出 0.30.0，标为社区插件（`dshGo.adapted: false`）。这不代表 App 内已验证可安装。手机导入、运行和跨会话记忆仍在 [#12](https://github.com/OakcoderX/solopup-memory/issues/12) 招测。
 
 ### A. 手机连电脑或服务器（远程模式）
 
@@ -41,7 +41,7 @@ DSH Go / DSH / SoloPup 版本：
 
 ## English
 
-[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) is an open-source text memory plugin for DSH. Can a new chat recall a corrected project rule and point to the source? You can try the fictional test below. The [dshfind index](https://api.dshfind.com/market/dsh-index.json) lists 0.30.0. DSH Go 1.6.1 reads this index for its All tab. A listing in the index is not an on-device test or approval of [official market PR #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277), which is still pending.
+[SoloPup Memory 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) is an open-source text memory plugin for DSH. Can a new chat recall a corrected project rule and point to the source? You can try the fictional test below. The [dshfind index](https://api.dshfind.com/market/dsh-index.json) lists 0.30.0. DSH Go 1.6.1 reads this index for its All tab. The DSH Go market merged [listing contribution #277](https://github.com/ccch1mneyyy/dsh-go-market/pull/277), and the [public catalog feed](https://ccch1mneyyy.github.io/dsh-go-market/dsh-go.json) lists 0.30.0 as a community plugin (`dshGo.adapted: false`). This does not verify installation from inside the app. See [#12](https://github.com/OakcoderX/solopup-memory/issues/12) for on-device import, runtime, and cross-session recall testing.
 
 ### A. Remote mode
 

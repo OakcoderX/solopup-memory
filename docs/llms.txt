@@ -16,6 +16,7 @@ SoloPup keeps current project decisions, original wording, scope, revisions and 
 - [中文使用文档](https://oakcoderx.github.io/solopup-memory/guides/)
 - [DSH quick start (English)](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
 - [DSH 快速上手（中文）](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html)
+- [DSH Go 0.30.0 test guide / 中文与 English](https://oakcoderx.github.io/solopup-memory/guides/dsh-go.html): install on the connected DSH host in remote mode; Android on-device import and recall are not yet verified.
 - [养鱼三分钟自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
 - [Three-minute companion trial](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html)
 - [0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)
