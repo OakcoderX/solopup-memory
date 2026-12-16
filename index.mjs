@@ -13,6 +13,7 @@ import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from 
 import { installDeliveryReview } from './delivery-review.mjs'
 import { defineMemoryReceiptTool, trackTaskMemory } from './task-memory-runtime.mjs'
 import { composeTurnMemory, defineTurnMemoryTool } from './turn-memory.mjs'
+import { installGoStar } from './ui/star-go.mjs'
 import { createCompanionSessionPause, installMemoryTurnCommand } from './memory-turn-command.mjs'
 import { createWorkingMemory, defineWorkingMemoryTool } from './working-memory.mjs'
 import { buildTaskBrief, clearTaskBriefCache } from './task-brief.mjs'
@@ -3598,6 +3599,7 @@ export function apply(ctx, config = {}) {
       workSummaryFor: taskMemory.workSummaryFor,
     })
   }
+  if (startup.state === 'managed' && unified) installGoStar(ctx)
   const turnCommand = startup.state === 'managed' && unified && installMemoryTurnCommand(ctx,
     (session, view) => recentTurnMemory(session, view ?? 'current'), { companionPause, companionScopeFor })
   const continuityEnabled = canRegisterTools && startup.state === 'managed' && !!resolveCwd &&
