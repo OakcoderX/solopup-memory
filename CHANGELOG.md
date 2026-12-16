@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0-dev.28
+
+- Sources shared with a withdrawn record no longer appear as full-message quotes in search or session continuation. Independently supported rules remain available.
+- Measure the task-brief cache test with thread CPU time, retaining the 25 ms limit while excluding runner scheduling delays.
+
 ## 0.31.0-dev.27
 
 - DSH Go 的「全部功能」也可打开支持面板。可选面板随已就绪的记忆插件加载，兼容不提供该界面的宿主。

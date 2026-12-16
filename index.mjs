@@ -1327,6 +1327,28 @@ function liveSourceRecords(dir,scope){
   try{return candidateSnapshot(dir,scope??'global').records}
   catch(error){if(scope!==undefined||error.message!=='candidate-review-scope-mismatch')throw error;return candidateSnapshot(dir,'project').records}
 }
+function excludeWithdrawnRecordQuotes(excluded, records) {
+  // A still-active rule may share a user message with a withdrawn rule.
+  // Whole-message quotes can expose the withdrawn value through that sibling.
+  for (const record of records) {
+    if (record.status === 'withdrawn') {
+      for (const root of record.sources ?? []) excluded.add(root)
+    }
+  }
+  return excluded
+}
+function quoteExclusions(stores) {
+  const excluded = new Set()
+  for (const { dir, scope } of stores) {
+    assertPublicationClear(dir)
+    for (const root of withdrawalPolicy(dir).revoked) excluded.add(root)
+    excludeWithdrawnRecordQuotes(excluded, liveSourceRecords(dir, scope))
+  }
+  return excluded
+}
+function mayQuoteSource(excluded, sessionId, messageId) {
+  return rootsFor(sessionId, [{ messageId }]).every(root => !excluded.has(root))
+}
 function liveMeaningRecords(dir,scope){return activeMeanings(liveSourceRecords(dir,scope))}
 function effectiveSourceRecords(dir,scope,indexText,includeUntyped=false){
  const policy=withdrawalPolicy(dir)
@@ -1489,7 +1511,7 @@ export function tidyDreamIndex(root, cwd) {
   }))
 }
 const clipUtf8=(text,limit)=>{let out='',bytes=0;for(const character of text){bytes+=Buffer.byteLength(character);if(bytes>limit)break;out+=character}return out}
-function searchHistoricalStores(stores,needle,options,context,task,limit,mode){
+function searchHistoricalStores(stores,needle,options,context,task,limit,mode,excludedQuotes){
   if(options.atSequence!==undefined&&stores.length!==1)throw new Error('memory-history-sequence-needs-one-scope')
   const coverage=[],candidates=[],origins=new Map()
   for(const {dir,scope}of stores){
@@ -1500,7 +1522,8 @@ function searchHistoricalStores(stores,needle,options,context,task,limit,mode){
       const interpretation=row.source.meaning?meaningView(row.source,context,task):undefined
       if(interpretation?.applicability==='not-applicable')continue
       if(interpretation)interpretation.advice={action:'continue',reason:'historical-record-is-not-a-current-instruction',authority:'none'}
-      const key=`${scope??'store'}:${row.id}`,text=[row.line,row.source.detail??'',...row.source.evidence.map(e=>e.quote)].join('\n')
+      const quotes = row.source.evidence.filter(e => mayQuoteSource(excludedQuotes, row.source.sessionId, e.messageId))
+      const key=`${scope??'store'}:${row.id}`,text=[row.line,row.source.detail??'',...quotes.map(e=>e.quote)].join('\n')
       candidates.push({file:key,line,text});origins.set(key,{row,history,interpretation,scope:scope??row.scope})
     }
   }
@@ -1519,7 +1542,7 @@ function searchHistoricalStores(stores,needle,options,context,task,limit,mode){
 
 // Read only the active project and global stores. Namespace hits before ranking
 // so equal filenames/line numbers keep their origin through one shared limit.
-function searchScopedStoresLocal(stores, query, options = {}) {
+function searchScopedStoresLocal(stores, query, options = {}, excludedQuotes = quoteExclusions(stores)) {
   for (const { dir } of stores) assertPublicationClear(dir)
   const needle = normalizeText(String(query)).trim()
   if (needle.length === 0) throw new Error('memory_search: query 不能为空')
@@ -1530,7 +1553,7 @@ function searchScopedStoresLocal(stores, query, options = {}) {
   if (mode !== 'exact' && mode !== 'ranked') throw new Error('memory_search: mode 必须是 exact 或 ranked')
   const context=normalizeContext(options.context),task=normalizeTask(options.task)
   if(options.view!==undefined&&!['current','history'].includes(options.view))throw new Error('memory-search-invalid-view')
-  if(options.view==='history')return searchHistoricalStores(stores,needle,options,context,task,limit,mode)
+  if(options.view==='history')return searchHistoricalStores(stores,needle,options,context,task,limit,mode,excludedQuotes)
   if(options.atSequence!==undefined||options.asOf!==undefined)throw new Error('memory-history-cutoff-needs-history-view')
 
   const files = stores.flatMap(({ dir, scope }) => {
@@ -1567,7 +1590,11 @@ function searchScopedStoresLocal(stores, query, options = {}) {
       const interpretation=record?.meaning?meaningView(record,context,task,file.assessmentRecords):undefined
       if(interpretation?.applicability==='not-applicable')continue
       const annotation=interpretation===undefined?{}:{interpretation}
-      const evidence=file.name==='MEMORY.md'&&record?.evidence?.length&&!privateMemory(record)?record.evidence.slice(0,2).filter(item=>typeof item?.messageId==='string'&&typeof item?.quote==='string'&&item.quote.trim()&&!privateMemory(item.quote)).map(item=>({messageId:sanitizeForInjection(item.messageId),quote:sanitizeForInjection(clipUtf8(item.quote,360))})):undefined
+      const evidence = file.name === 'MEMORY.md' && record?.evidence?.length && !privateMemory(record)
+        ? record.evidence.filter(item => typeof item?.messageId === 'string' && typeof item?.quote === 'string' &&
+          item.quote.trim() && !privateMemory(item.quote) && mayQuoteSource(excludedQuotes, record.sessionId, item.messageId))
+          .slice(0, 2).map(item => ({ messageId: sanitizeForInjection(item.messageId), quote: sanitizeForInjection(clipUtf8(item.quote, 360)) }))
+        : undefined
       const evidenceExtra=evidence?.length?{evidence}:{}
       if (mode === 'ranked') {
         const tagged = record?.tags ? record : taggedByLine?.get(raw.trim())
@@ -2339,18 +2366,19 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
           const roots = rootsFor(sessionId, [{ messageId }, { messageId: sessionId + ':' + seq }])
           // Include both alias forms and local legacy revocations in addition
           // to the managed installation-wide withdrawal policy.
-          const stores = [storeRoot(), ...(existsSync(project) ? [project] : [])]
-          return managedReadMany(stores, () => stores.every(store => {
-            const revoked = withdrawalPolicy(store).revoked
-            return roots.every(root => !revoked.includes(root))
-          }))
+          const stores = [{ dir: storeRoot(), scope: 'global' }]
+          if (existsSync(project)) stores.push({ dir: project, scope: 'project' })
+          return managedReadMany(stores.map(store => store.dir), () => {
+            const excluded = quoteExclusions(stores)
+            return roots.every(root => !excluded.has(root))
+          })
         }
         const result = await readWorkspaceHistorySources(ctx, {
           strict: true, includeDates: sourceInputs.includeDates === true, session, pointers: [record], allowSource, allowWorkspace, assertCurrent, signal,
         })
         assertCurrent()
         if (result.status !== 'verified') return result
-        if (!result.isCurrent()) return unavailable('source-changed')
+        if (!result.isCurrent() || result.sources.some(source => !allowSource({ ...source, cwd }))) return unavailable('source-changed')
         const value = { status: 'verified', recordId, scope, sources: result.sources,
           summary: sanitizeForInjection(record.summary),
           ...(result.sourceRevision ? { sourceRevision: result.sourceRevision } : {}) }
@@ -2431,9 +2459,11 @@ function defineSearchTool(ctx, continuityLookup) {
         task:args.task, view:args.view, atSequence:args.atSequence, asOf:args.asOf, currentRecordsFirst:true }
       const scopes = args.scope === undefined || args.scope === 'both' ? ['project', 'global'] : [args.scope]
       const stores = scopes.map(scope => ({ dir: resolveStoreDir(ctx, exec, 'memory_search', scope), scope }))
-      const result = stores.length === 1
-        ? searchStore(stores[0].dir, args.query, options)
-        : searchScopedStores(stores, args.query, options)
+      const quoteStores = scopes.length === 1 && scopes[0] === 'project'
+        ? [...stores, { dir: storeRoot(), scope: 'global' }] : stores
+      const result = managedReadMany(quoteStores.map(store => store.dir), () => searchScopedStoresLocal(
+        stores.length === 1 ? [{ dir: stores[0].dir }] : stores, args.query, options, quoteExclusions(quoteStores),
+      ))
       if (args.view !== 'history' && exec?.agent?.session && workspaceHistoryAvailable(ctx)) {
         const sourceTool = defineSourceTool(ctx, { includeDates: true, signalFor: () => exec.signal ?? AbortSignal.timeout(1500) })
         const displayed = new Set()
@@ -2469,6 +2499,7 @@ function defineSearchTool(ctx, continuityLookup) {
                 assertPublicationClear(dir)
                 return liveSourceRecords(dir, i === 0 ? 'global' : 'project')
               })
+              excludeWithdrawnRecordQuotes(revoked, records)
               const coverage = companionSourceCoverage(records)
               return dirs.flatMap((dir, i) => searchRecentNotes(dir, args.query, {
                 revoked, coverage, scope: i === 0 ? 'local' : 'shared',
@@ -2504,30 +2535,37 @@ async function lookupContinuity(ctx, startup, { session, signal, query, includeH
     const cwd = ctx.workingDirectory.get(session)
     if (typeof cwd !== 'string' || !cwd) throw Error('memory-continuation-workspace-unavailable')
     const dir = storeDirFor('project', cwd)
-    project = managedRead(dir, () => {
-      const exactResult = searchScopedStoresLocal([{ dir, scope: 'project' }], query, { mode: 'exact', limit: 6 })
+    const stores = [{ dir: storeRoot(), scope: 'global' }]
+    if (existsSync(dir)) stores.push({ dir, scope: 'project' })
+    const storeDirs = stores.map(store => store.dir)
+    let excluded
+    const allowSource = ({ sessionId, messageId, seq }) => {
+      const evidence = [{ messageId }]
+      if (Number.isInteger(seq)) evidence.push({ messageId: `${sessionId}:${seq}` })
+      return !rootsFor(sessionId, evidence).some(root => excluded.has(root))
+    }
+    project = managedReadMany([...storeDirs, dir], () => {
+      excluded = quoteExclusions(stores)
+      const exactResult = searchScopedStoresLocal([{ dir, scope: 'project' }], query, { mode: 'exact', limit: 6 }, excluded)
       const result = exactResult.hits.length
         ? exactResult
-        : searchScopedStoresLocal([{ dir, scope: 'project' }], query, { mode: 'ranked', limit: 6 })
+        : searchScopedStoresLocal([{ dir, scope: 'project' }], query, { mode: 'ranked', limit: 6 }, excluded)
       const records = publicMemoryRecords(effectiveSourceRecords(dir, 'project', undefined, true))
       const byId = new Map(records.map(record => [record.id, record]))
       const hits = result.hits.map(hit => {
         const record = byId.get(hit.interpretation?.recordId)
-        const quotes = record?.evidence?.map(item => sanitizeForInjection(clipUtf8(item.quote, 360))).filter(Boolean)
+        const evidence = record?.evidence?.filter(item => allowSource({ sessionId: record.sessionId, messageId: item.messageId })) ?? []
+        const quotes = evidence.map(item => sanitizeForInjection(clipUtf8(item.quote, 360))).filter(Boolean)
         return { file: hit.file, line: hit.line, text: hit.text, kind: hit.interpretation?.kind,
-          applicability: hit.interpretation?.applicability, source: record && {
-            sessionId: record.sessionId, messageIds: record.evidence.map(item => item.messageId),
+          applicability: hit.interpretation?.applicability, source: evidence.length ? {
+            sessionId: record.sessionId, messageIds: evidence.map(item => item.messageId),
             ...(quotes?.length ? { quotes } : {}),
-          } }
+          } : undefined }
       })
       return { status: hits.length ? 'found' : 'no-match', hits, truncated: result.truncated }
     })
     const hasDecision = project.hits.some(hit => hit.kind === 'decision' && hit.applicability === 'applicable' && hit.source?.messageIds.length)
     if (!hasDecision || includeHistory || project.truncated) {
-      const revoked = new Set([...withdrawalPolicy(storeRoot()).revoked, ...withdrawalPolicy(dir).revoked])
-      const allowSource = ({ sessionId, messageId, seq }) => !rootsFor(sessionId, [
-        { messageId }, { messageId: `${sessionId}:${seq}` },
-      ]).some(root => revoked.has(root))
       const pointers = project.hits
         .filter(hit => hit.source?.sessionId && hit.source.messageIds?.length)
         .map(hit => hit.source)
@@ -2538,8 +2576,8 @@ async function lookupContinuity(ctx, startup, { session, signal, query, includeH
         ? direct
         : await searchWorkspaceHistory(ctx, { session, query, signal, allowSource })
       // A withdrawal may have committed while the read was underway.
-      const currentRevoked = new Set([...withdrawalPolicy(storeRoot()).revoked, ...withdrawalPolicy(dir).revoked])
-      if (ctx.workingDirectory.get(session) !== cwd || [...currentRevoked].some(root => !revoked.has(root))) {
+      const currentExcluded = managedReadMany(storeDirs, () => quoteExclusions(stores))
+      if (ctx.workingDirectory.get(session) !== cwd || [...currentExcluded].some(root => !excluded.has(root))) {
         project = { status: 'unavailable', hits: [] }
         history = { status: 'partial', sessions: [] }
       }
@@ -3447,7 +3485,9 @@ export function apply(ctx, config = {}) {
         const sources = new Set(), coveredRecords = []
         for (const [scope, dir] of [['global', storeRoot()], ['project', project.dir]]) {
           if (!dir || publicationPending(dir)) continue
-          for (const record of readScope(dir, scope).records) {
+          const records = readScope(dir, scope).records
+          excludeWithdrawnRecordQuotes(revoked, records)
+          for (const record of records) {
             if (['recorded', 'adopted', 'superseded', 'retired'].includes(record.status)) {
               coveredRecords.push(record)
               for (const root of record.sources ?? []) sources.add(root)

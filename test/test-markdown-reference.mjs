@@ -374,4 +374,41 @@ test('registered tool reads a reviewed current record only in the current projec
   const withdrawal = withdrawManagedSource(dir, delivery.sessionId, delivery.evidence[0].messageId)
   withdrawManagedSource(dir, delivery.sessionId, delivery.evidence[0].messageId, { apply: true, controlReview: withdrawal.controlReview })
   assert.deepEqual(await check(), { status: 'record-unavailable' })
+
+  const sharedSession = { id: 'shared-source-fixture', seq: 3, header: {
+    id: 'shared-source-fixture', cwd: root, createdAt: 3000, isSeeded: false,
+  } }
+  workspaces.set(sharedSession.id, root)
+  const sharedAgent = { session: sharedSession }
+  const oldQuote = '普通交付曾经确认使用 STALE-49。'
+  const sharedQuote = '普通交付使用 STALE-49；夜间审阅使用 PINE-72。'
+  const sharedEvents = [{ seq: 0, type: 'session/start', time: 3000 },
+    ...[oldQuote, sharedQuote].map((text, index) => ({
+      seq: index + 1, type: 'user/message', time: 3001 + index, surfaceOp: 'append',
+      data: { ...owner, id: 'mixed-source-' + index, content: [{ type: 'text', text }] },
+    })),
+  ]
+  sourceLog = { header: sharedSession.header, inheritedEventCount: 0,
+    seq: sharedEvents.length, eventAt: seq => sharedEvents[seq] }
+  const evidence = (seq, quote) => ({ messageId: sharedSession.id + ':' + seq, quote, hash: hash(quote) })
+  const writtenRule = (summary, sources) => writeMemory({
+    dir, scope: 'project', type: 'project', summary, line: `- [project] ${summary} — 索引摘要`,
+    meaning: { kind: 'decision' },
+    provenance: { sessionId: sharedSession.id, basis: 'tool-context', callHash: hash(summary), evidence: sources },
+  }).recordId
+  writtenRule('普通交付回执 STALE-49', [evidence(1, oldQuote), evidence(2, sharedQuote)])
+  const survivingId = writtenRule('夜间审阅回执 PINE-72', [evidence(2, sharedQuote)])
+  const search = registered.get('memory_search')
+  const readException = () => search.execute({ query: '夜间审阅回执', scope: 'project' }, { agent: sharedAgent })
+  assert.match(JSON.stringify(await readException()), /STALE-49/u)
+  assert.equal((await source.execute({ recordId: survivingId }, { agent: sharedAgent })).status, 'verified')
+
+  const revokeSource = sharedSession.id + ':1'
+  const targeted = withdrawManagedSource(dir, sharedSession.id, revokeSource)
+  assert.equal(withdrawManagedSource(dir, sharedSession.id, revokeSource,
+    { apply: true, controlReview: targeted.controlReview }).applied, true)
+  const retained = JSON.stringify(await readException())
+  assert.match(retained, /PINE-72/u)
+  assert.doesNotMatch(retained, /STALE-49|<source-card/u)
+  assert.equal((await source.execute({ recordId: survivingId }, { agent: sharedAgent })).status, 'unavailable')
 })

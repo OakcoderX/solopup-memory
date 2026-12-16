@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { threadCpuUsage } from 'node:process'
 import { afterEach, test } from 'node:test'
 import { buildTaskBrief, clearTaskBriefCache } from '../task-brief.mjs'
 import { frameIntegrity } from '../security.mjs'
@@ -378,15 +379,16 @@ test('caches filtered safeEntries by input revision hash and invalidates on entr
   assert.match(first, /dispatch_job/)
   assert.match(first, /queue_shard_id/)
 
-  const t0 = performance.now()
+  const start = threadCpuUsage()
   const second = buildTaskBrief({
     query: 'check timeout_ms worker_pool_500',
     executedTools: ['mcp__worker__dispatch_job'],
     entries,
   })
-  const warmMs = performance.now() - t0
+  const { user, system } = threadCpuUsage(start)
+  const warmMs = (user + system) / 1000
   assert.match(second, /dispatch_job/)
-  assert.ok(warmMs < 25, `Expected warm cached buildTaskBrief to be fast, got ${warmMs.toFixed(2)}ms`)
+  assert.ok(warmMs < 25, `Expected warm cached buildTaskBrief to use under 25 ms of CPU, got ${warmMs.toFixed(2)} ms`)
 
   // Mutating an entry must invalidate the revision hash immediately.
   entries[500].text = '- [project] Calling mcp__worker__dispatch_job requires updated_shard_token — project.md'

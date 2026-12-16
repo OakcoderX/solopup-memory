@@ -1,6 +1,6 @@
 {
   "name": "solopup-memory",
-  "version": "0.31.0-dev.27",
+  "version": "0.31.0-dev.28",
   "description": "SoloPup Memory — source-linked, layered text memory for DeepSeek Harness.",
   "type": "module",
   "main": "index.mjs",
