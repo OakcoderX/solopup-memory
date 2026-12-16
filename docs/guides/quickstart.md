@@ -10,19 +10,19 @@ alternate_en: /guides/quickstart.en.html
 
 # 快速上手
 
-**当前稳定版为 0.30.0。** npm 默认安装使用 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)。 [DSH Go 手机端说明与反馈](dsh-go.md) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
+**当前稳定版为 0.32.0。** npm 默认安装使用 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)。 [DSH Go 手机端说明与反馈](dsh-go.md) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
 
-先确认正在使用 DeepSeek Harness（DSH），Node >=24.9，DSH >=0.2.1-rc.0 且 <0.3.0。当前本地验证环境为 macOS。
+先确认正在使用 DeepSeek Harness（DSH），Node >=24.9，DSH >=0.2.1-rc.0 且 <0.3.0，或 DSH 0.3.0-rc.1、0.3.0-rc.2。当前本地验证环境为 macOS。
 
 ```sh
 dsh plugin --profile desktop add solopup-memory --ignore-scripts
 ```
 
-新版发布当天，使用 pnpm 11 的 DSH 安装器可能暂时从浮动标签解析到较早版本。指定 `solopup-memory@0.30.0` 可固定版本。离线安装可下载 `solopup-memory-0.30.0.tgz` 和 `SHA256SUMS`。 [下载发布包和校验文件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [pnpm 的新包观察期](https://pnpm.io/blog/releases/11.0#security--build-defaults)
+新版发布当天，使用 pnpm 11 的 DSH 安装器可能暂时从浮动标签解析到较早版本。指定 `solopup-memory@0.32.0` 可固定版本。离线安装可下载 `solopup-memory-0.32.0.tgz` 和 `SHA256SUMS`。 [下载发布包和校验文件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [pnpm 的新包观察期](https://pnpm.io/blog/releases/11.0#security--build-defaults)
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&
-  dsh plugin --profile desktop add "$PWD/solopup-memory-0.30.0.tgz" --offline --ignore-scripts
+  dsh plugin --profile desktop add "$PWD/solopup-memory-0.32.0.tgz" --offline --ignore-scripts
 ```
 
 重启对应 profile，运行 `memory_status`，核对已加载的版本。新会话说「记住：本项目使用两空格缩进」，等记忆写入后，再开新会话询问此约定。
@@ -31,7 +31,7 @@ shasum -a 256 -c SHA256SUMS &&
 
 从旧版本升级时，先退出所有使用该记忆库的 DSH 和写入进程，再[完成备份](backup.md)并另备份完整 `memory.dream` 目录；0.27 的 v5 做梦队列不能由 0.26 打开，回退时须遵循[离线停放流程](../dream-rollback.md)。然后运行 `dsh plugin --profile desktop remove solopup-memory`，再运行上面的安装命令。此前的 0.25 → 0.26 → 0.25 隔离回退测试验证了同一份已有记忆在该过程中保留，并在每次启动时重新读到。Web 用户把 `desktop` 换成实际 profile。
 
-[0.30.0 桌面验收回执](https://github.com/OakcoderX/solopup-memory/releases/download/v0.30.0/desktop-acceptance.json) · [0.27.0 历史桌面验收](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json) · [0.26.0 旧库验收](../runs/2026-11-24-stable-desktop.md)
+[0.32.0 桌面验收回执](https://github.com/OakcoderX/solopup-memory/releases/download/v0.32.0/desktop-acceptance.json) · [0.27.0 历史桌面验收](https://github.com/OakcoderX/solopup-memory/releases/download/v0.27.0/desktop-acceptance.json) · [0.26.0 旧库验收](../runs/2026-11-24-stable-desktop.md)
 
 0.30.0 默认开启闲置复核。未指定项目时会纳入活跃工作区，未配置模型时会复用宿主模型。可在设置里关闭；普通 DSH 可独立运行复核，Super Agent 仍属实验。
 
