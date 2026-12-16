@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0-dev.29
+
+- Keep project-only search available while the global library needs recovery. Full-message quotes stay hidden until their source boundaries can be verified.
+
 ## 0.31.0-dev.28
 
 - Sources shared with a withdrawn record no longer appear as full-message quotes in search or session continuation. Independently supported rules remain available.

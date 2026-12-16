@@ -1347,7 +1347,7 @@ function quoteExclusions(stores) {
   return excluded
 }
 function mayQuoteSource(excluded, sessionId, messageId) {
-  return rootsFor(sessionId, [{ messageId }]).every(root => !excluded.has(root))
+  return excluded !== null && rootsFor(sessionId, [{ messageId }]).every(root => !excluded.has(root))
 }
 function liveMeaningRecords(dir,scope){return activeMeanings(liveSourceRecords(dir,scope))}
 function effectiveSourceRecords(dir,scope,indexText,includeUntyped=false){
@@ -2461,10 +2461,19 @@ function defineSearchTool(ctx, continuityLookup) {
       const stores = scopes.map(scope => ({ dir: resolveStoreDir(ctx, exec, 'memory_search', scope), scope }))
       const quoteStores = scopes.length === 1 && scopes[0] === 'project'
         ? [...stores, { dir: storeRoot(), scope: 'global' }] : stores
-      const result = managedReadMany(quoteStores.map(store => store.dir), () => searchScopedStoresLocal(
-        stores.length === 1 ? [{ dir: stores[0].dir }] : stores, args.query, options, quoteExclusions(quoteStores),
-      ))
-      if (args.view !== 'history' && exec?.agent?.session && workspaceHistoryAvailable(ctx)) {
+      const searchedStores = stores.length === 1 ? [{ dir: stores[0].dir }] : stores
+      let result, canQuote = true
+      try {
+        result = managedReadMany(quoteStores.map(store => store.dir), () =>
+          searchScopedStoresLocal(searchedStores, args.query, options, quoteExclusions(quoteStores)))
+      } catch (error) {
+        if (quoteStores === stores) throw error
+        // The global library is only needed to check full-message quotes.
+        // A project-only search can still return its own verified records.
+        canQuote = false
+        result = managedRead(stores[0].dir, () => searchScopedStoresLocal(searchedStores, args.query, options, null))
+      }
+      if (canQuote && args.view !== 'history' && exec?.agent?.session && workspaceHistoryAvailable(ctx)) {
         const sourceTool = defineSourceTool(ctx, { includeDates: true, signalFor: () => exec.signal ?? AbortSignal.timeout(1500) })
         const displayed = new Set()
         for (const hit of result.hits) {
