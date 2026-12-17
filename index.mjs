@@ -2186,7 +2186,7 @@ function defineWriteTool(ctx, sourceInputs, config, receipts) {
     name: 'memory_write',
     description:
       '保存一条跨会话约定。用户直接给出新约定时，已有原话即可写，无需先反复检索或再调用 memory_source 核验写入。「本项目」「本工作区」使用 project。候选须经独立来源审查；pending-review/rejected/not-applied均未写入有效记忆，不能向用户声称已记住。' +
-      'summary 用一行写清约定和取值（≤200 字）；detail 仅补充独立信息。约定对象和项目归属直接写入摘要与scope。只有原话另有适用限制时才填conditions/except，保留原话条件词。' +
+      'summary 用一行写清约定和取值（≤200 字）；detail 仅补充独立信息。约定对象和项目归属直接写入摘要与scope。conditions/except只保存原话明确区分的适用情境，例如仅限某听众、指定阶段或明确例外；不要把摘要里的对象名再编码成检索条件。' +
       '用户修订或补全同一约定时用supersedes取代旧条目；改变阶段、范围或期限时用replace并保留仍要求的限制。修订只需一次定位现行目标；已有完整recordId时直接使用。每条只写一个可单独修订的约定。不同听众或阶段各用不同值时，分别写入，一条只设自己的条件。用户说其他约定不变时，只更新指定条目；不要在摘要或细节重复旧值。写入成功即完成该约定的保存。' +
       '必须给meaning.kind：长期身份、署名、搭档及分工等本人陈述用claim（未独立核实），方法偏好用preference，已决定的本项目事项用decision，未决解释用belief；不得省略或把陈述当已核实。' +
       '只有claim或episode可给relations，且目标必须同scope。能从文件直接看到的东西（目录结构、函数名、README 内容）不要写。' + '\n' + TEXT_MEMORY_POLICY,
@@ -2321,7 +2321,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
           quote: { type: 'string' }, sha256: { type: 'string' }, occurredAt: { type: 'string' }, docDate: { type: 'string' },
         } } },
     } }, render: (_args, value) => [{ type: 'text', text: value.status === 'verified'
-      ? '已核对这条现行记录的原话。只写用户要求的字段：从现行约定取该字段所需的值。现行值填字符串，仅填值本身；原话填 quote。摘要是上下文，旧引文里的旧值只作历史依据。证据已足够时直接完成用户指定的交付。\n' + JSON.stringify(value)
+      ? '已核对这条现行记录的原话。按用户本轮要求核对适用性；适用时用现行值，已据此写对的字段在没有新反证时保留。只写用户要求的字段：现行值填字符串，原话填 quote，旧引文仅作历史依据。证据足够时直接完成。\n' + JSON.stringify(value)
       : '无法核对当前记忆出处。' + JSON.stringify(value) }] },
     async execute(args, exec) {
       const { recordId, scope = 'project' } = args ?? {}
@@ -2448,7 +2448,7 @@ function defineSearchTool(ctx, continuityLookup) {
                 text:
                   (value.archivedEvidence ? value.archivedEvidence + '\n' : '') +
                   (value.hits.some(hit => !hit.history && hit.interpretation?.applicability === 'unknown')
-                    ? '有条件的现行记录：unknown 表示未传齐结构化情境。用本轮用户明确的对象、阶段和听众逐项核对。已明确满足的按现行值交付；用户也没说明的才保留未知。\n' : '') +
+                    ? '已找到带条件的现行记录。unknown 表示检索参数缺少条件键。请用当前用户要求和所引原话核对对象、用途与例外；语义已明确匹配时直接用现行值，仍有实质歧义时才保留未知。\n' : '') +
                   value.hits.map((hit) => `${hit.scope === undefined ? '' : `[${hit.scope}] `}${hit.file}:${hit.line}  ${hit.text}${hit.evidence?.length?hit.evidence.map(item=>`\n  原话（${item.messageId}）：${item.quote}`).join(''):''}${hit.history?'\n  记录序号'+hit.history.sequence+'；记录时间'+hit.history.recordedAt+'；状态'+hit.history.state+'；来源'+hit.history.sourceSessionId+' '+hit.history.sourceMessageIds.join(','):''}${hit.interpretation?'\n  '+interpretationLabel(hit.interpretation):''}`).join('\n') +
                   (value.truncated ? '\n（还有更多命中，缩小检索词）' : '')+coverageNotice(value),
               },
@@ -3509,7 +3509,7 @@ export function apply(ctx, config = {}) {
         ], { coveredSources: sources, sourceCoverage: () => companionSourceCoverage(coveredRecords) })
       })
       const protocol = memoryProtocol(ctx, { agent: { session } }, { compact: true })
-      const plan = composeTurnMemory({ protocol, rules, companion, working, continuity: archive, deliveryStarted,
+      const plan = composeTurnMemory({ protocol, rules, companion, working, continuity: archive, deliveryStarted, query,
         references: query ? turnMemoryReferences(project, readScope, query) : [],
         unavailable: project.error ? '本项目记忆需要先核对归属。' : undefined,
       })

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from '../effective-memory.mjs'
+import { composeTurnMemory } from '../turn-memory.mjs'
 
 function record(seed, summary, extras = {}) {
   const id = seed.repeat(64)
@@ -9,6 +10,18 @@ function record(seed, summary, extras = {}) {
     evidence: [{ messageId: 'm1', quote: summary }], meaning: { kind: 'preference' }, ...extras,
   }
 }
+
+test('revision requests receive only live record IDs in the bounded prompt', () => {
+  const query = '把字幕导出模板改成带时间码的版本'
+  const current = record('b', '字幕导出模板使用双语版')
+  const superseded = record('a', '字幕导出模板使用单语版', { status: 'superseded' })
+  const rules = selectEffectiveMemory({ records: [superseded, current], query })
+  const input = { protocol: 'Use current memory.', rules, references: [] }
+  const revision = composeTurnMemory({ ...input, query })
+  assert.ok(revision.text.includes(current.id))
+  assert.ok(!revision.text.includes(superseded.id))
+  assert.ok(!composeTurnMemory({ ...input, query: '导出字幕' }).text.includes(current.id))
+})
 
 test('projects only live source-linked preferences and reviewed decisions for the current task', () => {
   const records = [

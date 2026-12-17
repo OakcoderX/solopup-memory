@@ -23,6 +23,7 @@ function reviewMessage({ includeCheckDelivery = true, editedFiles = true, extern
   }
   if (editedFiles) {
     lines.push('按提交回执或只读核对本轮目标文件。仅修正目标文件，勿写探针。')
+    lines.push('无新反证则保留已核值。')
     if (includeCheckDelivery) lines.push('已有 Markdown 末行规则可用 memory_check_delivery。')
   }
   lines.push('正确即汇报；授权内补缺；用户当前的明确要求优先。')

@@ -7,9 +7,11 @@ const OPEN = '<memory-store>\n'
 const CLOSE = '\n</memory-store>'
 const MAX_BYTES = 2550
 const EXCEPTION_HINT = '例外情形另查适用约定。'
+const REVISION_REQUEST = /(?:修订|更正|替换|改成|改为|更新(?:为|到)|\b(?:revise|replace|correct|update)\b)/iu
 
-export function composeTurnMemory({ protocol, rules, references, companion, working, continuity, unavailable, deliveryStarted = false }) {
+export function composeTurnMemory({ protocol, rules, references, companion, working, continuity, unavailable, deliveryStarted = false, query = '' }) {
   if (deliveryStarted) protocol += '\n若目标已写对，直接汇报。需要修正时仅改目标文件；勿写探针。'
+  const showRevisionIds = REVISION_REQUEST.test(query)
   const lines = [], entries = [], sentRules = []
   let bytes = Buffer.byteLength(protocol + '\n\n' + OPEN + CLOSE) - 1
   const append = (line, entry) => {
@@ -26,10 +28,12 @@ export function composeTurnMemory({ protocol, rules, references, companion, work
   }
   for (const rule of rules) {
     const entry = { kind: 'rule', scope: rule.scope, recordId: rule.id, applicability: rule.applicability }
-    const line = renderEffectiveRule(rule, { compact: true })
+    const render = current => renderEffectiveRule(current, { compact: true })
+      + (showRevisionIds ? '（现行 recordId: ' + current.id + '）' : '')
+    const line = render(rule)
     if (append(line, { ...entry, text: line.slice(2) })) sentRules.push(rule)
     else if (rule.detail) {
-      const brief = renderEffectiveRule({ ...rule, detail: undefined }, { compact: true })
+      const brief = render({ ...rule, detail: undefined })
       if (append(brief, { ...entry, text: brief.slice(2) })) sentRules.push(rule)
     }
   }

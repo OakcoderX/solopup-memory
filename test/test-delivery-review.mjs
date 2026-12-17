@@ -46,6 +46,7 @@ test('steers one plugin notice per turn without creating direct-user evidence', 
   assert.match(message.content[0].text, /现行用户约定/)
   assert.match(message.content[0].text, /memory_check_delivery/)
   assert.match(message.content[0].text, /仅修正目标文件/)
+  assert.match(message.content[0].text, /无新反证则保留已核值/)
   assert.match(message.content[0].text, /当前的明确要求优先/)
   assert.match(message.content[0].text, /成功的外部写入不得重做/)
   assert.match(message.content[0].text, /已有返回值或只读查询，无法核实就说明/)
