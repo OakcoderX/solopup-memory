@@ -18,7 +18,28 @@ const INTRO = '以下是带来源的记忆约定。以本轮用户明确要求�
 const EXCEPTION_NOTE = '例外仅说明主规则在该情形下不适用；主规则在非例外情形下默认生效；例外替代做法须有本项目当前依据，无依据时标注未确认。'
 const APPLY_LOCAL_AGREEMENT = /(?:按|照|沿用).{0,12}(?:定好|说好|约好|约定|章程|惯例)|\b(?:follow|use|apply)\b.{0,24}\b(?:agreed|established|usual)\b/iu
 const REJECT_LOCAL_AGREEMENT = /(?:不要|不必|别|停用|不再|不用|无需|放弃).{0,16}(?:按|照|沿用|约定)|\b(?:ignore|disregard|do not follow)\b/iu
+const PROJECT_FINAL_EXPORT = /^(?:请\s*)?(?:按|照|沿用)(?:本|当前)(?:工作区|项目)(?:的)?(?:约定|规则|惯例)[\s，,]*(?:正式导出|导出(?:正式|成品))(?:的)?([\p{Script=Han}]{2,12})(?=[\s。；，、,.!?！？]|$)/u
+const FINAL_ARTIFACT = /^(?:正式导出|导出(?:正式|成品))(?:的)?([\p{Script=Han}]{2,12})$/u
+const NONFINAL_CUE = /(?:草稿|试行|预览|试阅|仅供|内部|未定稿|非正式|临时|不导出)/u
+const DOCUMENT_DIMENSIONS = new Set(['document_kind', 'output_kind', 'output'])
 const safeLine = value => sanitizeForInjection(value).replace(/\s+/gu, ' ').trim()
+
+/** A direct request to export a finished artifact under this project's agreement. */
+export function explicitProjectExport(query) {
+  if (NONFINAL_CUE.test(query)) return undefined
+  return PROJECT_FINAL_EXPORT.exec(query)?.[1]
+}
+
+/** Bind only the named artifact. All other applicability terms remain exact. */
+export function projectExportContext(context, record, artifact) {
+  if (!artifact || record.scope !== 'project' || record.meaning.kind !== 'decision') return context
+  const condition = record.meaning.conditions?.find(term =>
+    DOCUMENT_DIMENSIONS.has(term.dimension) && FINAL_ARTIFACT.exec(term.value)?.[1] === artifact)
+  if (!condition || Object.hasOwn(context, condition.dimension)) return context
+  // An explicit exception on this dimension needs an independently specified value.
+  if (record.meaning.except?.some(term => term.dimension === condition.dimension)) return context
+  return { ...context, [condition.dimension]: condition.value }
+}
 
 function relevantTokens(text) {
   return [...queryTokens(text)].filter(token => !COMMON_WORDS.has(token) && token.length > 1)
@@ -81,7 +102,7 @@ export function renderEffectiveRule(rule, { compact = false } = {}) {
  * Callers supply only the current project's records and trusted, explicit context dimensions.
  * The text query ranks relevance and never proves a condition, an exception, or a replacement.
  */
-export function selectEffectiveMemory({ records, query, context, includeProjectDefaults = false, includeAnchoredDecisions = false, revoked = [] }) {
+export function selectEffectiveMemory({ records, query, context, projectExport, includeProjectDefaults = false, includeAnchoredDecisions = false, revoked = [] }) {
   if (typeof query !== 'string' || !query.trim()) return []
   const text = query.length <= QUERY_EDGE * 2 ? query : `${query.slice(0, QUERY_EDGE)}\n${query.slice(-QUERY_EDGE)}`
   const taskTokens = new Set(relevantTokens(text))
@@ -92,7 +113,7 @@ export function selectEffectiveMemory({ records, query, context, includeProjectD
   for (const record of records) {
     if (!eligibleRecord(record) || record.sources.some(id => withdrawn.has(id))) continue
     const meaning = normalizeMeaning(record.meaning)
-    const match = applicability(meaning, taskContext)
+    const match = applicability(meaning, projectExportContext(taskContext, record, projectExport))
     if (match.state === 'not-applicable') continue
     const summary = safeLine(record.summary)
     const conditionText = [...meaning.conditions, ...meaning.except].map(term => safeLine(term.value)).join(' ')

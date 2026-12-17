@@ -31,6 +31,26 @@ test('tracks both ends of long owner instructions, ignoring plugin messages and 
   assert.equal(tracker.queryFor(session), '')
 })
 
+test('direct owner context and repeated search evidence stay within the active turn and workspace', () => {
+  const tracker = harness()
+  const session = { id: 'writer', header: { cwd: '/workspace' } }
+  const other = { id: 'other', header: { cwd: '/neighbor' } }
+  tracker.emit(session, { type: 'turn/start', data: { turn: 1 } })
+  tracker.preStep(session, 1, [message('Follow the project agreement.').data])
+  assert.equal(tracker.ownerQueryInWorkspace(session), 'Follow the project agreement.')
+  assert.equal(tracker.noteSearchEvidence(session, 'evidence-a'), false)
+  assert.equal(tracker.noteSearchEvidence(session, 'evidence-a'), true)
+  assert.equal(tracker.noteSearchEvidence(session, 'evidence-b'), false)
+  assert.equal(tracker.noteSearchEvidence(other, 'evidence-a'), false)
+  tracker.preStep(session, 1, [message('First request.').data, message('Second request.').data])
+  assert.equal(tracker.ownerQueryInWorkspace(session), '')
+  tracker.emit(session, { type: 'working-directory/change', data: {} })
+  assert.equal(tracker.ownerQueryInWorkspace(session), '')
+  assert.equal(tracker.noteSearchEvidence(session, 'evidence-a'), false)
+  tracker.emit(session, { type: 'turn/start', data: { turn: 2 } })
+  assert.equal(tracker.noteSearchEvidence(session, 'evidence-a'), false)
+})
+
 test('only a single, literal first-line edition declaration in a direct owner message selects a draft', () => {
   const tracker = harness()
   const session = { id: 'writer' }

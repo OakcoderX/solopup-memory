@@ -9,7 +9,7 @@ import {createObservationTracker,observationRoots,OBSERVATION_REFERENCE_SCHEMA,O
 import {createToolInputTracker} from './tool-inputs.mjs'
 import {memoryProtocol} from './memory-protocol.mjs'
 import { archivedSearchEvidence, defineContinuityTool, installContinuity } from './continuity.mjs'
-import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from './effective-memory.mjs'
+import { effectiveRuleText, explicitProjectExport, projectExportContext, renderEffectiveMemory, selectEffectiveMemory } from './effective-memory.mjs'
 import { installDeliveryReview } from './delivery-review.mjs'
 import { defineMemoryReceiptTool, trackTaskMemory } from './task-memory-runtime.mjs'
 import { composeTurnMemory, defineTurnMemoryTool } from './turn-memory.mjs'
@@ -1587,7 +1587,9 @@ function searchScopedStoresLocal(stores, query, options = {}, excludedQuotes = q
       const record=file.name==='MEMORY.md'?meaningForLine(file.typed,raw):details.get(lineNumber)
       if(options.includePrivate!==true&&privateMemory(record,raw))continue
       if(record?.expires&&isExpired(`placeholder (exp:${record.expires})`))continue
-      const interpretation=record?.meaning?meaningView(record,context,task,file.assessmentRecords):undefined
+      const interpretation = record?.meaning
+        ? meaningView(record, projectExportContext(context, record, options.projectExport), task, file.assessmentRecords)
+        : undefined
       if(interpretation?.applicability==='not-applicable')continue
       const annotation=interpretation===undefined?{}:{interpretation}
       const evidence = file.name === 'MEMORY.md' && record?.evidence?.length && !privateMemory(record)
@@ -2392,7 +2394,7 @@ function defineSourceTool(ctx, sourceInputs, receipts) {
   }
 }
 
-function defineSearchTool(ctx, continuityLookup) {
+function defineSearchTool(ctx, continuityLookup, taskMemory) {
   const resultBudget = 3500
   const coverageNotice=value=>value.historyCoverage?`\n历史按本地记录时间/库内序号解释，不是外部世界生效时间；撤回来源已过滤。${value.historyCoverage.map(c=>`${c.scope}: ${c.exists?'起点 '+c.startedAt:'未建立历史'}，序号${c.latestSequence}，丢弃${c.droppedEntries}条，未跟踪现行${c.untrackedCurrentRows}条，${c.complete?'该保留范围覆盖完整':'覆盖不完整，不能把未命中当作从未发生'}`).join('；')}`:''
   return {
@@ -2426,6 +2428,7 @@ function defineSearchTool(ctx, continuityLookup) {
         properties: {
           query: { type: 'string' },
           truncated: { type: 'boolean' },
+          repeatedEvidence: { type: 'boolean' },
           historyCoverage:COVERAGE_SCHEMA,
           archivedEvidence: { type: 'string' },
           hits: {
@@ -2441,11 +2444,13 @@ function defineSearchTool(ctx, continuityLookup) {
       },
       render: (_args, value) =>
         value.hits.length === 0
-          ? [{ type: 'text', text: (value.archivedEvidence ?? (value.truncated?'命中因输出预算省略，请缩小检索词；不能据此认定记忆为空。':`当前检索没有匹配「${value.query}」的现行记录。用户已明确提供新的约定时，可以按原话保存。`))+coverageNotice(value) }]
+          ? [{ type: 'text', text: (value.archivedEvidence ?? (value.truncated?'命中因输出预算省略，请缩小检索词；不能据此认定记忆为空。':`当前检索没有匹配「${value.query}」的现行记录。用户已明确提供新的约定时，可以按原话保存。`))+coverageNotice(value)
+              + (value.repeatedEvidence ? '\n本轮重复检索没有补充依据。直接处理用户给出的新约定，或按题面交付无法核实的字段。' : '') }]
           : [
               {
                 type: 'text',
                 text:
+                  (value.repeatedEvidence ? '这次检索没有新增依据。用本轮已有的现行记录、适用条件和来源完成交付或修订；仅缺一项有实质影响的条件时再查。\n' : '') +
                   (value.archivedEvidence ? value.archivedEvidence + '\n' : '') +
                   (value.hits.some(hit => !hit.history && hit.interpretation?.applicability === 'unknown')
                     ? '已找到带条件的现行记录。unknown 表示检索参数缺少条件键。请用当前用户要求和所引原话核对对象、用途与例外；语义已明确匹配时直接用现行值，仍有实质歧义时才保留未知。\n' : '') +
@@ -2455,7 +2460,9 @@ function defineSearchTool(ctx, continuityLookup) {
             ],
     },
     async execute(args, exec) {
+      const ownerQuery = taskMemory?.ownerQueryInWorkspace(exec?.agent?.session)
       const options = { includePrivate:args.includePrivate, limit:args.limit, mode:args.mode, context:args.context,
+        projectExport: ownerQuery && explicitProjectExport(ownerQuery),
         task:args.task, view:args.view, atSequence:args.atSequence, asOf:args.asOf, currentRecordsFirst:true }
       const scopes = args.scope === undefined || args.scope === 'both' ? ['project', 'global'] : [args.scope]
       const stores = scopes.map(scope => ({ dir: resolveStoreDir(ctx, exec, 'memory_search', scope), scope }))
@@ -2527,6 +2534,13 @@ function defineSearchTool(ctx, continuityLookup) {
           break
         }
         result.hits.push(hit)
+      }
+      if (taskMemory && args.view !== 'history' && !result.truncated) {
+        const evidence = result.hits.map(hit => JSON.stringify(hit)).sort()
+        const digest = createHash('sha256').update(JSON.stringify([
+          scopes, args.context, args.task, args.includePrivate, result.archivedEvidence, evidence,
+        ])).digest('hex')
+        if (taskMemory.noteSearchEvidence(exec?.agent?.session, digest)) result.repeatedEvidence = true
       }
       return result
     },
@@ -3471,6 +3485,8 @@ export function apply(ctx, config = {}) {
   function currentPlan(cwd, session) {
     const query = taskMemory?.queryFor(session) ?? ''
     const context = taskMemory?.contextFor(session) ?? {}
+    const ownerQuery = taskMemory?.ownerQueryInWorkspace(session)
+    const projectExport = ownerQuery && explicitProjectExport(ownerQuery)
     const turn = taskMemory?.turnFor(session)
     return readRuntimeMemory(cwd, query, context, (project, unusedRules, readScope, chooseRules) => {
       const epoch = turnMemoryEpoch(cwd, project)
@@ -3483,7 +3499,7 @@ export function apply(ctx, config = {}) {
       const additional = local ? shared(session) : []
       const noteEpoch = local && query ? [local, ...additional].map(dir => memoryFileStamp(dir, ['.session-cards.jsonl', 'daily', 'daily/weekly'])) : []
       const deliveryStarted = config.deliveryReview && taskMemory?.workSummaryFor(session, turn).editedFiles === true
-      const key = JSON.stringify([epoch, turn, query, context, working, archive, paused, noteEpoch, deliveryStarted])
+      const key = JSON.stringify([epoch, turn, query, context, projectExport, working, archive, paused, noteEpoch, deliveryStarted])
       const prior = plans.get(session)
       if (turn !== undefined && prior?.key === key) return prior
       const rules = chooseRules()
@@ -3516,7 +3532,7 @@ export function apply(ctx, config = {}) {
       const value = { ...plan, epoch, key, turn }
       plans.set(session, value)
       return value
-    }, { deferRules: true })
+    }, { deferRules: true, projectExport })
   }
   function recentTurnMemory(session, view) {
     try {
@@ -3748,7 +3764,7 @@ export function apply(ctx, config = {}) {
   const sourceInputs = { llmSnapshot:()=>nativeLlm.refresh(),forExecution(exec) { if (!inputsActive) throw new Error('memory-tool-inputs-disposed'); return inputTracker.forExecution(exec) },forValidation(exec){if(!inputsActive)throw Error('memory-tool-inputs-disposed');return inputTracker.forValidation(exec)},signalFor(exec){let controller=sessionLifetimes.get(exec.agent.session);if(!controller){controller=new AbortController();sessionLifetimes.set(exec.agent.session,controller)}return AbortSignal.any([inputLifetime.signal,controller.signal,...exec.signal?[exec.signal]:[]])},observationForExecution(exec,reference,owner){if(!inputsActive)throw Error('memory-tool-inputs-disposed');return observations.forExecution(exec,reference,owner)},availableForExecution(exec){if(!inputsActive)throw Error('memory-tool-inputs-disposed');inputTracker.forExecution(exec);return observations.availableForExecution(exec)} }
   let dream
   if (canRegisterTools) {
-    for(const tool of [defineWriteTool(ctx,sourceInputs,config,taskMemory),defineForgetTool(ctx),defineLinksTool(ctx),defineSearchTool(ctx,continuityEnabled ? continuityLookup : undefined),definePruneTool(ctx),defineStatusTool(ctx,sourceInputs, () => {
+    for(const tool of [defineWriteTool(ctx,sourceInputs,config,taskMemory),defineForgetTool(ctx),defineLinksTool(ctx),defineSearchTool(ctx,continuityEnabled ? continuityLookup : undefined,taskMemory),definePruneTool(ctx),defineStatusTool(ctx,sourceInputs, () => {
       if (!config.dream.enabled || !dream) return undefined
       return dream.diagnostics?.() ?? { enabled: false, phase: dream.reason ?? 'dream-unavailable' }
     }), defineWorkingMemoryTool(workingMemory)])ctx.tools.register(runtimeTool(tool,startup))
@@ -4093,7 +4109,7 @@ function turnMemoryReferences(project, readScope, query) {
   return rankLines(query, candidates).slice(0, 2)
 }
 
-function readRuntimeMemory(cwd, query, context, consume, { deferRules = false } = {}){
+function readRuntimeMemory(cwd, query, context, consume, { deferRules = false, projectExport } = {}){
  const root = storeRoot()
  let unregistered
  // Resolve the worktree under the same coordinator transaction as both content reads.
@@ -4135,7 +4151,7 @@ function readRuntimeMemory(cwd, query, context, consume, { deferRules = false } 
      return scopes.get(dir)
    }
    const eligible = (dir, scope) => publicationPending(dir) ? [] : readScope(dir, scope).assessmentRecords
-   const chooseRules = () => query ? selectEffectiveMemory({ query, context, includeProjectDefaults: true, includeAnchoredDecisions: deferRules, records: [
+   const chooseRules = () => query ? selectEffectiveMemory({ query, context, projectExport, includeProjectDefaults: true, includeAnchoredDecisions: deferRules, records: [
      ...eligible(root, 'global'), ...(project.dir ? eligible(project.dir, 'project') : []),
    ] }) : []
    return consume(project, deferRules ? undefined : chooseRules(), readScope, chooseRules)

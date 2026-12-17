@@ -329,6 +329,7 @@ export function trackTaskMemory(ctx, {
       if (owners.length) {
         const task = userTask(owners.at(-1))
         state.query = task.query ?? ''
+        state.singleOwner = owners.length === 1
         state.edition = owners.length === 1 && !state.directoryChanged && session.header?.origin !== 'subagent'
           ? task.edition : undefined
       }
@@ -344,6 +345,7 @@ export function trackTaskMemory(ctx, {
         turn: data?.turn,
         query: '',
         pending: new Map(),
+        searchEvidence: new Set(),
         edited: false,
         editedFiles: false,
         externalCalls: false,
@@ -369,6 +371,7 @@ export function trackTaskMemory(ctx, {
       state.edition = undefined
       state.directoryChanged = true
       state.pending.clear()
+      state.searchEvidence.clear()
       completed.delete(session)
       state.workspace = workspace(session)
       state.receipt = state.workspace && isPosition(state.turn) ? freshReceipt(state.turn) : undefined
@@ -413,6 +416,18 @@ export function trackTaskMemory(ctx, {
       completed.delete(session)
     },
     queryFor: session => turns.get(session)?.query ?? '',
+    ownerQueryInWorkspace: session => {
+      const state = turns.get(session)
+      return state?.workspace && state.singleOwner && !state.directoryChanged && state.workspace === workspace(session) &&
+        session.header?.origin !== 'subagent' ? state.query : ''
+    },
+    noteSearchEvidence(session, digest) {
+      const state = turns.get(session)
+      if (!state?.workspace || state.workspace !== workspace(session)) return false
+      const seen = state.searchEvidence.has(digest)
+      if (state.searchEvidence.size < 16) state.searchEvidence.add(digest)
+      return seen
+    },
     turnFor: session => turns.get(session)?.turn,
     contextFor(session, { includeBranch = false } = {}) {
       const edition = turns.get(session)?.edition

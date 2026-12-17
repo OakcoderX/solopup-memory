@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { effectiveRuleText, renderEffectiveMemory, selectEffectiveMemory } from '../effective-memory.mjs'
+import { effectiveRuleText, explicitProjectExport, projectExportContext, renderEffectiveMemory, selectEffectiveMemory } from '../effective-memory.mjs'
 import { composeTurnMemory } from '../turn-memory.mjs'
 
 function record(seed, summary, extras = {}) {
@@ -21,6 +21,29 @@ test('revision requests receive only live record IDs in the bounded prompt', () 
   assert.ok(revision.text.includes(current.id))
   assert.ok(!revision.text.includes(superseded.id))
   assert.ok(!composeTurnMemory({ ...input, query: '导出字幕' }).text.includes(current.id))
+})
+
+test('an explicit finished export binds only the matching current project artifact', () => {
+  const query = '按本项目约定导出成品字幕。'
+  const artifact = explicitProjectExport(query)
+  assert.equal(artifact, '字幕')
+  for (const request of [
+    '先比较案情。按本项目约定导出成品字幕。',
+    '按本项目约定导出成品字幕，这是内部预览。',
+    '按本项目约定导出字幕。',
+  ]) assert.equal(explicitProjectExport(request), undefined)
+  const own = record('a','字幕使用校对版', { meaning: {
+    kind: 'decision', conditions: [{ dimension: 'document_kind', value: '正式导出的字幕' }],
+  } })
+  assert.deepEqual(projectExportContext({}, own, artifact), {document_kind:'正式导出的字幕'})
+  assert.deepEqual(projectExportContext({}, own, '封面'), {})
+  assert.deepEqual(projectExportContext({}, { ...own, scope: 'global' }, artifact), {})
+  assert.deepEqual(projectExportContext({document_kind:'预览字幕'}, own, artifact), {document_kind:'预览字幕'})
+  assert.deepEqual(projectExportContext({}, { ...own, meaning: { ...own.meaning,
+    except: [{dimension:'document_kind',value:'临时字幕'}],
+  } }, artifact), {})
+  const rules = selectEffectiveMemory({ records:[own], query, projectExport:artifact, includeAnchoredDecisions:true })
+  assert.equal(rules[0]?.applicability, 'applicable')
 })
 
 test('projects only live source-linked preferences and reviewed decisions for the current task', () => {
