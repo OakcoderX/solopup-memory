@@ -1,6 +1,6 @@
 import { declaredToolNames } from './host-services.mjs'
 
-const SAVE_GUIDANCE = '用户给出新的长期约定时直接保存。逐条保存不同对象的约定。只改一个约定时，使用其现行 recordId 作为 supersedes，已有 ID 直接写，缺 ID 查一次。保存成功即停止查证。'
+const SAVE_GUIDANCE = '用户给出新的长期约定时直接保存，每个对象单独记录。“其他不变”不抄其他条目的值。只改一个约定时用其现行 recordId 作为 supersedes，缺 ID 查一次。保存成功即停止查证。'
 const DELIVERY_GUIDANCE = '按本工作区约定交付时，使用来源已核实且适用的现行值。检索缺少结构化条件时，先按用户本轮明确的对象、用途和例外核对。仅在缺有效依据时填空。已经写对的值只在新证据显示其错误时改动。'
 
 /** Model instructions are separate from untrusted stored memory data. */

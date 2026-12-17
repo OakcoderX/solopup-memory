@@ -2257,7 +2257,7 @@ function defineWriteTool(ctx, sourceInputs, config, receipts) {
         {
           type: 'text',
           text: ['pending-review','rejected','not-applied'].includes(value.status)
-            ? `${value.status==='pending-review'?'候选已进入待审区，尚未成为有效记忆':value.status==='rejected'?'来源审查拒绝了这条候选，未写入记忆':'本次未写入记忆'}。${value.reason?'\n原因：'+value.reason:''}${value.candidateId?'\n候选：'+value.candidateId:''}${value.reviewIssues?'\n检查结果：'+JSON.stringify(value.reviewIssues):''}`
+            ? `${value.status==='pending-review'?'候选已进入待审区，尚未成为有效记忆':value.status==='rejected'?'来源审查拒绝了这条候选，未写入记忆':'本次未写入记忆'}。${value.reason?'\n原因：'+value.reason:''}${value.reason==='existing-value-needs-source'?'\n请只写本轮有来源的约定，去掉从其他记录带入且本轮未核实的代号。':''}${value.candidateId?'\n候选：'+value.candidateId:''}${value.reviewIssues?'\n检查结果：'+JSON.stringify(value.reviewIssues):''}`
             : value.duplicate
             ? `这条记忆已经在索引里了，使用现有记录。\n${value.indexLine}${value.recordId ? '\n当前 recordId: ' + value.recordId : ''}`
             : `保存完成。无需重复写入或查证本次写入。

@@ -3,6 +3,25 @@ import {createHash} from 'node:crypto'
 import {runCandidateValidation} from './capture-validation-job.mjs'
 import {VALIDATION_CONTRACT,validationCandidateId} from './capture-validation.mjs'
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
+const IDENTIFIERS = /(?<![\p{L}\p{N}])[\p{L}\p{N}]{2,32}-[\p{L}\p{N}]{1,16}(?![\p{L}\p{N}])/gu
+
+function literalIdentifiers(...texts) {
+ const matches = texts.filter(text => typeof text === 'string').join('\n').normalize('NFKC').match(IDENTIFIERS) ?? []
+ return new Set(matches.filter(value => /\p{L}/u.test(value) && /\p{N}/u.test(value)))
+}
+
+// A proposal cannot silently give a literal from another record a new source.
+// If the checker explicitly admits the earlier owner message, the writer
+// keeps that message as a root and withdrawal still reaches the new record.
+function borrowsUnsourcedIdentifier(target, currentRecords, messages, accepted) {
+ const proposed = literalIdentifiers(target.summary, target.detail, ...(target.tags ?? []))
+ if (!proposed.size) return false
+ const cited = literalIdentifiers(...messages.filter(message => accepted.has(message.id)).map(message => message.text))
+ for (const identifier of cited) proposed.delete(identifier)
+ if (!proposed.size) return false
+ return (currentRecords ?? []).some(record =>
+  [...literalIdentifiers(record.summary, record.detail)].some(identifier => proposed.has(identifier)))
+}
 
 /** Both the triggering owner and the owner of a checked execution remain mandatory. */
 export function nativeOwnerEvidence(owner,source,messages){
@@ -41,5 +60,9 @@ export async function validateNativeWrite(options){
   accepted.set(e.messageId,{...e,hash:m.hash});required.delete(e.messageId)
  }
  if(required.size||!accepted.size||accepted.size>3)throw Error('memory-tool-source-overflow')
+ if (borrowsUnsourcedIdentifier(target, options.currentRecords, messages, accepted)) {
+  return { status:'rejected', reason:'existing-value-needs-source', evidence, jobId:result.jobId,
+   reviewIssues:{unsupported:['wording'],uncertain:[]} }
+ }
  return {status:'approved',evidence:[...accepted.values()],jobId:result.jobId}
 }

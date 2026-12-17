@@ -50,6 +50,20 @@ test('unrelated native admission does not disclose saved private records to its 
 test('definite rejection leaves no current or pending memory and does not render success',()=>box({state:'unsupported'},async f=>{
  f.owner();const result=await f.tool.execute(proposal,f.call());assert.equal(result.status,'rejected');assert.equal(f.records().length,0);assert.doesNotMatch(f.rendered(result),/已写入/);assert.equal(searchStore(f.root,'长期反馈').hits.length,0)
 }))
+test('an unrelated write cannot give a previous project code an independent source',()=>box(async f=>{
+ const dir=storeDirFor('project',f.cwd())
+ writeFixtureMemory({dir,type:'project',scope:'project',summary:'出版包代号用 Birch-72',meaning:{kind:'decision'}})
+ const unrelated={type:'project',scope:'project',summary:'审阅副本默认使用 Orchard-18',meaning:{kind:'decision'}}
+ f.owner('审阅副本默认使用 Orchard-18。出版包代号不变。')
+ const borrowed=await f.tool.execute({...unrelated,detail:'现有出版包代号仍为 Birch-72。'},f.call())
+ assert.equal(borrowed.status,'rejected')
+ assert.equal(borrowed.reason,'existing-value-needs-source')
+ assert.equal(searchStore(dir,'Orchard-18',{mode:'exact'}).hits.length,0)
+ const clean=await f.tool.execute(unrelated,f.call())
+ assert.equal(clean.status,'recorded')
+ f.owner('今后存档交付也用 Birch-72 作为标记。')
+ assert.equal((await f.tool.execute({...unrelated,summary:'存档交付使用 Birch-72'},f.call())).status,'recorded')
+}))
 for(const mode of ['uncertain','offline','rewrite'])test(mode+' retains only a non-injected fresh pending candidate',()=>box({state:mode==='uncertain'?'uncertain':'supported',offline:mode==='offline',rewrite:mode==='rewrite'},async f=>{
  f.owner();const result=await f.tool.execute(proposal,f.call());assert.equal(result.status,'pending-review');assert.equal(f.records()[0].status,'pending');assert.equal(f.records()[0].summary,proposal.summary);assert.equal(searchStore(f.root,'长期反馈').hits.length,0);assert.doesNotMatch(f.rendered(result),/已写入/)
 }))
