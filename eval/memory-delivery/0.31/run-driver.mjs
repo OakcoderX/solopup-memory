@@ -86,6 +86,33 @@ async function refreshBeforeManualCompaction(ctx, agent, signal, requests) {
     ordinaryMessagesSha256: conversation, rawPrefixSha256: oldEvents, modelRequests: 0 }
 }
 
+async function compactWithTruncationRetry(ctx, agent, signal, requests, requestBudget) {
+  const { session } = agent
+  const requestOffset = requests.length
+  const before = session.snapshotEvents()
+  const surfaceSha256 = hash(JSON.stringify(session.deriveMessages()))
+  try {
+    return { result: await ctx.compaction.compactNow(agent, signal) }
+  } catch (error) {
+    if (compactionError(error) !== 'COMPACTION_MAX_TOKENS' || signal.aborted || requests.length >= requestBudget) throw error
+    const [failed, ...otherRequests] = requests.slice(requestOffset)
+    const after = session.snapshotEvents()
+    const [start, end, ...otherEvents] = after.slice(before.length)
+    // A truncated summary can be retried only if its failed lifecycle
+    // closed without committing a checkpoint or replacing anything.
+    if (otherRequests.length || failed?.purpose !== 'compaction' || failed.finishReason !== 'max-tokens' ||
+        hash(JSON.stringify(after.slice(0, before.length))) !== hash(JSON.stringify(before)) ||
+        hash(JSON.stringify(session.deriveMessages())) !== surfaceSha256 ||
+        start?.type !== 'compaction/start' || end?.type !== 'compaction/end' ||
+        start.data.compactionId !== end.data.compactionId || !end.data.error || otherEvents.length) throw error
+    const result = await ctx.compaction.compactNow(agent, signal)
+    const retry = requests.at(-1)
+    if (requests.length !== requestOffset + 2 || retry.purpose !== 'compaction' ||
+        retry.requestSha256 !== failed.requestSha256 || retry.maxTokens !== failed.maxTokens) stop('COMPACTION')
+    return { result, retriedTruncation: true }
+  }
+}
+
 async function* textResponse(text) {
   yield { type: 'block-start', index: 0, blockType: 'text' }
   yield { type: 'text-delta', index: 0, text }
@@ -263,21 +290,23 @@ export async function apply(ctx) {
           delete active.toolCalls
           delete active.boundaryFailure
           const { agent } = await getHandle(step.workspace, false)
+          const { session } = agent
           const signal = AbortSignal.timeout(30_000)
           const requestOffset = requests.length
-          let result
+          let compaction
           let refresh
           try {
             refresh = await refreshBeforeManualCompaction(ctx, agent, signal, requests)
-            result = await ctx.compaction.compactNow(agent, signal)
+            compaction = await compactWithTruncationRetry(ctx, agent, signal, requests, settings.requestBudget)
           }
           catch (error) { stop(compactionError(error)) }
+          const { result, retriedTruncation } = compaction
           if (!result?.shadowedSeqs?.length) stop('COMPACTION')
           const summaryRequests = requests.slice(requestOffset).filter(row => row.purpose === 'compaction')
           if (!summaryRequests.some(row => row.completed)) stop('COMPACTION')
-          await ctx.sessions.flush(agent.session)
+          await ctx.sessions.flush(session)
           operations.push({ type: 'compact', workspace: step.workspace, shadowedEvents: result.shadowedSeqs.length,
-            summaryRequests: summaryRequests.length, refresh })
+            summaryRequests: summaryRequests.length, refresh, ...(retriedTruncation ? { retriedTruncation } : {}) })
           break
         }
         default: assert.fail('Unknown delivery operation')
