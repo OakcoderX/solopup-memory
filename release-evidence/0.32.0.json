@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "pluginVersion": "0.32.0",
+  "archiveSha256": "6e522bc6cf92c783d5705a854ed98824db72483a13070fde10fcf2d76d77cc1e",
+  "hostVersion": "0.2.2-rc.5",
+  "frontend": "native-macos-dsh",
+  "liveModel": true,
+  "model": "DeepSeek Flash 1214",
+  "modelCalls": 57,
+  "checks": {
+    "upgrade_readback": true,
+    "rollback_readback": true,
+    "fresh_rule_and_exception": true,
+    "withdrawal_and_scope": true,
+    "delivery_positive_and_negative": true
+  },
+  "refreshPassed": true,
+  "compactionPassed": true,
+  "workflowRunUrl": "https://github.com/OakcoderX/solopup-memory/actions/runs/50225957980",
+  "sameArchiveVerification": {
+    "reusedFullSignoffForByteIdenticalArchive": true,
+    "installedFromThisWorkflowArtifact": true,
+    "publicArtifactCompletedRealDesktopTurns": 2,
+    "publicArtifactReadbackAndDeliveryPassed": true,
+    "publicArtifactDeliverySha256": "da32d779a75fdf00a276c84c5bf27a1a848b2d1aade2e56541f191764f4d4a69"
+  }
+}
