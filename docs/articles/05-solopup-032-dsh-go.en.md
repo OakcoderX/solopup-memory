@@ -31,6 +31,8 @@ In a fictional project, change its codename from “Paper Whale” to “Blue Pa
 
 [Desktop acceptance](https://github.com/OakcoderX/solopup-memory/blob/v0.32.0/release-evidence/0.32.0.json): native macOS DSH 0.2.2-rc.5 with **DeepSeek Flash 1214**, using 57 live model calls. It covered upgrade and rollback readback, current rules and exceptions, withdrawal and workspace scope, and positive and negative delivery cases. Refresh and compaction are recorded separately. **Those calls were on desktop, not mobile, and are not a benchmark score.**
 
+[Paired file-delivery test](https://github.com/OakcoderX/solopup-memory/blob/v0.32.0/release-evidence/0.32.0-parity.json): with Flash 1214, DSH 0.2.2-rc.5 and the same 12 fictional tasks, 0.32.0 passed **12/12**, versus **7/12** on the internal 0.31.0-dev.3 build. Five tasks improved and none regressed; unexpected writes dropped from three to zero. Dream and automatic capture were disabled in both arms. This measures the plugin in this suite, not a model upgrade, a mobile test, or a comparison against public 0.30.0.
+
 [DSH Go test scope](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/dsh-go.md): DSH Go 1.9.2, local engine 0.3.0-rc.1 and an Android 13 ARM64 **emulator** verified import, tool loading and cold start with the release archive. Physical devices, background behavior and mobile live-model delivery still need testing. The plugin does not take over companion memory or sync between hosts.
 
 [npm 0.32.0](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [Release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [DSH Go install and test guide](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/dsh-go.md)
