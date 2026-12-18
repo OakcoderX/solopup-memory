@@ -97,19 +97,25 @@ async function compactWithTruncationRetry(ctx, agent, signal, requests, requestB
     if (compactionError(error) !== 'COMPACTION_MAX_TOKENS' || signal.aborted || requests.length >= requestBudget) throw error
     const [failed, ...otherRequests] = requests.slice(requestOffset)
     const after = session.snapshotEvents()
-    const [start, end, ...otherEvents] = after.slice(before.length)
+    const [start, ...inside] = after.slice(before.length)
+    const end = inside.pop()
     // A truncated summary can be retried only if its failed lifecycle
-    // closed without committing a checkpoint or replacing anything.
+    // closed without committing a checkpoint or replacing anything. The
+    // official account transport can log one delivery acknowledgement.
     if (otherRequests.length || failed?.purpose !== 'compaction' || failed.finishReason !== 'max-tokens' ||
         hash(JSON.stringify(after.slice(0, before.length))) !== hash(JSON.stringify(before)) ||
         hash(JSON.stringify(session.deriveMessages())) !== surfaceSha256 ||
         start?.type !== 'compaction/start' || end?.type !== 'compaction/end' ||
-        start.data.compactionId !== end.data.compactionId || !end.data.error || otherEvents.length) throw error
+        start.data.compactionId !== end.data.compactionId || !end.data.error || inside.length > 1 ||
+        inside.some(event => event.type !== 'session-log-deepseek/delivery-accepted' || event.surfaceOp ||
+          event.data?.sessionId !== session.id || event.data.sessionFormatVersion !== session.header.version ||
+          !Number.isSafeInteger(event.data.throughSeq) || event.data.throughSeq < 0 ||
+          event.data.throughSeq >= event.seq)) throw error
     const result = await ctx.compaction.compactNow(agent, signal)
     const retry = requests.at(-1)
     if (requests.length !== requestOffset + 2 || retry.purpose !== 'compaction' ||
         retry.requestSha256 !== failed.requestSha256 || retry.maxTokens !== failed.maxTokens) stop('COMPACTION')
-    return { result, retriedTruncation: true }
+    return { result, retriedTruncation: true, deliveryAcceptanceEvents: inside.length }
   }
 }
 
@@ -300,13 +306,14 @@ export async function apply(ctx) {
             compaction = await compactWithTruncationRetry(ctx, agent, signal, requests, settings.requestBudget)
           }
           catch (error) { stop(compactionError(error)) }
-          const { result, retriedTruncation } = compaction
+          const { result, retriedTruncation, deliveryAcceptanceEvents } = compaction
           if (!result?.shadowedSeqs?.length) stop('COMPACTION')
           const summaryRequests = requests.slice(requestOffset).filter(row => row.purpose === 'compaction')
           if (!summaryRequests.some(row => row.completed)) stop('COMPACTION')
           await ctx.sessions.flush(session)
           operations.push({ type: 'compact', workspace: step.workspace, shadowedEvents: result.shadowedSeqs.length,
-            summaryRequests: summaryRequests.length, refresh, ...(retriedTruncation ? { retriedTruncation } : {}) })
+            summaryRequests: summaryRequests.length, refresh,
+            ...(retriedTruncation ? { retriedTruncation, deliveryAcceptanceEvents } : {}) })
           break
         }
         default: assert.fail('Unknown delivery operation')
