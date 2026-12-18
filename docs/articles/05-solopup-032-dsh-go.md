@@ -31,6 +31,8 @@ SoloPup Memory 0.32.0 是 DeepSeek Harness (DSH) 的开源文字记忆插件。�
 
 [桌面验收](https://github.com/OakcoderX/solopup-memory/blob/v0.32.0/release-evidence/0.32.0.json)：macOS 原生 DSH 0.2.2-rc.5 搭配 **DeepSeek Flash 1214**，57 次真实模型调用，覆盖升级与回退回读、现行规则和例外、撤回与范围、正反交付。另有刷新和压缩回执。**不是手机端 57 次实测，也不是答对 57 题。**
 
+[同模型文件交付对照](https://github.com/OakcoderX/solopup-memory/blob/v0.32.0/release-evidence/0.32.0-parity.json)：两组都用 Flash 1214、DSH 0.2.2-rc.5 和相同的 12 道虚构任务，0.32.0 的实际文件通过 **12/12**，内部版 0.31.0-dev.3 为 **7/12**。5 题从失败变通过，无退步；非预期写入从 3 次降到 0。两组均关闭做梦和自动捕获。这是本测试集的插件改进，不是换模型的收益、手机实测，也不是和公开版 0.30.0 的对比。
+
 [DSH Go 实测说明](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/dsh-go.md)：1.9.2 / 本机引擎 0.3.0-rc.1 / Android 13 ARM64 **模拟器**已复核同一发行包的导入、工具加载和冷启动。真机、后台行为、手机端真实模型交付仍待验证。插件不接管伙伴小屋，也不跨主机同步。
 
 [npm 0.32.0](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [GitHub 发行与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [DSH Go 安装与招测](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/dsh-go.md)
