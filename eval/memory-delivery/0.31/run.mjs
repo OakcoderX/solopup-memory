@@ -264,7 +264,8 @@ async function main(options) {
       suiteSha256: expectedSuite, packageSha256: options.sha256, model: route.model, host: suite.baseline.host, route,
       ...(modelRevision ? { modelRevision } : {}),
       version: JSON.parse(readFileSync(join(scratch, 'package', 'package.json'), 'utf8')).version, mode,
-      configuration: 'Frozen direct-user steps, native memory writes and manual compaction, automatic capture and Dream disabled',
+      configuration: 'Frozen direct-user steps, native memory writes and manual compaction with the native request lifecycle refresh, automatic capture and Dream disabled',
+      runnerSha256: digest(Buffer.concat([readFileSync(new URL(import.meta.url)), readFileSync(new URL('run-driver.mjs', import.meta.url))])),
       ...(options.live ? { authorization: shared ? 'shared-native-credential-service' : 'independent-native-homes' } : {}),
       limits: { maxRequests, maxTokens, compactionMaxTokens }, reasoningEffort: options['reasoning-off'] ? 'off' : 'model-default',
     }

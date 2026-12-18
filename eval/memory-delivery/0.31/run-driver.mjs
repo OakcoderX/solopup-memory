@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { constants, lstatSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import { normalizeDreamUsage } from '../../../dream-ordinary.mjs'
 
 export const name = 'solopup-delivery-runner'
@@ -48,6 +51,39 @@ const ownerText = (message, id) => message?.id === id && message.role === 'user'
   message.content?.length === 1 && message.content[0]?.type === 'text' ? message.content[0].text : undefined
 function stop(code) {
   throw Object.assign(Error(code), { code })
+}
+
+async function refreshBeforeManualCompaction(ctx, agent, signal, requests) {
+  const { session } = agent
+  const snapshot = session.snapshotEvents()
+  const turn = snapshot.findLast(event => event.type === 'turn/end')
+  const step = snapshot.findLast(event => event.type === 'step/end')
+  const config = session.requestHeader()?.config
+  if (agent.status !== 'idle' || !config || turn?.data?.reason?.kind !== 'completed' ||
+      step?.data?.turn !== turn.data.turn) stop('COMPACTION')
+  const projectedConversation = () => hash(JSON.stringify(session.deriveMessages()
+    .filter(message => message.source?.kind !== 'runtime-context')))
+  const conversation = projectedConversation()
+  const oldEvents = hash(JSON.stringify(snapshot))
+  const beforeRequests = requests.length
+  const configSha256 = hash(JSON.stringify(config))
+
+  // Use the running host's public dispatcher instead of importing or
+  // replacing either archive's hooks. This maintenance step has no user
+  // input and does not prepare or dispatch a model call.
+  const hostRequire = createRequire(process.argv[1])
+  const modulePath = hostRequire.resolve('@deepseek-ai/dsh-agent')
+  const { agentEvents } = await import(pathToFileURL(modulePath).href)
+  const continued = await agentEvents(ctx, agent).waterfall('agent/request',
+    { turn: turn.data.turn, step: step.data.step, signal }, async () => config)
+
+  const after = session.snapshotEvents()
+  if (!isDeepStrictEqual(continued, config) || hash(JSON.stringify(config)) !== configSha256 || requests.length !== beforeRequests ||
+      projectedConversation() !== conversation || hash(JSON.stringify(after.slice(0, snapshot.length))) !== oldEvents ||
+      after.slice(snapshot.length).some(event => event.type !== 'user/message' ||
+        event.data?.source?.kind !== 'runtime-context' || event.surfaceOp?.op !== 'replace')) stop('COMPACTION')
+  return { lifecycle: 'agent/request', runtimeReplacements: after.length - snapshot.length,
+    ordinaryMessagesSha256: conversation, rawPrefixSha256: oldEvents, modelRequests: 0 }
 }
 
 async function* textResponse(text) {
@@ -230,13 +266,18 @@ export async function apply(ctx) {
           const signal = AbortSignal.timeout(30_000)
           const requestOffset = requests.length
           let result
-          try { result = await ctx.compaction.compactNow(agent, signal) }
+          let refresh
+          try {
+            refresh = await refreshBeforeManualCompaction(ctx, agent, signal, requests)
+            result = await ctx.compaction.compactNow(agent, signal)
+          }
           catch (error) { stop(compactionError(error)) }
           if (!result?.shadowedSeqs?.length) stop('COMPACTION')
           const summaryRequests = requests.slice(requestOffset).filter(row => row.purpose === 'compaction')
           if (!summaryRequests.some(row => row.completed)) stop('COMPACTION')
           await ctx.sessions.flush(agent.session)
-          operations.push({ type: 'compact', workspace: step.workspace, shadowedEvents: result.shadowedSeqs.length, summaryRequests: summaryRequests.length })
+          operations.push({ type: 'compact', workspace: step.workspace, shadowedEvents: result.shadowedSeqs.length,
+            summaryRequests: summaryRequests.length, refresh })
           break
         }
         default: assert.fail('Unknown delivery operation')
