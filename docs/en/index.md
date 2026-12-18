@@ -16,15 +16,17 @@ alternate_en: /en/
 
 ## Install the stable release
 
-**Current stable release: 0.30.0.** Requirements: Node.js 24.9 or newer, and DSH 0.2.1-rc.0 or newer but below 0.3.0. The release was tested in an isolated ordinary DSH profile on macOS.
+**Current stable release: 0.32.0.** Requires Node.js 24.9 or newer and DSH 0.2.1-rc.0 to below 0.3.0, or DSH 0.3.0-rc.1 / rc.2. Native macOS DSH 0.2.2-rc.5 passed desktop acceptance with DeepSeek Flash 1214. DSH Go Android emulator checks covered import, tool load and cold start; physical devices still need testing.
+
+[What's new in 0.32 and DSH Go testing](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html)
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
 Restart the same profile and check the loaded version with `memory_status`. Back up your memory store before upgrading. Keep only one plugin in the profile's memory slot: do not enable `dsh-fish-memory` alongside SoloPup Memory. This plugin does not take over QQ, Bilibili, or desktop pet memory. Configured model APIs may charge.
 
-[Get it on npm](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [Release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [Full install guide](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
+[Get it on npm](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [Release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [Full install guide](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
 
 ## Try it in three minutes
 
@@ -38,13 +40,13 @@ In a fictional project, ask DSH to shortlist long films, then explicitly change 
 
 **🎉 5,000 npm downloads and counting!** Thanks to everyone who tried SoloPup Memory and shared feedback. npm recorded [5,141 downloads](https://api.npmjs.org/downloads/point/2026-10-30:2026-11-29/solopup-memory) from October 30 through November 29, 2026 (UTC). Downloads are not unique users. If the plugin helped you, [give it a star on GitHub ⭐](https://github.com/OakcoderX/solopup-memory#readme) so more DSH users can find it.
 
-## What changed in 0.29
+## Historical: what changed in 0.29
 
 - **Short-lived notes stay separate from durable decisions.** By default, notes more than seven local calendar days old are left out of recent context. The plugin attempts to prune old files when it next records an eligible note in that workspace, not on a timer while the workspace is idle.
 - **Recognized background events stay out of those notes.** Scheduled activity and external events are filtered so they don't look like instructions you gave in chat.
 - **Search handles natural wording better.** 0.29 adds native Chinese word segmentation, bilingual concept aliases, and a freshness signal. These help retrieval; they do not guarantee perfect recall.
 
-### What we actually tested
+### What we tested in 0.29
 
 On native macOS DSH **0.2.2-rc.3**, an isolated desktop profile passed **46/46** withdrawal and workspace-scope checks. Three live DeepSeek Flash companion scenarios passed **3/3** on the exact 0.29.0 archive, using 14 model requests. The separate upgrade and rollback checks used real archives with a deterministic mock provider. The Bilibili and Dafeiyu plugin coexistence checks for startup used an isolated configuration boot, not a live Bilibili session. Full native Super Agent was not retested. [Read the versioned acceptance record](https://github.com/OakcoderX/solopup-memory/blob/v0.29.0/release-evidence/0.29.0.json).
 

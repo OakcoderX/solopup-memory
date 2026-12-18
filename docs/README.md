@@ -20,11 +20,13 @@ SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。
 
 **🎉 npm 下载突破 5,000 次！** 谢谢每一位试用和反馈的朋友。SoloPup Memory 在 2026 年 10 月 30 日至 11 月 29 日（UTC）获得了 [5,141 次 npm 下载](https://api.npmjs.org/downloads/point/2026-10-30:2026-11-29/solopup-memory)。这是下载次数，不是独立用户数。如果它帮到你，欢迎在 [GitHub 点个 Star ⭐](https://github.com/OakcoderX/solopup-memory#readme)，让更多 DSH 用户找到它。
 
-## 养大肥鱼与手机端先看这里：SoloPup Memory 0.30.0
+## 养大肥鱼与手机端先看这里：SoloPup Memory 0.32.0
 
-0.30.0 主打零配置无感长记忆。它为 DeepSeek Harness（DSH）提供三层随手闲聊路由、4 字起记日记与周报归档、默认开启的无感自动做梦、面向 `4.1flash` 的跨会话检索，以及只读生态桥（“串门抄笔记 / 记忆镜像”）。**同一 profile 里不要与 `dsh-fish-memory` 同时启用。**
+0.32.0 可以按当前工作区应用仍生效的约定和独立例外，追溯原话，并复核写进交付物的内容。现支持 DSH 0.3.0-rc.1／rc.2。macOS 桌面使用 DeepSeek Flash 1214 完成真实模型验收；DSH Go Android 模拟器已测导入、工具加载和冷启动，真机请来招测。**不要在同一 profile 启用另一个占用 `memory` 槽位的插件。**
 
-**稳定版安装：0.30.0。** [快速上手](guides/quickstart.md) · [DSH Go 手机端说明与反馈](guides/dsh-go.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.30.0)。复现时请固定版本。
+[0.32 新版解读与手机招测](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.html)
+
+**稳定版安装：0.32.0。** [快速上手](guides/quickstart.md) · [DSH Go 手机端说明与反馈](guides/dsh-go.md) · [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.32.0)。复现时请固定版本。
 
 - **养鱼小记不是长期约定**：[读文章](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [养鱼自测](guides/dsh-fish-memory.md)
 - **DSH 原生工程全景**：[读文章](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)
@@ -106,4 +108,4 @@ SoloPup Memory 是 DeepSeek Harness 的文字记忆插件，采用 MIT 许可。
 
 **Agent 与上下文工程目录:** [Awesome Agent Infrastructure](https://github.com/backblaze-labs/awesome-agent-infrastructure/blob/main/README.md#L86) · [Awesome Context Engineering](https://github.com/yzfly/awesome-context-engineering/blob/main/README.md#L458) · [Collective AI Tools](https://github.com/hanishrao/collective-ai-tools/blob/main/README.md#L553) · [Awesome AI Coding Tools](https://github.com/launchapp-dev/awesome-ai-coding-tools#prompt--context-engineering) · [Awesome AI Agents](https://github.com/Jenqyang/Awesome-AI-Agents/blob/main/README.md#L304)
 
-这些是收录记录，不代表认证、独立测试或推荐。徽章里显示的分数或票数是目录自己的指标，不是产品实测。部分条目仍描述早期公测版；安装请以[当前快速上手](guides/quickstart.md)和 [0.30.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)为准。
+这些是收录记录，不代表认证、独立测试或推荐。徽章里显示的分数或票数是目录自己的指标，不是产品实测。部分条目仍描述早期公测版；安装请以[当前快速上手](guides/quickstart.md)和 [0.32.0 稳定版](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0)为准。

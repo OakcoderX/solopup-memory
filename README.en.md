@@ -3,7 +3,7 @@
 
 [English site](https://oakcoderx.github.io/solopup-memory/en/) · [中文官网](https://oakcoderx.github.io/solopup-memory/)
 
-[Get 0.32.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [DSH Go mobile guide & feedback](docs/guides/dsh-go.md) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [0.32.0 release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0)
+[Get 0.32.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [DSH Go mobile guide & feedback](docs/guides/dsh-go.md) · [What's new in 0.32 and DSH Go testing](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html) · [Read the 0.29 engineering overview](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.en.html) · [Three-minute companion guide](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html) · [0.32.0 release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0)
 
 **Help DSH remember your preferences and project decisions, so you have less to repeat next time.**
 

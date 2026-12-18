@@ -13,7 +13,7 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 **历史复现版：0.29.0。** [GitHub 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [npm 精确版本](https://www.npmjs.com/package/solopup-memory/v/0.29.0)。复现本文请固定这个版本。
 
-**新安装请用稳定版 0.30.0。** [快速上手](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [npm 0.30.0](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [GitHub Release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)。
+**新安装请用稳定版 0.32.0。** [快速上手](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [npm 0.32.0](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [GitHub Release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0)。 · [0.32 新版解读与手机招测](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.html)
 
 你可以让鱼自己逛 B 站，但它转一圈回来，不该把后台通知当成你今天交代的事。你随口说「今天在挑片」，和你明确说「这个项目以后只挑十分钟以内的片」，也不是同一回事。
 

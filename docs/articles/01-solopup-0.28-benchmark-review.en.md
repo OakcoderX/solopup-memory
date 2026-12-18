@@ -9,6 +9,8 @@ alternate_en: /articles/01-solopup-0.28-benchmark-review.en.html
 
 [中文版](./01-solopup-0.28-benchmark-review.md) · [Docs Home](https://oakcoderx.github.io/solopup-memory/en/)
 
+**Current stable release: 0.32.0.** [What's new in 0.32 and DSH Go testing](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html). The examples and measurements below retain their original versions.
+
 # SoloPup Memory 0.28 Engineering Review & Benchmark Report: Architecture, Claude Code Comparison, and an Open Call for Help
 
 ![Multi-source reconciliation editorial cut-out illustration](./assets/cutout-multi-source-recon.png)

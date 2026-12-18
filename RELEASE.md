@@ -1,4 +1,6 @@
-# SoloPup Memory 0.30.0
+# SoloPup Memory 0.30.0（历史发行说明）
+
+**当前稳定版为 0.32.0。** [正式发版与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [0.32 新版解读](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.html) · [English](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html)。下文保留 0.30.0 的原始发布范围。
 
 0.30.0 是 SoloPup Memory 的正式稳定版，通过 npm 的 `latest` 渠道发行，主打**「零配置无感长记忆」**，面向编程工作区、日常随手闲聊、DSH「养大肥鱼」以及 [DSH Go 手机端](docs/guides/dsh-go.md)（远程 100% 兼容，安卓本地 PRoot 架构静态兼容、欢迎真机反馈），保持 **0 第三方 npm 依赖**。
 

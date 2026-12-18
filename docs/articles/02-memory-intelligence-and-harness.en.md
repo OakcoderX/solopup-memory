@@ -9,6 +9,8 @@ alternate_en: /articles/02-memory-intelligence-and-harness.en.html
 
 [中文版](./02-memory-intelligence-and-harness.md) · [Docs Home](https://oakcoderx.github.io/solopup-memory/en/)
 
+**Current stable release: 0.32.0.** [What's new in 0.32 and DSH Go testing](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html). The examples and measurements below retain their original versions.
+
 # What Is Memory? Why Memory and Intelligence Are Two Sides of the Same Coin — Reflections on DSH Memory & Agent Harnesses
 
 ![Brain and notebook editorial cut-out illustration](./assets/cutout-brain-notebook.png)

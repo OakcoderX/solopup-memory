@@ -9,6 +9,8 @@ alternate_en: /articles/01-solopup-0.28-benchmark-review.en.html
 
 [English Version](./01-solopup-0.28-benchmark-review.en.md) · [插件首页](../README.md)
 
+**当前稳定版为 0.32.0。** [0.32 新版解读与手机招测](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.html)。下文的案例与数据均保留原测试版本。
+
 # SoloPup Memory 0.28 开发复盘与公开测试报告：架构剖析、Claude Code 对比，以及邀请社区一起解决的问题
 
 ![多来源核对与工作记忆剪纸风插图](./assets/cutout-multi-source-recon.png)

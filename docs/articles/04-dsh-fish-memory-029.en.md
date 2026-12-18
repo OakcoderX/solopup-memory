@@ -13,7 +13,7 @@ alternate_en: /articles/04-dsh-fish-memory-029.en.html
 
 **Historical reproduction version: 0.29.0.** [GitHub release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0) · [Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.29.0). Pin this version to reproduce the steps below.
 
-**For a new install, use stable 0.30.0.** [Quickstart](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [npm 0.30.0](https://www.npmjs.com/package/solopup-memory/v/0.30.0) · [GitHub Release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0).
+**For a new install, use stable 0.32.0.** [Quickstart](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/quickstart.md) · [npm 0.32.0](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [GitHub Release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0). · [What's new in 0.32 and DSH Go testing](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html)
 
 Your fish can browse on its own. Its scheduled activity should not become something you told it to do. A passing “I’m picking films today” should not replace a project rule you explicitly changed.
 

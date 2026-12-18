@@ -1,22 +1,26 @@
 # SoloPup Memory
 
-> MIT-licensed source-linked project memory for native DeepSeek Harness (DSH) text chats. The current stable release is 0.30.0. The earlier 0.29.0-beta.2 is a preview. Registry tags can change; verify them on npm.
+> MIT-licensed source-linked project memory for native DeepSeek Harness (DSH) text chats. Current stable release: 0.32.0. It preserves current workspace rules, independent exceptions and source attribution, with delivery checks. Supports DSH 0.3.0-rc.1 and rc.2; Node.js ≥24.9.
 
 SoloPup keeps current project decisions, original wording, scope, revisions and exceptions. The 0.29 release separates seven-day workspace notes from durable decisions, skips recognized background or external events, and improves lexical recall with native Chinese segmentation. It is not a desktop pet, does not merge QQ/Bilibili memory, and cannot share a DSH profile with dsh-fish-memory. Correct retrieval does not guarantee a correct saved file.
 
 ## Start here
+
+- [What's new in 0.32 and DSH Go testing](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html)
+- [0.32 新版解读与手机招测](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.html)
+- [macOS desktop acceptance (DeepSeek Flash 1214, 57 live calls)](https://github.com/OakcoderX/solopup-memory/blob/v0.32.0/release-evidence/0.32.0.json)
 - [English homepage](https://oakcoderx.github.io/solopup-memory/en/)
 - [简体中文首页](https://oakcoderx.github.io/solopup-memory/)
-- [Package, exact stable version](https://www.npmjs.com/package/solopup-memory/v/0.30.0)
-- [Stable release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0)
-- [Package, exact preview](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)
-- [Preview release and archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
+- [Package, exact stable version](https://www.npmjs.com/package/solopup-memory/v/0.32.0)
+- [Stable release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0)
+- [Historical package, exact preview](https://www.npmjs.com/package/solopup-memory/v/0.29.0-beta.2)
+- [Historical preview release and archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
 - [Registry tags](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)
 - [English documentation](https://oakcoderx.github.io/solopup-memory/guides/index.en.html)
 - [中文使用文档](https://oakcoderx.github.io/solopup-memory/guides/)
 - [DSH quick start (English)](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
 - [DSH 快速上手（中文）](https://oakcoderx.github.io/solopup-memory/guides/quickstart.html)
-- [DSH Go 0.30.0 test guide / 中文与 English](https://oakcoderx.github.io/solopup-memory/guides/dsh-go.html): install on the connected DSH host in remote mode; Android on-device import and recall are not yet verified.
+- [DSH Go 0.32.0 test guide / 中文与 English](https://oakcoderx.github.io/solopup-memory/guides/dsh-go.html): install on the connected DSH host in remote mode; DSH Go 1.9.2 / Android 13 ARM64 emulator verified archive import, tool loading and cold start; physical devices, background behavior and mobile live-model delivery remain unverified.
 - [养鱼三分钟自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
 - [Three-minute companion trial](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.en.html)
 - [0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html)

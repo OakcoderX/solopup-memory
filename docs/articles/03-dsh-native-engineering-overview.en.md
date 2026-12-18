@@ -7,7 +7,9 @@ alternate_zh: /articles/03-dsh-native-engineering-overview.html
 alternate_en: /articles/03-dsh-native-engineering-overview.en.html
 ---
 
-[中文版](./03-dsh-native-engineering-overview.md) · [Plugin Home](https://oakcoderx.github.io/solopup-memory/en/) · [Get stable 0.29.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [0.28 Review & Claude Code Comparison](./01-solopup-0.28-benchmark-review.en.md)
+[中文版](./03-dsh-native-engineering-overview.md) · [Plugin Home](https://oakcoderx.github.io/solopup-memory/en/) · [Get historical 0.29.0 on npm](https://www.npmjs.com/package/solopup-memory/v/0.29.0) · [0.28 Review & Claude Code Comparison](./01-solopup-0.28-benchmark-review.en.md)
+
+**Current stable release: 0.32.0.** [What's new in 0.32 and DSH Go testing](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html). The examples and measurements below retain their original versions.
 
 # SoloPup Memory 0.29: DSH-Native Engineering Positioning & GitHub Comparison
 

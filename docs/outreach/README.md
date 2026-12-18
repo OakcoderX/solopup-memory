@@ -4,6 +4,8 @@
 
 [精确 npm 版本 / Pinned npm version](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [GitHub 发行与校验 / Release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [DSH Go 双语教程 / Bilingual DSH Go guide](../guides/dsh-go.md) · [真机招测 / Device testing](https://github.com/OakcoderX/solopup-memory/issues/12)
 
+[中文版发布文章](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.html) · [English release article](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.en.html)
+
 **中文短稿。** 新会话能不能按你最后改口的约定办，还能说出依据？SoloPup Memory 0.32.0 为 DSH 保留可追溯原话的现行项目约定、独立例外和交付复核。撤回以后，受管搜索和会话接续会隐藏相关原话，不等于擦除磁盘上的原件。支持 DSH 0.3.0-rc.1 / rc.2。
 
 **English short copy.** Can a fresh DSH chat follow your revised project rule and point to the original message? SoloPup Memory 0.32.0 keeps current agreements and independent exceptions scoped to the right workspace, with source attribution and delivery checks. Source withdrawal hides affected quotes from managed search and handover; it does not erase original files. Supports DSH 0.3.0-rc.1 and rc.2.

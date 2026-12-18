@@ -3,7 +3,7 @@
 
 [中文官网](https://oakcoderx.github.io/solopup-memory/) · [English site](https://oakcoderx.github.io/solopup-memory/en/)
 
-[0.32.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [DSH Go 手机端说明与反馈](docs/guides/dsh-go.md) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [0.32.0 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0)
+[0.32.0 安装包](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [DSH Go 手机端说明与反馈](docs/guides/dsh-go.md) · [0.32 新版解读与手机招测](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.html) · [在线读 0.29 工程全景](https://oakcoderx.github.io/solopup-memory/articles/03-dsh-native-engineering-overview.html) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html) · [0.32.0 发行包与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0)
 
 **让 DSH 记住你的工作偏好和项目约定，下次继续时少一些重复交代。**
 

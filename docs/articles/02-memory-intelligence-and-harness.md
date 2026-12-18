@@ -9,6 +9,8 @@ alternate_en: /articles/02-memory-intelligence-and-harness.en.html
 
 [English Version](./02-memory-intelligence-and-harness.en.md) · [插件首页](../README.md)
 
+**当前稳定版为 0.32.0。** [0.32 新版解读与手机招测](https://oakcoderx.github.io/solopup-memory/articles/05-solopup-032-dsh-go.html)。下文的案例与数据均保留原测试版本。
+
 # 什么是记忆？为什么它和智力一体两面——关于 DSH 记忆与 Harness 的一些思考
 
 ![人脑记忆与笔记本剪纸风插图](./assets/cutout-brain-notebook.png)
