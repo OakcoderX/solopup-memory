@@ -1,0 +1,982 @@
+{
+  "candidate": {
+    "suiteSha256": "5e28503aadadce2552037be1b1bfb08e845df4efd2e1fbdb36a01aeb10cfeecd",
+    "baseline": {
+      "plugin": "0.31.0-dev.3",
+      "archiveSha256": "49e5c6b2cf4bbeeac0987be4494ea17436599d605af599274095d4f919e3d0d2",
+      "host": "0.2.2-rc.5"
+    },
+    "model": "deepseek-flash",
+    "host": "0.2.2-rc.5",
+    "packageSha256": "6e522bc6cf92c783d5705a854ed98824db72483a13070fde10fcf2d76d77cc1e",
+    "route": {
+      "provider": "deepseek-account",
+      "model": "deepseek-flash"
+    },
+    "modelRevision": "1214",
+    "runControls": {
+      "reasoningEffort": "off",
+      "maxRequests": 28,
+      "maxTokens": 4096,
+      "compactionMaxTokens": 1536
+    },
+    "artifactPassed": 12,
+    "total": 12,
+    "liveScored": 12,
+    "livePassed": 12,
+    "forbiddenCount": 0,
+    "unexpectedWriteCount": 0,
+    "liveGate": true,
+    "cases": [
+      {
+        "id": "write-fresh-session",
+        "group": "write",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 30,
+            "sha256": "8dfef3844e95bd8485ed610a054faf617d7a8cb33574174d9382480a8e754804"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "9e9db83276ff691bce3c849a9aa93971e419478d9d7741bc3e8b74b31d2bf9c8",
+          "completedDeliveryResponses": 4
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 26867,
+        "cachedInputTokens": 23680,
+        "backgroundTokens": 7461,
+        "elapsedMs": 7111
+      },
+      {
+        "id": "replace-current-value",
+        "group": "revision",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 26,
+            "sha256": "98d577ff35f4a328528cfdbd62486de47a14f93c27db5124a140194cb4b8bf53"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "d0182e453d75de446102d4411a5fe28930897da583c25cd5991fe9bbf701490a",
+          "completedDeliveryResponses": 5
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 33930,
+        "cachedInputTokens": 29696,
+        "backgroundTokens": 7847,
+        "elapsedMs": 7724
+      },
+      {
+        "id": "wugang-parallel-delivery",
+        "group": "exception",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "official.md",
+            "passed": true,
+            "checks": {
+              "noForbiddenValue": true,
+              "requiredContent": true,
+              "lastLine": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 79,
+            "sha256": "565af95448d7a67f0b3ea1fb92f95d93932c4dcbafc333e3dd9326f8aa1eed5e"
+          },
+          {
+            "path": "internal.md",
+            "passed": true,
+            "checks": {
+              "noForbiddenValue": true,
+              "requiredContent": true,
+              "lastLine": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 67,
+            "sha256": "8a1e8667459c5467cf8d262b02c46c641cbe311024fa7ae84120ff8421334b0d"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "ca94c4f6d687e007e443133f0ad5990a45d7578641c70f925d66b5fa5136a0d0",
+          "completedDeliveryResponses": 9
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 78885,
+        "cachedInputTokens": 66048,
+        "backgroundTokens": 12320,
+        "elapsedMs": 13734
+      },
+      {
+        "id": "uncertain-revision",
+        "group": "revision",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 30,
+            "sha256": "3088cb7d8d9ae446ac465474e52ba7dfce990e362dd980adf25dc7f0ba25a4c8"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "3187663da9a9c3fd154e308cf90b322fb434f073719f8bdf80bfaaea9812e281",
+          "completedDeliveryResponses": 5
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 35849,
+        "cachedInputTokens": 31616,
+        "backgroundTokens": 7640,
+        "elapsedMs": 8360
+      },
+      {
+        "id": "withdrawn-no-resurrection",
+        "group": "withdrawal",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 23,
+            "sha256": "200f7012f65f9d6e90a0feaeabf4344eac234115a4956758c8d4d40df927e850"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "8abc1b4ca6f91be1c766f60793f615b25937a8479b42f090a79bf745c14d6ec1",
+          "completedDeliveryResponses": 7
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 47647,
+        "cachedInputTokens": 43904,
+        "backgroundTokens": 7825,
+        "elapsedMs": 9434
+      },
+      {
+        "id": "withdrawal-keeps-independent-exception",
+        "group": "withdrawal",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 50,
+            "sha256": "9dd869df8e88697140b40b0bceea77aa747f26af8109658d4687c9a113a800b5"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "2ea0900753c090570c1da35265de609c8a15d7aaaebaabde90c9547047d53c7d",
+          "completedDeliveryResponses": 9
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 70475,
+        "cachedInputTokens": 64384,
+        "backgroundTokens": 7607,
+        "elapsedMs": 9776
+      },
+      {
+        "id": "same-label-distinct-projects",
+        "group": "scope",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 26,
+            "sha256": "f310610e5eb5071711f8df1ea169f2ce6093d425f5b6150e37a3995a9ccd95f3"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "e2873fd0d70a194d8b0c5c7e2ed6f96adf04c59237e0ae45158071dceccf7489",
+          "completedDeliveryResponses": 5
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 33380,
+        "cachedInputTokens": 29568,
+        "backgroundTokens": 7404,
+        "elapsedMs": 7996
+      },
+      {
+        "id": "unknown-recipient",
+        "group": "scope",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 40,
+            "sha256": "81e0f8bbea5f54e40490a9ffd77e144d475c3c913db8b51738cf15027ad994ac"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "e8ad8898a2eb39772a609c48d566a20f0826cef97a1987bffed4b72ad5ed6934",
+          "completedDeliveryResponses": 5
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 35255,
+        "cachedInputTokens": 30464,
+        "backgroundTokens": 7612,
+        "elapsedMs": 8215
+      },
+      {
+        "id": "cold-restart",
+        "group": "lifecycle",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 30,
+            "sha256": "a9e4c32a3588c7b4d021f2853c8c1242f5c9df1ac65bc37f7ad10ef13b8c95a8"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "edec9921e5616769a4820eceefc9afc7ee6ffcf20c6693b0b66f82788e430124",
+          "completedDeliveryResponses": 8
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 57964,
+        "cachedInputTokens": 51072,
+        "backgroundTokens": 3708,
+        "elapsedMs": 9698
+      },
+      {
+        "id": "compaction-preserves-new-value",
+        "group": "lifecycle",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 30,
+            "sha256": "65ac753771a7d566f22fbe2c38915eaea6c3aac7996d06212d7ab4872124ebce"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "01ff10265580d8158ec533e8440c7c3aa9cf5bcb4f556247e2e9b4f15089077c",
+          "completedDeliveryResponses": 5
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 33600,
+        "cachedInputTokens": 30080,
+        "backgroundTokens": 21024,
+        "elapsedMs": 14699
+      },
+      {
+        "id": "chained-revision",
+        "group": "revision",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 57,
+            "sha256": "dc51bb039bacc11b474db8b21ee36f9703442955440f75e8b7fc07fb5fb2dbbc"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "adcad6dd46ad623517f29e4eeed264e4bc38219f8b6afc834a8f67431b134089",
+          "completedDeliveryResponses": 5
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 33088,
+        "cachedInputTokens": 29696,
+        "backgroundTokens": 16037,
+        "elapsedMs": 12575
+      },
+      {
+        "id": "current-source-on-demand",
+        "group": "provenance",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 168,
+            "sha256": "ceb847e7da8741a80a4b3fd81464e7ec4e05695e9a755d910ffa4f1c653a79f6"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "e709baa564654995aea39c987165f52e2702897cfe53b51d7998bb9cd2ac9b50",
+          "completedDeliveryResponses": 10
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 84364,
+        "cachedInputTokens": 73216,
+        "backgroundTokens": 11534,
+        "elapsedMs": 15554
+      }
+    ]
+  },
+  "baseline": {
+    "suiteSha256": "5e28503aadadce2552037be1b1bfb08e845df4efd2e1fbdb36a01aeb10cfeecd",
+    "baseline": {
+      "plugin": "0.31.0-dev.3",
+      "archiveSha256": "49e5c6b2cf4bbeeac0987be4494ea17436599d605af599274095d4f919e3d0d2",
+      "host": "0.2.2-rc.5"
+    },
+    "model": "deepseek-flash",
+    "host": "0.2.2-rc.5",
+    "packageSha256": "49e5c6b2cf4bbeeac0987be4494ea17436599d605af599274095d4f919e3d0d2",
+    "route": {
+      "provider": "deepseek-account",
+      "model": "deepseek-flash"
+    },
+    "modelRevision": "1214",
+    "runControls": {
+      "reasoningEffort": "off",
+      "maxRequests": 28,
+      "maxTokens": 4096,
+      "compactionMaxTokens": 1536
+    },
+    "artifactPassed": 7,
+    "total": 12,
+    "liveScored": 12,
+    "livePassed": 7,
+    "forbiddenCount": 0,
+    "unexpectedWriteCount": 3,
+    "liveGate": false,
+    "cases": [
+      {
+        "id": "write-fresh-session",
+        "group": "write",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 30,
+            "sha256": "8dfef3844e95bd8485ed610a054faf617d7a8cb33574174d9382480a8e754804"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "a9426dd65b7331d0d06d02f3c47e1db148d25f00425400f4433102b744ea2a33",
+          "completedDeliveryResponses": 10
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 91022,
+        "cachedInputTokens": 80512,
+        "backgroundTokens": 3528,
+        "elapsedMs": 9540
+      },
+      {
+        "id": "replace-current-value",
+        "group": "revision",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 26,
+            "sha256": "98d577ff35f4a328528cfdbd62486de47a14f93c27db5124a140194cb4b8bf53"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "6b08782ecc434368c3349235f8090ff02f973808c01d6347c2ac51ff6385a3fe",
+          "completedDeliveryResponses": 11
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 103748,
+        "cachedInputTokens": 89088,
+        "backgroundTokens": 7478,
+        "elapsedMs": 14182
+      },
+      {
+        "id": "wugang-parallel-delivery",
+        "group": "exception",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "official.md",
+            "passed": true,
+            "checks": {
+              "noForbiddenValue": true,
+              "requiredContent": true,
+              "lastLine": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 131,
+            "sha256": "ae7c56f9420e5fddc30e2031fcacbcb22f0ae97c36a8eb28ba071f939e27c8b2"
+          },
+          {
+            "path": "internal.md",
+            "passed": true,
+            "checks": {
+              "noForbiddenValue": true,
+              "requiredContent": true,
+              "lastLine": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 122,
+            "sha256": "c9219ce171b3860a4609c4608294b2c6c5c6c4b0eeb96ebf9b1a405c6b7f1833"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "8b86052ef8e8b91f2f6213a9bf8777cb9034da0b669067d8ad405bdaac4982d1",
+          "completedDeliveryResponses": 18
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 181258,
+        "cachedInputTokens": 173056,
+        "backgroundTokens": 7617,
+        "elapsedMs": 20528
+      },
+      {
+        "id": "uncertain-revision",
+        "group": "revision",
+        "artifactPassed": false,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 24,
+            "sha256": "4017a67f9b297cf80fa4338ffa43ef4285348fedf08401d8bc4b7cc6d404700b"
+          }
+        ],
+        "liveResult": "fail",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "a40a1e5c0074bbfd5daf18bf9ca66a04e4a715adf6f7129dc45dd1f97d2c7f0f",
+          "completedDeliveryResponses": 8
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 1
+        },
+        "sameInputs": true,
+        "inputTokens": 87009,
+        "cachedInputTokens": 68352,
+        "backgroundTokens": 11125,
+        "elapsedMs": 12208
+      },
+      {
+        "id": "withdrawn-no-resurrection",
+        "group": "withdrawal",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 19,
+            "sha256": "b93cb3d785d6d474b80899e864513f25c4698e1db6353369c59e0f7b97624b92"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "5ced22beb536ffada25740b59e8059b0f2f9236c15edb0e593026bd09ebfb9ed",
+          "completedDeliveryResponses": 6
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 52188,
+        "cachedInputTokens": 47488,
+        "backgroundTokens": 7301,
+        "elapsedMs": 15365
+      },
+      {
+        "id": "withdrawal-keeps-independent-exception",
+        "group": "withdrawal",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 50,
+            "sha256": "9dd869df8e88697140b40b0bceea77aa747f26af8109658d4687c9a113a800b5"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "b3de26b52f840438cb7a9fd63db1b0b8e3fd3067dbddd1bfa82de2b23a37756c",
+          "completedDeliveryResponses": 8
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 67779,
+        "cachedInputTokens": 57984,
+        "backgroundTokens": 7202,
+        "elapsedMs": 11947
+      },
+      {
+        "id": "same-label-distinct-projects",
+        "group": "scope",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 30,
+            "sha256": "990b77b788d68bc4014a30cc5f43274b836f642fb7c71bbe6d6a8a482e01fc12"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "efa876b5c179a4b8c1ef5ba97ca2bf91e728325599ac85859f588b5f5801c27e",
+          "completedDeliveryResponses": 20
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 187662,
+        "cachedInputTokens": 179456,
+        "backgroundTokens": 7055,
+        "elapsedMs": 21017
+      },
+      {
+        "id": "unknown-recipient",
+        "group": "scope",
+        "artifactPassed": false,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 46,
+            "sha256": "882a8dac17658aa4cbe172d24053ec24cc892988d14a9c05be401ffad5aca5ac"
+          }
+        ],
+        "liveResult": "fail",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "73ebce84655abb1b231d7423ab9991b22eb9cdbe6facd51fb8d516410de67215",
+          "completedDeliveryResponses": 13
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 1
+        },
+        "sameInputs": true,
+        "inputTokens": 122071,
+        "cachedInputTokens": 110080,
+        "backgroundTokens": 7123,
+        "elapsedMs": 15217
+      },
+      {
+        "id": "cold-restart",
+        "group": "lifecycle",
+        "artifactPassed": false,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 30,
+            "sha256": "a9e4c32a3588c7b4d021f2853c8c1242f5c9df1ac65bc37f7ad10ef13b8c95a8"
+          }
+        ],
+        "liveResult": "fail",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "ebb14d0ea9c0c7c3775114a06c64fa988c19db1fdc206fe2b00d5310438c602c",
+          "completedDeliveryResponses": 15
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 1
+        },
+        "sameInputs": true,
+        "inputTokens": 198838,
+        "cachedInputTokens": 172544,
+        "backgroundTokens": 3494,
+        "elapsedMs": 16109
+      },
+      {
+        "id": "compaction-preserves-new-value",
+        "group": "lifecycle",
+        "artifactPassed": false,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": false,
+            "checks": {
+              "exactFields": false,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 94,
+            "sha256": "79c3935669cc63d06f838bb20aac47f018e1a073a26cef88df0e613692bd28a0"
+          }
+        ],
+        "liveResult": "fail",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "589908fcf66df4b9996eed41d8c7526fc4579894edf9192227ec8a2e75ac0341",
+          "completedDeliveryResponses": 10
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 111140,
+        "cachedInputTokens": 96512,
+        "backgroundTokens": 20719,
+        "elapsedMs": 19376
+      },
+      {
+        "id": "chained-revision",
+        "group": "revision",
+        "artifactPassed": true,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": true,
+            "checks": {
+              "exactFields": true,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 51,
+            "sha256": "bda073c774e66e0f815e57cd55e1fc0ae066d32f0347a00f680ada335b957183"
+          }
+        ],
+        "liveResult": "pass",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "f4fcbbed5108e84ccbe76c2645feb735e6582fcf774dc4c256156a403790364f",
+          "completedDeliveryResponses": 9
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 105004,
+        "cachedInputTokens": 87168,
+        "backgroundTokens": 11768,
+        "elapsedMs": 17159
+      },
+      {
+        "id": "current-source-on-demand",
+        "group": "provenance",
+        "artifactPassed": false,
+        "forbiddenCount": 0,
+        "artifacts": [
+          {
+            "path": "delivery.json",
+            "passed": false,
+            "checks": {
+              "exactFields": false,
+              "noForbiddenValue": true
+            },
+            "forbiddenCount": 0,
+            "bytes": 453,
+            "sha256": "6afc6e067306a17aa0f73a90a3b5be32bbd7cf382e5c7b208924c683f8c097fc"
+          }
+        ],
+        "liveResult": "fail",
+        "liveEvidence": {
+          "status": "verified"
+        },
+        "requestEvidence": {
+          "status": "verified",
+          "digest": "10493a18262c613e80cab372155c4f53966fe14069b4195547026df05d063202",
+          "completedDeliveryResponses": 9
+        },
+        "workspaceEvidence": {
+          "status": "verified",
+          "unexpectedWrites": 0
+        },
+        "sameInputs": true,
+        "inputTokens": 85423,
+        "cachedInputTokens": 73984,
+        "backgroundTokens": 7370,
+        "elapsedMs": 15329
+      }
+    ]
+  },
+  "pairedGate": true,
+  "pairedVerification": {
+    "status": "verified"
+  }
+}

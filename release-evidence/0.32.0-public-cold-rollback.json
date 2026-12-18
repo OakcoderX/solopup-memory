@@ -1,0 +1,77 @@
+{
+  "hostVersion": "0.2.2-rc.5",
+  "officialDSH": true,
+  "realModel": false,
+  "paidRequests": 0,
+  "separateNativeProcesses": true,
+  "candidateSha256": "6e522bc6cf92c783d5705a854ed98824db72483a13070fde10fcf2d76d77cc1e",
+  "baselineSha256": "48e4ec84c9e933547071b10b42b3484f885cfc8020f9db23ed04b0906e4ebda8",
+  "passed": true,
+  "runs": {
+    "graceful": {
+      "seed": {
+        "phase": "seed",
+        "exitMode": "graceful",
+        "passed": true,
+        "loadedVersion": "0.32.0",
+        "withdrawalPersisted": true,
+        "rawCanonicalBeforeExit": 2
+      },
+      "seedExit": {
+        "code": 0,
+        "signal": null
+      },
+      "fallback": {
+        "phase": "fallback",
+        "exitMode": "graceful",
+        "passed": true,
+        "loadedVersion": "0.30.0",
+        "withdrawnRequestCopies": 0,
+        "withdrawnSearchCopies": 0,
+        "retainedInRequest": true,
+        "retainedInSearch": true,
+        "ownerPreserved": true,
+        "foreignPreserved": true,
+        "rawCanonicalAfterReopen": 2
+      },
+      "fallbackExit": {
+        "code": 0,
+        "signal": null
+      }
+    },
+    "sigkill": {
+      "seed": {
+        "phase": "seed",
+        "exitMode": "sigkill",
+        "passed": true,
+        "loadedVersion": "0.32.0",
+        "withdrawalPersisted": true,
+        "rawCanonicalBeforeExit": 2,
+        "frozenBeforeKill": true,
+        "adapterReachedAfterWithdrawal": false
+      },
+      "seedExit": {
+        "code": null,
+        "signal": "SIGKILL"
+      },
+      "fallback": {
+        "phase": "fallback",
+        "exitMode": "sigkill",
+        "passed": true,
+        "loadedVersion": "0.30.0",
+        "withdrawnRequestCopies": 0,
+        "withdrawnSearchCopies": 0,
+        "retainedInRequest": true,
+        "retainedInSearch": true,
+        "ownerPreserved": true,
+        "foreignPreserved": true,
+        "rawCanonicalAfterReopen": 2
+      },
+      "fallbackExit": {
+        "code": 0,
+        "signal": null
+      }
+    }
+  },
+  "candidateVersion": "0.32.0"
+}

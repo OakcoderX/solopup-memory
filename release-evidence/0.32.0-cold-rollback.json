@@ -1,0 +1,50 @@
+{
+  "hostVersion": "0.2.2-rc.5",
+  "baselineSha256": "79fd307b6efaca8672ea3db2a054b54b44a8d5a91b1dde6a34454145df3c8049",
+  "candidateSha256": "6e522bc6cf92c783d5705a854ed98824db72483a13070fde10fcf2d76d77cc1e",
+  "officialDSH": true,
+  "realModel": false,
+  "paidRequests": 0,
+  "separateNativeProcesses": true,
+  "passed": true,
+  "seed": {
+    "phase": "seed",
+    "passed": true,
+    "lifecycle": {
+      "clearedBeforeAdapter": false,
+      "rawOwnedRetained": true,
+      "retainedContextMarker": true,
+      "completedAdapterSawOwned": true
+    },
+    "unclean": {
+      "activeBeforeHookClear": 1,
+      "rawOwnedBeforeClear": 1,
+      "alreadyFrozen": true,
+      "adapterReached": false
+    }
+  },
+  "seedSignal": "SIGKILL",
+  "fallback": {
+    "phase": "fallback",
+    "lifecycle": {
+      "completed-owned-context-proof": {
+        "before": {
+          "active": 1,
+          "raw": 1
+        },
+        "visible": 0,
+        "rawCanonicalRemains": 1
+      },
+      "unclean-owned-context-proof": {
+        "before": {
+          "active": 1,
+          "raw": 1
+        },
+        "visible": 0,
+        "rawCanonicalRemains": 1
+      }
+    },
+    "passed": true
+  },
+  "fallbackSignal": null
+}
