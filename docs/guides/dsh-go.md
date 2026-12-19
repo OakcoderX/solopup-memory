@@ -39,6 +39,7 @@ DSH Go 1.9.2、本地引擎 0.3.0-rc.1 和 Android 13 ARM64 模拟器已完成�
 DSH Go / DSH / SoloPup 版本：
 导入（仅 B）、加载、写入、召回、出处、隔离：各填通过 / 失败 / 未测
 第一个卡住的步骤（可选，不贴日志或私人数据）：
+如额外测试后台复核：当前 Agent 是否为 DSH、测试 profile（用代号）、是否插电、引擎是否重启、首份完成回执在首次解锁前／后／未见、仅报告／已应用：
 ```
 
 ## English
@@ -78,4 +79,5 @@ Mode: A remote / B local Android
 DSH Go / DSH / SoloPup versions:
 Import (B only), load, write, recall, source, isolation: pass / fail / not tested
 First step that did not work (optional, no logs or private data):
+Optional background review: Was the active agent DSH? Record a test-profile alias, charging state, whether the engine restarted, first completed receipt before/after first unlock or none, and report only/applied:
 ```
