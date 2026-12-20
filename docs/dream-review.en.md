@@ -10,17 +10,18 @@ alternate_en: /dream-review.en.html
 
 # Idle memory review
 
-SoloPup can review a selected project when DSH is idle. For example, you originally chose plain text for reports and later changed the format to PDF. By default, the report shows the two source messages and proposes a correction for you to verify.
+SoloPup can review a selected project when DSH is idle. For example, you originally chose plain text for reports and later changed the format to PDF. With the report-only configuration below, the report shows the two source messages and proposes a correction for you to verify.
 
 ## Enable it in ordinary DSH
 
-In 0.30, review and restricted automatic application are enabled by default; set dream.enabled to false to disable review. In a DSH host that supports plugin configuration, edit the `memory` entry in the current profile’s `cordis.patch.yml`. Replace the absolute path, provider and model with your own. Keep an existing `autoCapture` setting under the same `config`.
+In 0.32.0, review and restricted automatic application are enabled by default, but no projects are selected by default. The example below explicitly disables automatic application. In a DSH host that supports plugin configuration, edit the `memory` entry in the current profile’s `cordis.patch.yml`. Replace the absolute path, provider and model with your own. Keep an existing `autoCapture` setting under the same `config`.
 
 ```yaml
 - id: memory
   config:
     dream:
       enabled: true
+      autoApply: false
       projects:
         - /absolute/path/to/project
       provider: your-provider-id
@@ -31,7 +32,7 @@ Defaults: check after 20 minutes of uninterrupted foreground idle time, with at 
 
 ## Apply explicit corrections automatically
 
-Add `autoApply: true` under `dream` and reload to apply eligible corrections across the listed projects. Omit it or use `false` for report-only mode. Set `enabled: false` to turn off review completely.
+For report-only mode, explicitly set `autoApply: false` as shown above. Omitting it inherits the release default (`true`). To apply eligible corrections across the listed projects automatically, set `autoApply: true` and reload. Set `enabled: false` to turn off idle review completely.
 
 Send a separate correction that uniquely identifies a current project value. Quote the full before and after sentences, changing exactly one value and repeating the surrounding scope, conditions and exceptions:
 
