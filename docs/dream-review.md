@@ -10,17 +10,18 @@ alternate_en: /dream-review.en.html
 
 # 闲置记忆复核
 
-SoloPup 可以在 DSH 闲置时复核你选定的项目。比如，你先记了“报告交付用纯文本”，后来明确改成 PDF。默认情况下，下一次复核会把两处原话和修改建议放进报告，供你核对。
+SoloPup 可以在 DSH 闲置时复核你选定的项目。比如，你先记了“报告交付用纯文本”，后来明确改成 PDF。用下方的仅报告配置，复核会把两处原话和修改建议放进报告，供你核对。
 
 ## 用普通 DSH 开启
 
-0.30 默认开启复核和受限自动应用；设置 dream.enabled: false 可关闭。使用支持插件配置的 DSH，在当前 profile 的 `cordis.patch.yml` 中配置 `memory` 行。把示例中的绝对路径和模型标识换成自己的项目与已配置模型。已有 `autoCapture` 设置时，一起保留在同一个 `config` 下。
+0.32.0 默认开启复核和受限自动应用，但不默认选择项目。下方示例显式关闭自动应用，只生成报告。使用支持插件配置的 DSH，在当前 profile 的 `cordis.patch.yml` 中配置 `memory` 行。把示例中的绝对路径和模型标识换成自己的项目与已配置模型。已有 `autoCapture` 设置时，一起保留在同一个 `config` 下。
 
 ```yaml
 - id: memory
   config:
     dream:
       enabled: true
+      autoApply: false
       projects:
         - /absolute/path/to/project
       provider: your-provider-id
@@ -31,7 +32,7 @@ SoloPup 可以在 DSH 闲置时复核你选定的项目。比如，你先记了�
 
 ## 自动应用明确的项目更正
 
-如果希望 SoloPup 在复核时直接应用符合条件的更正，在上面的 `dream` 配置中添加 `autoApply: true`，然后重新加载配置。这个开关对 `projects` 列出的项目同时生效。省略 `autoApply` 或将其设为 `false` 时，复核只生成报告。将 `enabled` 设为 `false` 会关闭复核。
+只生成报告时，请像示例一样显式设置 `autoApply: false`。省略该设置会沿用发行版默认值 `true`。如果希望复核自动应用符合条件的更正，将 `autoApply` 改为 `true` 后重新加载配置；设置对 `projects` 列出的项目同时生效。若要完全关闭闲置复核，设置 `enabled: false`。
 
 自动应用要求你后来明确更改了一个可以唯一定位的项目现行值。单独发送一条更正，引号内分别写现行记忆和改后的完整句子。每条只改一个值，例如模板版本，其余文字、条件和例外照抄原文。
 
