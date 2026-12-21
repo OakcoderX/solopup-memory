@@ -14,7 +14,7 @@ SoloPup Memory 是 DSH 的开源会话记忆插件。下面的虚构案例可检
 dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
-把 `desktop` 换成手机实际连接的测试 profile；重启该 profile，用 `memory_status` 确认加载了 0.32.0。新旧会话应位于同一主机、同一 profile 和同一项目目录。插件不跨主机同步，也不接管 DSH Go 的伙伴小屋。
+把 `desktop` 换成手机实际连接的测试 profile；在该主机和 profile 的已安装插件列表核对版本为 0.32.0，再重启引擎。新旧会话应位于同一主机、同一 profile 和同一项目目录。插件不跨主机同步，也不接管 DSH Go 的伙伴小屋。
 
 macOS 桌面验收回执记录了桌面宿主的测试。手机连远程宿主仍欢迎实机回报。 [桌面验收回执](https://github.com/OakcoderX/solopup-memory/blob/v0.32.0/release-evidence/0.32.0.json)
 
@@ -32,7 +32,7 @@ DSH Go 1.9.2、本地引擎 0.3.0-rc.1 和 Android 13 ARM64 模拟器已完成�
 
 用空白项目，把代号从「纸鲸」明确改成「蓝纸鲸」；等写入确认后，新开会话，检查是否能答出新值并指出原话。换到另一个空白项目，确认不会把「蓝纸鲸」当成那里的约定。请在 [#12](https://github.com/OakcoderX/solopup-memory/issues/12) 标注 A 或 B、版本，以及**导入／加载、写入、召回、出处、隔离**哪些通过、失败或未测。助手只说「记住了」不算写入确认；不用上传真实聊天、记忆库、路径、账号或密钥。
 
-**怎么判断卡在哪一步？** 安装列表有包，不等于引擎已加载；先看 `memory_status` 能否报告 0.32.0。明确请助手记住改名，等到 `memory_write` 返回已记录，而不是仅提出待审建议。再开新会话问：「这个项目的代号是什么？请指出你依据的那句原话。」只答对名字却说不清出处，就把「召回」和「出处」分开记。若前一步没通过，后面的项目填「未测」，不要当成召回失败。
+**怎么判断卡在哪一步？** 安装列表有包，不等于引擎已加载；重启后，在实际使用的 DSH Agent 新会话里查看 `memory_status` 的工具结果，不能只看助手的文字。若提示迁移或不可用，记录为「工具已响应，记忆库未就绪」；结果不显示版本号不是失败。明确请助手记住改名，等到 `memory_write` 返回已记录，而不是仅提出待审建议。再开新会话问：「这个项目的代号是什么？请指出你依据的那句原话。」只答对名字却说不清出处，就把「召回」和「出处」分开记。若前一步没通过，后面的项目填「未测」，不要当成召回失败。
 
 复制这份回报模板到招测帖即可（仍然只用虚构测试）：
 
@@ -56,7 +56,7 @@ Install the plugin on the **DSH host** your phone connects to, not on the phone.
 dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
-Replace `desktop` with the test profile your phone actually connects to. Restart it and check that `memory_status` reports 0.32.0. Use the same host, profile, and project directory across chats. The plugin neither syncs across hosts nor takes over the DSH Go companion room.
+Replace `desktop` with the test profile your phone actually connects to. Check for version 0.32.0 in the installed plugins list on that host and profile, then restart the engine. Use the same host, profile, and project directory across chats. The plugin neither syncs across hosts nor takes over the DSH Go companion room.
 
 The macOS receipt covers the desktop host. Reports from phones connecting to a remote host are welcome. [Desktop acceptance receipt](https://github.com/OakcoderX/solopup-memory/blob/v0.32.0/release-evidence/0.32.0.json)
 
@@ -74,7 +74,7 @@ Do not enable another plugin that uses the `memory` slot (such as `dsh-fish-memo
 
 In a blank project, record “paper whale” as the codename, correct it to “blue paper whale,” and confirm the write. In a new chat, check whether it recalls the correction and cites the original wording. A different blank project should not inherit the codename. Tell us in [#12](https://github.com/OakcoderX/solopup-memory/issues/12) whether you used A or B, your versions, and which of **import/load, write, recall, source, and isolation** passed, failed, or were not tested. An assistant saying it remembered something does not confirm a write. Please do not share personal chats, stored memories, paths, accounts, or secrets.
 
-**Where did the test stop?** An installed package is not proof that the engine loaded it. First check that `memory_status` reports 0.32.0. Explicitly ask the assistant to remember the correction and wait for `memory_write` to report that it was recorded, not just proposed. Then open a new chat and ask: “What is this project’s codename? Which original message supports it?” If the name is right but the source is missing, report recall and attribution separately. If an earlier step fails, mark later steps “not tested,” not “recall failed.”
+**Where did the test stop?** An installed package is not proof that the engine loaded it. After restarting, inspect an actual `memory_status` tool result in a new DSH agent chat, not just the assistant's text. If it reports that migration is required or memory is unavailable, record “tool responded; store not ready.” No version string in the result is not a failure. Explicitly ask the assistant to remember the correction and wait for `memory_write` to report that it was recorded, not just proposed. Then open a new chat and ask: “What is this project’s codename? Which original message supports it?” If the name is right but the source is missing, report recall and attribution separately. If an earlier step fails, mark later steps “not tested,” not “recall failed.”
 
 Copy this report template into the test issue. Please use only the fictional test:
 

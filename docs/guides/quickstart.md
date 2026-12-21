@@ -25,7 +25,7 @@ shasum -a 256 -c SHA256SUMS &&
   dsh plugin --profile desktop add "$PWD/solopup-memory-0.32.0.tgz" --offline --ignore-scripts
 ```
 
-重启对应 profile，运行 `memory_status`，核对已加载的版本。新会话说「记住：本项目使用两空格缩进」，等记忆写入后，再开新会话询问此约定。
+在对应 profile 的已安装插件列表核对版本；重启后运行 `memory_status`，检查工具是否可调用、记忆库是否可用。新会话说「记住：本项目使用两空格缩进」，等记忆写入后，再开新会话询问此约定。
 
 在 DSH 里养大肥鱼？用[换会话与改口自测](dsh-fish-memory.md)检查新称呼、原话来源和项目边界。
 
