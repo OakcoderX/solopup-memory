@@ -138,7 +138,7 @@ dsh plugin --profile desktop add solopup-memory --ignore-scripts
 
 如果 DSH 更新后出现 `memory-context-render-mismatch`，请按[升级指南](docs/guides/quickstart.md)安装当前稳定版、重启 DSH，再回到原对话重试。原来的聊天记录可继续使用。
 
-重启该 profile 的宿主后，用 `memory_status` 确认插件版本与状态。升级旧名 `dsh-memory` 前先完整备份并移除旧插件，不能同时启用两个插件；固定版本、旧库检查和卸载见[安装与卸载](#安装与卸载)。
+先在该 profile 的已安装插件列表核对 SoloPup Memory 的版本。重启宿主后，在 DSH 会话中实际调用 `memory_status`，检查工具是否返回及记忆库是否可用。升级旧名 `dsh-memory` 前先完整备份并移除旧插件，不能同时启用两个插件；固定版本、旧库检查和卸载见[安装与卸载](#安装与卸载)。
 
 ## 原话来源会怎样返回？
 
@@ -237,7 +237,7 @@ dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 
 已安装旧名 `dsh-memory` 时，先完成完整备份、关闭使用该库的宿主，用官方管理器移除旧包，再安装新包；不要同时启用两个记忆插件。新名字继续使用原记忆库和控制格式。
 
-重启该 profile 的宿主后，用 `memory_status` 核查插件版本、全局/项目状态及捕获诊断。已有旧库可能进入需要核对归属或旧撤回策略的状态；按本地预览结果处理，不删除控制文件绕过检查。
+在该 profile 的已安装插件列表核对版本；重启宿主后，用 `memory_status` 核查全局/项目状态及捕获诊断。已有旧库可能进入需要核对归属或旧撤回策略的状态；按本地预览结果处理，不删除控制文件绕过检查。
 
 可在插件页的实验插件中启用 **Custom plugin markets**，进入 Discover → Add index source，导入：
 

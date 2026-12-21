@@ -124,7 +124,7 @@ dsh plugin --profile desktop add solopup-memory --ignore-scripts
 
 If a DSH update leaves a conversation stuck with `memory-context-render-mismatch`, follow the [upgrade guide](docs/guides/quickstart.md) to install the current stable release, restart DSH, and retry in the same conversation.
 
-Restart that profile's host, then use `memory_status` to check the loaded version and status. If upgrading from `dsh-memory`, back up and remove the old plugin first; do not enable both. See [installation details](#install-in-dsh) for exact versions, legacy-store review and removal.
+Check the installed SoloPup Memory version in that profile's plugin list. Restart the host, then call `memory_status` in a DSH chat to check that the tool responds and memory is available. If upgrading from `dsh-memory`, back up and remove the old plugin first; do not enable both. See [installation details](#install-in-dsh) for exact versions, legacy-store review and removal.
 
 ## What does a source-linked result look like?
 
