@@ -155,15 +155,17 @@ check('workflow-pins', () => {
 check('package-contents', () => {
   const bad = (pkg.files ?? []).filter((entry) => /research|last-run|\.tgz|node_modules|\.env/.test(entry))
   assert(bad.length === 0, `发行包包含不该发布的条目：${bad.join(',')}`)
-  assert(pkg.files.includes('LICENSE') || pkg.license === 'MIT', '发行包未声明 LICENSE')
+  assert(pkg.files.includes('LICENSE') && pkg.files.includes('LICENSE_SCOPE.md'), '发行包未声明 LICENSE 与许可范围')
   return `${pkg.files.length} 个发布条目，无研究目录/日志/tgz`
 })
 
 check('license', () => {
-  assert(pkg.license === 'MIT', `license=${pkg.license}`)
+  assert(pkg.license === 'SEE LICENSE IN LICENSE', `license=${pkg.license}`)
   const body = text(join(ROOT, 'LICENSE'))
-  assert(/MIT License/.test(body), 'LICENSE 不是 MIT 正文')
-  return 'MIT'
+  assert(body.startsWith('MIT + NO CLAUDE License (MITNC-1.0)\nSPDX-License-Identifier: LicenseRef-MITNC-1.0\n'), 'LICENSE 标题与标识不一致')
+  assert(body.includes('NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS'), '缺少许可排除条款')
+  assert(text(join(ROOT, 'LICENSE_SCOPE.md')).includes('third-party'), '缺少第三方范围声明')
+  return 'LicenseRef-MITNC-1.0'
 })
 
 check('engines', () => {

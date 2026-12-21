@@ -231,7 +231,7 @@ node accept.mjs --profile desktop
 
 `verify` additionally requires a locally installed DSH and runs isolated load and mechanical gates. `accept` reads the selected profile and the live version marker; it does not certify natural-dialogue quality. See [SECURITY.md](SECURITY.md), [COMPATIBILITY.md](COMPATIBILITY.md) and [CHANGELOG.md](CHANGELOG.md).
 
-MIT License. Copyright © 2026 oakfilm.
+First-party plugin code in this branch uses the source-available [MITNC-1.0](LICENSE); see [license scope](LICENSE_SCOPE.md). The published 0.32.0 release keeps its original MIT terms. Copyright © 2026 oakfilm.
 
 Explicit requests to remember durable information are directed to the native `memory_write` tool in the same turn. A separate protocol context is available even when the memory store is empty. Personal self-reports remain claims; assistant guesses are not confirmed facts. Automatic capture uses short, code-bound source labels before the original identity and quote checks. Check the actual write result. The model can miss or misunderstand an instruction.
 
