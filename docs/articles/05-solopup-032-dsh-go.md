@@ -35,4 +35,6 @@ SoloPup Memory 0.32.0 是 DeepSeek Harness (DSH) 的开源文字记忆插件。�
 
 [DSH Go 实测说明](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/dsh-go.md)：1.9.2 / 本机引擎 0.3.0-rc.1 / Android 13 ARM64 **模拟器**已复核同一发行包的导入、工具加载和冷启动。真机、后台行为、手机端真实模型交付仍待验证。插件不接管伙伴小屋，也不跨主机同步。
 
+现在优先招测 [DSH Go 2.2.0](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.2.0) 的 Android 真机。[该标签的 Android 构建配置](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.2.0/runtime/build-runtime.sh#L41-L46) 默认使用 DSH `0.3.0-rc.2` 和 Node.js `24.22.3`，符合插件声明的要求；这只是源码核对，不是 APK、Android 真机或 iPhone 本机的实测。远程连接请另记实际的 DSH 宿主版本。欢迎用虚构项目在 [#12 招测帖](https://github.com/OakcoderX/solopup-memory/issues/12) 回报。
+
 [npm 0.32.0](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [GitHub 发行与校验](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [DSH Go 安装与招测](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/dsh-go.md)

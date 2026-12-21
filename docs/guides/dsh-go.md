@@ -24,6 +24,8 @@ macOS 桌面验收回执记录了桌面宿主的测试。手机连远程宿主�
 
 DSH Go 1.9.2、本地引擎 0.3.0-rc.1 和 Android 13 ARM64 模拟器已完成同一归档的导入、工具加载和冷启动复核。真机、Android 后台行为和手机端真实模型交付仍在招测。插件需要 Node.js ≥24.9，宿主支持范围包括 DSH 0.3.0-rc.1 和 rc.2。
 
+现在优先招测 [DSH Go 2.2.0](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.2.0) 的 Android 真机。[该标签的 Android 构建配置](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.2.0/runtime/build-runtime.sh#L41-L46) 默认使用 DSH `0.3.0-rc.2` 和 Node.js `24.22.3`，符合插件声明的要求；这只是源码核对，不是 APK、Android 真机或 iPhone 本机的实测。远程连接请另记实际的 DSH 宿主版本。欢迎用虚构项目在 [#12 招测帖](https://github.com/OakcoderX/solopup-memory/issues/12) 回报。
+
 同一 profile 不要同时启用另一个占用 `memory` 槽位的插件（例如 `dsh-fish-memory`）。若无法隔离，请用 A；不必重置引擎或替换日常记忆。
 
 ### 三分钟测试
@@ -63,6 +65,8 @@ The macOS receipt covers the desktop host. Reports from phones connecting to a r
 In DSH Go, open **Settings → Plugins → Import from local file** and select `solopup-memory-0.32.0.tgz` from the release. To replace an installed copy, use the app’s Uninstall action first, then import the new bundle. DSH Go keeps the plugin’s data and settings. [Download the release archive](https://github.com/OakcoderX/solopup-memory/releases/download/v0.32.0/solopup-memory-0.32.0.tgz)
 
 An Android 13 ARM64 emulator running DSH Go 1.9.2 and engine 0.3.0-rc.1 imported this archive and loaded its tools again after a cold restart. Physical devices, background operation, and live-model delivery on Android are open for testing. The plugin requires Node.js ≥24.9 and supports DSH 0.3.0-rc.1 and rc.2.
+
+We are prioritizing physical Android testing on [DSH Go 2.2.0](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.2.0). Its [tagged Android build configuration](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.2.0/runtime/build-runtime.sh#L41-L46) defaults to DSH `0.3.0-rc.2` and Node.js `24.22.3`, within the plugin’s declared requirements. This is a source check, not a test of the APK, a physical Android device, or the local iPhone runtime. For remote mode, report the actual DSH host version separately. Share fictional-project results in [testing issue #12](https://github.com/OakcoderX/solopup-memory/issues/12).
 
 Do not enable another plugin that uses the `memory` slot (such as `dsh-fish-memory`) in the same profile. If you cannot isolate the test, use A instead of resetting the engine or replacing everyday memory.
 
