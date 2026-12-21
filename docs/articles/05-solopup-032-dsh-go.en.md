@@ -35,4 +35,6 @@ In a fictional project, change its codename from “Paper Whale” to “Blue Pa
 
 [DSH Go test scope](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/dsh-go.md): DSH Go 1.9.2, local engine 0.3.0-rc.1 and an Android 13 ARM64 **emulator** verified import, tool loading and cold start with the release archive. Physical devices, background behavior and mobile live-model delivery still need testing. The plugin does not take over companion memory or sync between hosts.
 
+We are prioritizing physical Android testing on [DSH Go 2.2.0](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.2.0). Its [tagged Android build configuration](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.2.0/runtime/build-runtime.sh#L41-L46) defaults to DSH `0.3.0-rc.2` and Node.js `24.22.3`, within the plugin’s declared requirements. This is a source check, not a test of the APK, a physical Android device, or the local iPhone runtime. For remote mode, report the actual DSH host version separately. Share fictional-project results in [testing issue #12](https://github.com/OakcoderX/solopup-memory/issues/12).
+
 [npm 0.32.0](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [Release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [DSH Go install and test guide](https://github.com/OakcoderX/solopup-memory/blob/main/docs/guides/dsh-go.md)
