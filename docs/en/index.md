@@ -24,7 +24,7 @@ alternate_en: /en/
 dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
-Restart the same profile and check the loaded version with `memory_status`. Back up your memory store before upgrading. Keep only one plugin in the profile's memory slot: do not enable `dsh-fish-memory` alongside SoloPup Memory. This plugin does not take over QQ, Bilibili, or desktop pet memory. Configured model APIs may charge.
+In that profile’s installed plugins list, confirm SoloPup Memory is at the expected version. Restart the host, then call `memory_status` in a new DSH agent chat to check whether the tool responds and the memory store is ready. Back up your memory store before upgrading. Keep only one plugin in the profile's memory slot: do not enable `dsh-fish-memory` alongside SoloPup Memory. This plugin does not take over QQ, Bilibili, or desktop pet memory. Configured model APIs may charge.
 
 [Get it on npm](https://www.npmjs.com/package/solopup-memory/v/0.32.0) · [Release and checksums](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [Full install guide](https://oakcoderx.github.io/solopup-memory/guides/quickstart.en.html)
 
@@ -62,7 +62,7 @@ On native macOS DSH **0.2.2-rc.3**, an isolated desktop profile passed **46/46**
 
 **Can a remembered instruction make it into a file?** In one earlier DSH comparison, the two small deliveries followed the current instruction **0/2** with the plugin off, **1/2** on 0.25.0-beta.2, and **2/2** on 0.26.0-beta.1. All three groups completed the main task **2/2**. On one FrontierMemory cattrs item, the official strict scoring rule yielded **0/1, 0/1, and 1/1**, with the same verified history preloaded in both enabled groups. An independent Chinese continuation scored **0/4 (timeout), 3/4, and 3/4** respectively; 0.26.0-beta.1 missed the last line of the full file. These are historical results, not a 0.29.0 benchmark. [Protocol and limitations](https://github.com/OakcoderX/solopup-memory/blob/v0.26.0-beta.1/docs/runs/2026-11-18-memory-delivery.md).
 
-**What does an idle review actually change?** In a 0.27.0-beta.2 test, report-only review used **600 background tokens** and kept Chinese as the formal delivery language. Automatic application used **605** and switched formal delivery to English after restart. Both kept internal review notes in Chinese. This was one explicit correction; automatic application is opt-in and narrower than general summarization. [Paired experiment](https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-25-dream-auto.md) · [Settings and withdrawal](https://oakcoderx.github.io/solopup-memory/dream-review.en.html) · [Interactive demonstration](https://oakcoderx.github.io/solopup-memory/dreaming/en/)
+**What does an idle review actually change?** In a 0.27.0-beta.2 test, report-only review used **600 background tokens** and kept Chinese as the formal delivery language. Automatic application used **605** and switched formal delivery to English after restart. Both kept internal review notes in Chinese. This historical test covered one explicit correction, not general summarization. It switched automatic application on only for the comparison; see the current settings below. [Paired experiment](https://github.com/OakcoderX/solopup-memory/blob/main/docs/runs/2026-11-25-dream-auto.md) · [Settings and withdrawal](https://oakcoderx.github.io/solopup-memory/dream-review.en.html) · [Interactive demonstration](https://oakcoderx.github.io/solopup-memory/dreaming/en/)
 
 ## Reference and troubleshooting
 
