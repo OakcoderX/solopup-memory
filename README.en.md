@@ -9,7 +9,7 @@
 
 SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save useful long-term context for DSH to recall and consider later. Check important details, since saving or recall can fail.
 
-[Install the stable release](docs/guides/quickstart.md) · [DSH Go mobile guide & feedback](docs/guides/dsh-go.md) · [Earlier 0.29.0-beta.2 preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.29 Positioning & Engineering Overview](docs/articles/03-dsh-native-engineering-overview.en.md) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](https://github.com/OakcoderX/solopup-memory/tree/main/docs/examples) · [FAQ](docs/faq.md) · [中文](README.md)
+[Install the stable release](docs/guides/quickstart.en.md) · [DSH Go mobile guide & feedback](docs/guides/dsh-go.md) · [Earlier 0.29.0-beta.2 preview](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2) · [0.29 Positioning & Engineering Overview](docs/articles/03-dsh-native-engineering-overview.en.md) · [0.28 Review & Claude Code Comparison](docs/articles/01-solopup-0.28-benchmark-review.en.md) · [What Is Memory & Harness](docs/articles/02-memory-intelligence-and-harness.en.md) · [Historical evaluation](docs/runs/2026-11-18-memory-delivery.md) · [Historical 12-task scores](docs/runs/2026-11-20-frontiermemory-text.md) · [Earlier 0.24 Dreaming study](docs/research/dreaming-in-dsh/README.en.md) · [More fictional examples](https://github.com/OakcoderX/solopup-memory/tree/main/docs/examples) · [FAQ](docs/faq.md) · [中文](README.md)
 
 [![npm downloads in the last week](https://img.shields.io/npm/dw/solopup-memory)](https://www.npmjs.com/package/solopup-memory) [![GitHub stars](https://img.shields.io/github/stars/OakcoderX/solopup-memory)](https://github.com/OakcoderX/solopup-memory#readme)
 
@@ -46,10 +46,10 @@ Back up before upgrading. While 0.30 enables Dream and narrow oral single-value 
 | `dsh-soul` | `soul` | ✅ Can coexist |
 | `dsh-fish-memory` | `memory` | ⚠️ Mutually exclusive because both use the same memory slot |
 
-Choose one plugin that uses `id: memory` per DSH profile. Use this command to install the stable release.
+Choose one plugin that uses `id: memory` per DSH profile. Before installing, run `dsh --version` on the actual host and check the [supported versions](docs/guides/quickstart.en.md). DSH `0.3.0-rc.4` is outside 0.32.0’s declared range; don’t use this install command on that host.
 
 ```bash
-dsh plugin --profile desktop add solopup-memory --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
 ## What could it look like?
@@ -116,13 +116,13 @@ Ordinary DSH can run the entire review. An optional Super Agent Worker can run i
 
 ## Quick install
 
-Requires an installed DeepSeek Harness and Node >=24.9. For the desktop profile:
+Check the [host and Node.js requirements](docs/guides/quickstart.en.md) first. For a host within the declared range, use your actual profile; this example uses `desktop`.
 
 ```sh
-dsh plugin --profile desktop add solopup-memory --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
-If a DSH update leaves a conversation stuck with `memory-context-render-mismatch`, follow the [upgrade guide](docs/guides/quickstart.md) to install the current stable release, restart DSH, and retry in the same conversation.
+If a DSH update leaves a conversation stuck with `memory-context-render-mismatch`, follow the [upgrade guide](docs/guides/quickstart.en.md) to install the current stable release, restart DSH, and retry in the same conversation.
 
 Check the installed SoloPup Memory version in that profile's plugin list. Restart the host, then call `memory_status` in a DSH chat to check that the tool responds and memory is available. If upgrading from `dsh-memory`, back up and remove the old plugin first; do not enable both. See [installation details](#install-in-dsh) for exact versions, legacy-store review and removal.
 
