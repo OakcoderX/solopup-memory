@@ -12,13 +12,15 @@ alternate_en: /guides/quickstart.en.html
 
 **当前稳定版为 0.32.0。** npm 默认安装使用 [`latest` 渠道](https://registry.npmjs.org/-/package/solopup-memory/dist-tags)。 [DSH Go 手机端说明与反馈](dsh-go.md) · [三分钟养鱼自测](https://oakcoderx.github.io/solopup-memory/articles/04-dsh-fish-memory-029.html)
 
-先确认正在使用 DeepSeek Harness（DSH），Node >=24.9，DSH >=0.2.1-rc.0 且 <0.3.0，或 DSH 0.3.0-rc.1、0.3.0-rc.2。当前本地验证环境为 macOS。
+先在实际运行插件的 DSH 宿主上用 `dsh --version` 核对版本。DSH Go 远程模式看远程宿主；本地引擎模式看内置引擎，不看手机 App 版本。稳定版 0.32.0 [声明的范围](https://registry.npmjs.org/solopup-memory/0.32.0)为 DSH `>=0.2.1-rc.0 <0.3.0`、`0.3.0-rc.1` 或 `0.3.0-rc.2`。插件需要 Node.js 24.9 或更高版本；若宿主要求更高，以宿主要求为准。桌面验收在 macOS 完成。
+
+**若宿主为 `0.3.0-rc.4`，请先不要执行下面的安装命令。** 该版本超出插件 0.32.0 的声明范围。这并非实测不可用的结论；如果安装器因版本不匹配拒绝安装，不要绕过检查。版本符合范围后，按实际 profile 安装，下例用 `desktop`。
 
 ```sh
-dsh plugin --profile desktop add solopup-memory --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
-新版发布当天，使用 pnpm 11 的 DSH 安装器可能暂时从浮动标签解析到较早版本。指定 `solopup-memory@0.32.0` 可固定版本。离线安装可下载 `solopup-memory-0.32.0.tgz` 和 `SHA256SUMS`。 [下载发布包和校验文件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [pnpm 的新包观察期](https://pnpm.io/blog/releases/11.0#security--build-defaults)
+新版发布当天，使用 pnpm 11 的 DSH 安装器可能暂时从浮动标签解析到较早版本。上面的命令固定了 0.32.0。离线安装可下载 `solopup-memory-0.32.0.tgz` 和 `SHA256SUMS`。 [下载发布包和校验文件](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [pnpm 的新包观察期](https://pnpm.io/blog/releases/11.0#security--build-defaults)
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&

@@ -11,13 +11,15 @@ alternate_en: /guides/quickstart.en.html
 
 # Quick start
 
-**Current stable release: 0.32.0.** The default installation follows [npm latest](https://registry.npmjs.org/-/package/solopup-memory/dist-tags). Use Node 24.9 or newer and DSH 0.2.1-rc.0 or newer below 0.3.0, or DSH 0.3.0-rc.1 or rc.2. The documented local verification was on macOS.
+**Current stable release: 0.32.0.** Run `dsh --version` on the host that will load the plugin. For DSH Go, check the remote host in remote mode or the bundled engine in local mode, not the phone app version. Version 0.32.0 [declares support](https://registry.npmjs.org/solopup-memory/0.32.0) for DSH `>=0.2.1-rc.0 <0.3.0`, `0.3.0-rc.1`, or `0.3.0-rc.2`. The plugin requires Node.js 24.9 or newer; follow any stricter Node.js requirement from your host. The desktop acceptance run was on macOS.
+
+**If your host is `0.3.0-rc.4`, skip the install command below.** That host is outside 0.32.0’s declared range. This is not a finding that the plugin fails at runtime; if the installer refuses the version, don’t bypass its check. For a host in range, use your actual profile; the example below uses `desktop`.
 
 ```sh
-dsh plugin --profile desktop add solopup-memory --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
-On release day a pnpm 11 installer may initially resolve an older version. Pin `solopup-memory@0.32.0` or download the archive and `SHA256SUMS` from the [stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) and verify locally:
+On release day a pnpm 11 installer may initially resolve an older version. The command above pins 0.32.0. For offline installation, download the archive and `SHA256SUMS` from the [stable release](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) and verify locally:
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&
