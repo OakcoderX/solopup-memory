@@ -13,7 +13,7 @@ alternate_en: /guides/quickstart.en.html
 
 **Current stable release: 0.32.0.** Run `dsh --version` on the host that will load the plugin. For DSH Go, check the remote host in remote mode or the bundled engine in local mode, not the phone app version. Version 0.32.0 [declares support](https://registry.npmjs.org/solopup-memory/0.32.0) for DSH `>=0.2.1-rc.0 <0.3.0`, `0.3.0-rc.1`, or `0.3.0-rc.2`. The plugin requires Node.js 24.9 or newer; follow any stricter Node.js requirement from your host. The desktop acceptance run was on macOS.
 
-**If your host is `0.3.0-rc.4`, skip the install command below.** That host is outside 0.32.0’s declared range. This is not a finding that the plugin fails at runtime; if the installer refuses the version, don’t bypass its check. For a host in range, use your actual profile; the example below uses `desktop`.
+**DSH `0.3.0-rc.4`:** The official host [version evaluator](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/boot/app-boot/src/plugin-compatibility.ts#L45-L65) enables prerelease matching (`includePrerelease: true`); the actual 0.32.0 manifest passes rc.3 and rc.4 but rejects final 0.3.0. On 2026-12-23 the unmodified npm release archive passed offline installation, startup and restart on an isolated official rc.4 Linux Web profile. All 14 memory tools registered, with memory history and source control ready. This is not proof of live-model delivery, actual memory reads/writes or physical-phone connectivity. Do not bypass installer checks. Use your actual profile; the example below uses `desktop`.
 
 ```sh
 dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
