@@ -14,7 +14,7 @@ alternate_en: /guides/quickstart.en.html
 
 先在实际运行插件的 DSH 宿主上用 `dsh --version` 核对版本。DSH Go 远程模式看远程宿主；本地引擎模式看内置引擎，不看手机 App 版本。稳定版 0.32.0 [声明的范围](https://registry.npmjs.org/solopup-memory/0.32.0)为 DSH `>=0.2.1-rc.0 <0.3.0`、`0.3.0-rc.1` 或 `0.3.0-rc.2`。插件需要 Node.js 24.9 或更高版本；若宿主要求更高，以宿主要求为准。桌面验收在 macOS 完成。
 
-**若宿主为 `0.3.0-rc.4`，请先不要执行下面的安装命令。** 该版本超出插件 0.32.0 的声明范围。这并非实测不可用的结论；如果安装器因版本不匹配拒绝安装，不要绕过检查。版本符合范围后，按实际 profile 安装，下例用 `desktop`。
+**DSH `0.3.0-rc.4`：** 官方宿主[版本判定器](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/boot/app-boot/src/plugin-compatibility.ts#L45-L65)启用预发行版本匹配（`includePrerelease: true`）；0.32.0 的实际声明通过 rc.3、rc.4 判定，但不通过最终版 0.3.0。2026-12-23 使用未经修改的 npm 发布包，在隔离 Linux Web profile 上完成官方 rc.4 离线安装、启动、重启，14 个记忆工具均注册，记忆历史与来源控制就绪。该结果不证明真实模型交付、实际读写或手机真机链路。若安装器拒绝，请勿绕过检查。按实际 profile 安装，下例用 `desktop`。
 
 ```sh
 dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
