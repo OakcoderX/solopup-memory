@@ -46,7 +46,7 @@ Back up before upgrading. While 0.30 enables Dream and narrow oral single-value 
 | `dsh-soul` | `soul` | ✅ Can coexist |
 | `dsh-fish-memory` | `memory` | ⚠️ Mutually exclusive because both use the same memory slot |
 
-Choose one plugin that uses `id: memory` per DSH profile. Before installing, run `dsh --version` on the actual host and check the [supported versions](docs/guides/quickstart.en.md). DSH `0.3.0-rc.4` is outside 0.32.0’s declared range; don’t use this install command on that host.
+Choose one plugin that uses `id: memory` per DSH profile. Before installing, run `dsh --version` on the actual host and check the [supported versions](docs/guides/quickstart.en.md). Version 0.32.0 passed offline installation, startup and restart smoke checks on the official DSH 0.3.0-rc.4 Linux Web host, registering all 14 memory tools. Live-model memory delivery and physical-phone connection remain untested. Do not bypass installer version checks.
 
 ```bash
 dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
