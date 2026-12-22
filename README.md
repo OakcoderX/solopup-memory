@@ -58,10 +58,10 @@ SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值
 | `dsh-soul` | `soul` | ✅ 可共存 |
 | `dsh-fish-memory` | `memory` | ⚠️ 互斥（二选一），两者共享同一记忆槽位 |
 
-在同一个 DSH profile 中只选一个占用 `id: memory` 的插件。安装稳定版可用以下命令。
+同一 DSH profile 只能启用一个占用 `id: memory` 的插件。安装前在实际宿主上运行 `dsh --version`，核对[兼容版本](docs/guides/quickstart.md)。DSH `0.3.0-rc.4` 不在 0.32.0 声明范围内，请不要在该宿主执行下面的安装命令。
 
 ```bash
-dsh plugin --profile desktop add solopup-memory --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
 ## 用起来是什么感觉？
@@ -130,10 +130,10 @@ Super Agent 原型准备失败后直接重试，Worker 可能缺少项目记忆�
 
 ## 先试起来
 
-需要已安装 DeepSeek Harness，Node >=24.9。以下以 desktop profile 为例：
+先核对[宿主版本和 Node.js 要求](docs/guides/quickstart.md)。宿主符合声明范围后，使用实际 profile；下面以 `desktop` 为例。
 
 ```sh
-dsh plugin --profile desktop add solopup-memory --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
 如果 DSH 更新后出现 `memory-context-render-mismatch`，请按[升级指南](docs/guides/quickstart.md)安装当前稳定版、重启 DSH，再回到原对话重试。原来的聊天记录可继续使用。
