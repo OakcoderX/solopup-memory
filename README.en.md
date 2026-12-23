@@ -13,6 +13,8 @@ SoloPup is a text-memory plugin for DeepSeek Harness (DSH). It attempts to save 
 
 [![npm downloads in the last week](https://img.shields.io/npm/dw/solopup-memory)](https://www.npmjs.com/package/solopup-memory) [![GitHub stars](https://img.shields.io/github/stars/OakcoderX/solopup-memory)](https://github.com/OakcoderX/solopup-memory#readme)
 
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its public plugin information.
+
 **🎉 5,000 npm downloads and counting!** Thanks to everyone who tried SoloPup Memory and shared feedback. npm recorded [5,141 downloads](https://api.npmjs.org/downloads/point/2026-10-30:2026-11-29/solopup-memory) from October 30 through November 29, 2026 (UTC). Downloads are not unique users. If the plugin helped you, [give it a star on GitHub ⭐](https://github.com/OakcoderX/solopup-memory#readme) so more DSH users can find it.
 
 ## Review explicit corrections while idle (default-ON in 0.30)
