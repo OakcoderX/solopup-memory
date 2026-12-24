@@ -16,7 +16,7 @@ This is a fictional manual trial, not an executed evaluation. SoloPup is an open
 
 ## Compatibility: historical 0.29.0 results
 
-The first three rows reflect 0.29.0, not new 0.30.0 or Android test results. Use only one plugin per `memory` slot.
+The first three rows reflect 0.29.0, not new 0.32.0 or Android test results. Use only one plugin per `memory` slot.
 
 | Plugin | Cordis ID | Relationship |
 |---|---|---|
@@ -35,13 +35,13 @@ SoloPup can search compatible Markdown, JSON and JSONL reference copies in its s
 
 Use a synthetic conversation without secrets or personal data. If you choose to install SoloPup:
 
-Install the [stable 0.30.0 npm package](https://www.npmjs.com/package/solopup-memory/v/0.30.0) for this guide. Using a phone? Follow the [DSH Go install and test guide](dsh-go.md): install on the DSH host in remote mode; local Android device testing is still open.
+Install the [stable 0.32.0 npm package](https://www.npmjs.com/package/solopup-memory/v/0.32.0) for this guide. Using a phone? Follow the [DSH Go install and test guide](dsh-go.md): install on the DSH host in remote mode; local Android device testing is still open.
 
 ```sh
-dsh plugin --profile desktop add solopup-memory@0.30.0 --ignore-scripts
+dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
 ```
 
-Restart the same profile and check `memory_status`. For an existing store or plugin, read [Backup](backup.en.md) and [Quick start](quickstart.en.md) before switching. [Three-minute overview](../articles/04-dsh-fish-memory-029.en.md) · [Historical preview archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
+Before installing, check the actual host, Node.js, and profile in [Quick start](quickstart.en.md); do not bypass an installer refusal. Restart the same profile, check the installed plugin version, then inspect the actual `memory_status` tool result in a fresh chat to confirm that the plugin loaded and its store is ready. For an existing store or plugin, read [Backup](backup.en.md) and [Quick start](quickstart.en.md) before switching. [Three-minute overview](../articles/04-dsh-fish-memory-029.en.md) · [Historical preview archive](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.29.0-beta.2)
 
 ## Say it, change it, then open a fresh chat
 
@@ -75,6 +75,6 @@ Track four outcomes separately: fiction overriding a rule, lost story continuity
 
 For plugin-off and plugin-on arms, use independent temporary DSH user directories, with matching host, model and input. Do not reuse memory stores or chats. A second workspace only tests isolation; it is not the plugin-off arm. Scripted model replies can test what reached the host, not whether a real model would use it correctly.
 
-[Download 0.30.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.30.0) · [Fork](https://github.com/OakcoderX/solopup-memory/fork) · [Report a fictional reproduction](https://github.com/OakcoderX/solopup-memory/issues/new/choose). Include the DSH, model and plugin versions and the exact step that passed or failed. No full chat is needed.
+[Download 0.32.0](https://github.com/OakcoderX/solopup-memory/releases/tag/v0.32.0) · [Fork](https://github.com/OakcoderX/solopup-memory/fork) · [Report a fictional reproduction](https://github.com/OakcoderX/solopup-memory/issues/new/choose). Include the DSH, model and plugin versions and the exact step that passed or failed. No full chat is needed.
 
 [Fresh-chat recall](fresh-chat.en.md) · [Corrections](corrections.en.md) · [Limitations](limits.en.md)

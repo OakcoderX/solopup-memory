@@ -24,9 +24,11 @@ macOS 桌面验收回执记录了桌面宿主的测试。手机连远程宿主�
 
 DSH Go 1.9.2、本地引擎 0.3.0-rc.1 和 Android 13 ARM64 模拟器已完成同一归档的导入、工具加载和冷启动复核。真机、Android 后台行为和手机端真实模型交付仍在招测。插件需要 Node.js ≥24.9，宿主支持范围包括 DSH 0.3.0-rc.1 和 rc.2。
 
-现在优先招测 [DSH Go 2.2.0](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.2.0) 的 Android 真机。[该标签的 Android 构建配置](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.2.0/runtime/build-runtime.sh#L41-L46) 默认使用 DSH `0.3.0-rc.2` 和 Node.js `24.22.3`，符合插件声明的要求；这只是源码核对，不是 APK、Android 真机或 iPhone 本机的实测。远程连接请另记实际的 DSH 宿主版本。欢迎用虚构项目在 [#12 招测帖](https://github.com/OakcoderX/solopup-memory/issues/12) 回报。
+现在优先招测 [DSH Go 2.3.3](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.3.3) 的 Android 真机（2.2.0 / 2.3.0 的回报也欢迎）。[该标签的 Android 构建配置](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/runtime/build-runtime.sh#L44-L46) 默认使用 DSH `0.3.0-rc.2` 和 Node.js `24.22.3`，符合插件声明的要求；这只是源码核对，不是 APK、Android 真机或 iPhone 本机的实测。远程连接请另记实际的 DSH 宿主版本。欢迎用虚构项目在 [#12 招测帖](https://github.com/OakcoderX/solopup-memory/issues/12) 回报。
 
 同一 profile 不要同时启用另一个占用 `memory` 槽位的插件（例如 `dsh-fish-memory`）。若无法隔离，请用 A；不必重置引擎或替换日常记忆。
+
+不要把本机引擎的「重置运行环境」当作普通插件升级。[DSH Go 引擎指南](https://github.com/ccch1mneyyy/dsh-Go/blob/main/docs/guide/zh/03-engine-hosts.md) 说明，默认重置会删除本机 `/root` 下的数据，包括插件自行保存的记忆；工作区索引恢复则是另一项非破坏性功能。重置前先停止写入，按[完整备份说明](backup.md)创建并校验快照，并安全地保存在该运行环境之外。仅导出聊天或 Markdown 不能代替完整记忆备份。此处是官方文档核对，不是手机重置或恢复实测。
 
 ### 三分钟测试
 
@@ -66,9 +68,11 @@ In DSH Go, open **Settings → Plugins → Import from local file** and select `
 
 An Android 13 ARM64 emulator running DSH Go 1.9.2 and engine 0.3.0-rc.1 imported this archive and loaded its tools again after a cold restart. Physical devices, background operation, and live-model delivery on Android are open for testing. The plugin requires Node.js ≥24.9 and supports DSH 0.3.0-rc.1 and rc.2.
 
-We are prioritizing physical Android testing on [DSH Go 2.2.0](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.2.0). Its [tagged Android build configuration](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.2.0/runtime/build-runtime.sh#L41-L46) defaults to DSH `0.3.0-rc.2` and Node.js `24.22.3`, within the plugin’s declared requirements. This is a source check, not a test of the APK, a physical Android device, or the local iPhone runtime. For remote mode, report the actual DSH host version separately. Share fictional-project results in [testing issue #12](https://github.com/OakcoderX/solopup-memory/issues/12).
+We are prioritizing physical Android testing on [DSH Go 2.3.3](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.3.3) (reports on 2.2.0 / 2.3.0 are also welcome). Its [tagged Android build configuration](https://github.com/ccch1mneyyy/dsh-Go/blob/v2.3.3/runtime/build-runtime.sh#L44-L46) defaults to DSH `0.3.0-rc.2` and Node.js `24.22.3`, within the plugin’s declared requirements. This is a source check, not a test of the APK, a physical Android device, or the local iPhone runtime. For remote mode, report the actual DSH host version separately. Share fictional-project results in [testing issue #12](https://github.com/OakcoderX/solopup-memory/issues/12).
 
 Do not enable another plugin that uses the `memory` slot (such as `dsh-fish-memory`) in the same profile. If you cannot isolate the test, use A instead of resetting the engine or replacing everyday memory.
+
+Do not treat the local engine's Reset runtime action as a routine plugin update. The [DSH Go engine guide](https://github.com/ccch1mneyyy/dsh-Go/blob/main/docs/guide/en/03-engine-hosts.md) says a default reset deletes data under the phone's `/root`, including plugin-stored memories; workspace index recovery is a separate, non-destructive operation. Before any reset, stop writers, create and verify a snapshot following the [full backup guide](backup.en.md), and keep it securely outside that runtime. Exporting chats or Markdown alone is not a complete memory backup. This is a documentation check, not a phone reset or restore test.
 
 ### Three-minute test
 
