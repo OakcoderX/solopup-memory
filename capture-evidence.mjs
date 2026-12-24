@@ -1,6 +1,6 @@
 /** Host-validated capture evidence. No probability or semantic-truth claims. */
 import { createHash } from 'node:crypto'
-import { normalizeText, redactSecrets, escapeFraming } from './security.mjs'
+import { normalizeText, redactSecrets, escapeFraming, clipUtf16 } from './security.mjs'
 import {privateMemory} from './privacy.mjs'
 import {meaningForScope,assertMeaningSatisfiable} from './meaning.mjs'
 
@@ -13,13 +13,14 @@ export function captureMessage(event, id) {
   if (event?.type === 'user/message' && (source !== 'user' || message.source.principal !== undefined)) return undefined
   const role = event?.type === 'user/message' ? 'user' : event?.type === 'assistant/message' ? 'assistant' : undefined
   if (role === undefined || !Array.isArray(message?.content)) return undefined
-  const normalized = redactSecrets(normalizeText(message.content
-    .filter((b) => b?.type === 'text' && typeof b.text === 'string')
-    .map((b) => b.text).join('\n'))).trim()
-  const tooLong = role === 'user' && Buffer.byteLength(normalized) > MAX_OWNER_MESSAGE_BYTES
-  const text = role === 'assistant' || tooLong ? normalized.slice(0, 2000) : normalized
+  const raw = message.content.filter((b) => b?.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('\n')
+  const normalized = redactSecrets(normalizeText(raw.toWellFormed())).trim()
+  // Malformed historical owner text cannot be silently repaired into fresh testimony.
+  // Reuse the incomplete-source gate so it cannot authorize capture or a memory write.
+  const incomplete = role === 'user' && (!raw.isWellFormed() || Buffer.byteLength(normalized) > MAX_OWNER_MESSAGE_BYTES)
+  const text = role === 'assistant' || incomplete ? clipUtf16(normalized, 2000) : normalized
   if (!text) return undefined
-  return { id, role, text, hash: createHash('sha256').update(text).digest('hex'), ...(tooLong ? { sourceComplete: false } : {}) }
+  return { id, role, text, hash: createHash('sha256').update(text).digest('hex'), ...(incomplete ? { sourceComplete: false } : {}) }
 }
 
 // Preserve the printed heading and byline only when a quote belongs to one

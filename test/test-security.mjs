@@ -446,3 +446,12 @@ test('审计日志写入拒绝符号链接（写路径也防护）', async () =>
     box.cleanup()
   }
 })
+
+test('legacy malformed UTF-16 display is repaired without changing source normalization',()=>{
+  const old='记忆\uD83D中间\uDC1F🐟'
+  assert.equal(normalizeText(old),old)
+  const display=sanitizeForInjection(old)
+  assert.equal(display,old.toWellFormed())
+  assert.equal(display.isWellFormed(),true)
+  assert.equal(sanitizeForInjection('记忆🐟'),'记忆🐟')
+})
