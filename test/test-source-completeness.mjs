@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {mkdtempSync,realpathSync,mkdirSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -17,6 +18,34 @@ const session={id:'synthetic',header:{createdAt:1},surface:{nodes:[0]},isOwnSeq:
 test('the byte boundary distinguishes complete owner messages from clipped prefixes',()=>{
  const short=shortMessage(),clipped=longMessage();assert.equal(short.sourceComplete,undefined);assert.equal(clipped.sourceComplete,false);assert.notEqual(short.hash,clipped.hash)
  const assistant=captureMessage({type:'assistant/message',data:{content:[{type:'text',text:long}]}},'assistant');assert.equal(assistant.sourceComplete,undefined)
+})
+test('capture truncation preserves Unicode scalars and old UTF-16 budget',()=>{
+ const assistant=text=>captureMessage({type:'assistant/message',data:{content:[{type:'text',text}]}},'assistant')
+ const split='a'.repeat(1999)+'🐟'+'tail',exact='a'.repeat(1998)+'🐟'+'tail'
+ const clipped=assistant(split),whole=assistant(exact)
+ assert.equal(clipped.text,'a'.repeat(1999));assert.equal(clipped.text.isWellFormed(),true)
+ assert.equal(clipped.hash,createHash('sha256').update(clipped.text).digest('hex'))
+ assert.equal(whole.text,exact.slice(0,2000));assert.equal(whole.text.length,2000)
+ const longOwner=captureMessage(event(split+'甲'.repeat(3000)),'owner')
+ assert.equal(longOwner.text,clipped.text);assert.equal(longOwner.sourceComplete,false)
+ const intactOwner=captureMessage(event(split),'owner')
+ assert.equal(intactOwner.text,split);assert.equal(intactOwner.sourceComplete,undefined)
+})
+test('malformed legacy owner evidence is incomplete; assistant preview remains well formed',()=>{
+ const raw='前半段\uD83D中间\uDC1F后半段'
+ const owner=captureMessage(event(raw),'synthetic:0')
+ assert.equal(owner.sourceComplete,false);assert.equal(owner.text.isWellFormed(),true)
+ assert.throws(()=>captureInputDescriptor(session,[{...owner,seq:0}],'/synthetic',options,route),/source-incomplete/)
+ const assistant=captureMessage({type:'assistant/message',data:{content:[{type:'text',text:raw}]}},'assistant')
+ assert.equal(assistant.text.isWellFormed(),true);assert.equal(assistant.text,raw.toWellFormed())
+})
+test('legacy descriptor with a formerly split assistant prefix fails closed on changed hash',()=>{
+ const raw='a'.repeat(1999)+'🐟'+'tail',ev={seq:0,type:'assistant/message',data:{content:[{type:'text',text:raw}]}}
+ const historicalText=raw.slice(0,2000),historicalHash=createHash('sha256').update(historicalText).digest('hex')
+ const ownerEv={...event('这次仅使用源文件'),seq:1}
+ const owner=captureMessage(ownerEv,'synthetic:1'),historySession={...session,surface:{nodes:[0,1]},isOwnSeq:n=>n===0||n===1}
+ const oldDescriptor=captureInputDescriptor(historySession,[{id:'synthetic:0',role:'assistant',text:historicalText,hash:historicalHash,seq:0},{...owner,seq:1}],'/synthetic',options,route)
+ assert.throws(()=>reconstructCaptureInput(oldDescriptor,historySession,[ev,ownerEv],'/synthetic',options,route),/source-changed/)
 })
 test('an intact long author message preserves the late correction and exception through durable reconstruction',()=>{
  const correction='第七章采用第二版，保留第一版的结尾。'

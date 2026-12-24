@@ -65,6 +65,16 @@ export function normalizeText(text) {
   return String(text).normalize('NFC').replace(INVISIBLE, '')
 }
 
+/** A well-formed display prefix that never exceeds the original UTF-16 code-unit budget.
+ * A scalar spanning the cutoff is omitted, not replaced with invented source text.
+ * Pre-existing isolated surrogates are replaced only in derived output; callers that
+ * use content as source evidence must also mark malformed input as incomplete.
+ */
+export function clipUtf16(text, limit) {
+  const prefix = String(text).toWellFormed().slice(0, limit)
+  return /[\uD800-\uDBFF]$/.test(prefix) ? prefix.slice(0, -1) : prefix
+}
+
 /** 与定界符字母形状相近的字符。只用于「检测」，不改变存储内容。 */
 const CONFUSABLE = new Map(Object.entries({
   // 西里尔（补全 memory-store / system-reminder 里会用到的字母）
@@ -175,7 +185,7 @@ export function redactSecrets(text) {
  * @param text - 原始内容。
  */
 export function sanitizeForInjection(text) {
-  return escapeFraming(redactSecrets(normalizeText(text)))
+  return escapeFraming(redactSecrets(normalizeText(String(text).toWellFormed())))
 }
 
 

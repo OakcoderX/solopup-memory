@@ -17,3 +17,10 @@ test('nested tool execution binds to its native root call and other sessions can
 test('duplicate native call IDs do not advance the source cutoff',()=>{const f=fixture(),a=message('a'),b=message('b');f.pre(1,1,[a]);f.admit(a,10);f.call('call',11);f.pre(1,2,[b]);f.admit(b,12);f.call('call',13,1,2);assert.deepEqual(f.exec('call').evidence.map(e=>e.messageId),['synthetic-session:10'])})
 test('overflow fails closed instead of silently choosing a subset of owner roots',()=>{const f=fixture(),messages=Array.from({length:4},(_,i)=>message('m'+i));f.pre(1,1,messages);messages.forEach((m,i)=>f.admit(m,i+1));f.call('call',10);assert.throws(()=>f.exec('call'),/source-unavailable/);f.pre(2,1,Array.from({length:65},(_,i)=>message('x'+i)));f.call('overflow',100,2,1);assert.throws(()=>f.exec('overflow'),/source-unavailable/)})
 test('disposal and cancellation invalidate live write lineage',()=>{const f=fixture(),m=message('a');f.pre(1,1,[m]);f.admit(m,10);f.call('call',11);const abort=new AbortController();abort.abort();assert.throws(()=>f.tracker.forExecution({agent:f.agent,callId:'call',signal:abort.signal}),/abort/i);f.tracker.disposeSession(f.session);assert.throws(()=>f.exec('call'),/source-unavailable/)})
+
+test('native context quote clips only at complete Unicode scalar boundaries',()=>{
+ const f=fixture(),m=message('a'),raw='字'.repeat(499)+'🐟'+'尾'
+ m.content[0].text=raw;f.pre(1,1,[m]);f.admit(m,10);f.call('call',11)
+ const proof=f.exec('call').evidence[0];assert.equal(proof.quote,'字'.repeat(499));assert.equal(proof.quote.isWellFormed(),true)
+ assert.equal(raw.startsWith(proof.quote),true)
+})

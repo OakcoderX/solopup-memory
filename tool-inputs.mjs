@@ -1,6 +1,7 @@
 /** Host-owned call-to-admitted-input lineage. Context linkage is not semantic evidence. */
 import {createHash} from 'node:crypto'
 import {captureMessage} from './capture-evidence.mjs'
+import {clipUtf16} from './security.mjs'
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=300&&!/[\u0000-\u001f]/.test(value)
 const position=value=>Number.isSafeInteger(value)&&value>0
@@ -48,7 +49,7 @@ export function createToolInputTracker({workingDirectory}={}){
  }
  function forExecution(exec){
   const{session,roots,callId}=admitted(exec)
-  return{sessionId:session.id,via:'memory_write',basis:'tool-context',callHash:digest([session.id,callId]),evidence:roots.map(message=>({messageId:message.id,hash:message.hash,quote:message.text.slice(0,500)}))}
+  return{sessionId:session.id,via:'memory_write',basis:'tool-context',callHash:digest([session.id,callId]),evidence:roots.map(message=>({messageId:message.id,hash:message.hash,quote:clipUtf16(message.text,500)}))}
  }
  function forValidation(exec){
   const{session,state,call,roots}=admitted(exec),contextCwdHash=cwdHash(session)
