@@ -58,7 +58,7 @@ SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值
 | `dsh-soul` | `soul` | ✅ 可共存 |
 | `dsh-fish-memory` | `memory` | ⚠️ 互斥（二选一），两者共享同一记忆槽位 |
 
-同一 DSH profile 只能启用一个占用 `id: memory` 的插件。安装前在实际宿主上运行 `dsh --version`，核对[兼容版本](docs/guides/quickstart.md)。DSH `0.3.0-rc.4` 不在 0.32.0 声明范围内，请不要在该宿主执行下面的安装命令。
+同一 DSH profile 只能启用一个占用 `id: memory` 的插件。安装前在实际宿主上运行 `dsh --version`，核对[兼容版本](docs/guides/quickstart.md)。0.32.0 已通过官方 DSH 0.3.0-rc.4 隔离 Linux Web 宿主的离线安装、启动及重启冒烟测试，14 个记忆工具均注册成功；真实模型记忆交付和手机真机连接仍待验证。若安装器拒绝版本，请勿绕过。
 
 ```bash
 dsh plugin --profile desktop add solopup-memory@0.32.0 --ignore-scripts
