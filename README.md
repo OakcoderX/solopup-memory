@@ -13,6 +13,8 @@ SoloPup 是 DeepSeek Harness（DSH） 的文字记忆插件。它尝试保存值
 
 [![npm 最近一周下载次数](https://img.shields.io/npm/dw/solopup-memory)](https://www.npmjs.com/package/solopup-memory) [![GitHub Star 数](https://img.shields.io/github/stars/OakcoderX/solopup-memory)](https://github.com/OakcoderX/solopup-memory#readme)
 
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
 **🎉 npm 下载突破 5,000 次！** 谢谢每一位试用和反馈的朋友。SoloPup Memory 在 2026 年 10 月 30 日至 11 月 29 日（UTC）获得了 [5,141 次 npm 下载](https://api.npmjs.org/downloads/point/2026-10-30:2026-11-29/solopup-memory)。这是下载次数，不是独立用户数。如果它帮到你，欢迎在 [GitHub 点个 Star ⭐](https://github.com/OakcoderX/solopup-memory#readme)，让更多 DSH 用户找到它。
 
 ## 闲置时复核明确更正（0.30 默认开启无感做梦）
