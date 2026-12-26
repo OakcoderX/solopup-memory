@@ -277,7 +277,7 @@ node /absolute/plugin/scripts/backup.mjs restore --root /absolute/memory --snaps
 - 未决的远端请求不会自动重发。调用次数、执行完成和真实计费分别记录。
 - 当前验证环境为 macOS、DSH 宿主 Node 24；其他平台的验证状态以发行验收清单为准。
 
-MIT License，Copyright © 2026 oakfilm。产品品牌：SoloPup Memory。
+本分支原创插件代码采用 [MITNC-1.0](LICENSE)（源码可查看，非标准 MIT）；[许可范围](LICENSE_SCOPE.md)。已发布的 0.32.0 保留原 MIT 条款。Copyright © 2026 oakfilm。产品品牌：SoloPup Memory。
 
 ## 开发验证
 

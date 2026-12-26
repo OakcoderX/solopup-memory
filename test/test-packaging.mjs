@@ -82,8 +82,12 @@ test('测试集中在 test/，命令与发布清单完整覆盖同一集合', ()
 })
 
 test('LICENSE 与 package.json 的 license 字段一致', () => {
-  assert.equal(pkg.license, 'MIT')
-  assert.match(readFileSync(join(HERE, 'LICENSE'), 'utf8'), /MIT License/)
+  assert.equal(pkg.license, 'SEE LICENSE IN LICENSE')
+  const license = readFileSync(join(HERE, 'LICENSE'), 'utf8')
+  assert.ok(license.startsWith('MIT + NO CLAUDE License (MITNC-1.0)\nSPDX-License-Identifier: LicenseRef-MITNC-1.0\n'))
+  assert.match(license, /NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS/)
+  assert.ok(pkg.files.includes('LICENSE_SCOPE.md'))
+  assert.match(readFileSync(join(HERE, 'LICENSE_SCOPE.md'), 'utf8'), /third-party/)
 })
 
 test('宿主/安装包探针环境只取 PATH，父环境中的凭据、代理和加载钩子不继承', () => {
